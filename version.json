@@ -1,0 +1,7 @@
+{
+  "tag": "v2026.12.13.1",
+  "branch": "main",
+  "commit": "2a3623f22c9554f4e6a0699de905480296fab03f",
+  "releasedAt": "2026-12-13T11:09:17Z",
+  "summary": "Add Father-of-Main release, version-sync, and safe-rollback system"
+}

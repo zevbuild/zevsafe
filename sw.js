@@ -7,9 +7,11 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
+const VERSION        = 'v2026.12.13.1';
+const CACHE_VERSION  = 'zevsafe-v2026.12.13.1';
 const APP_VERSION    = 'v81';
-const CONTENT_HASH   = '17fbd256';
-const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CONTENT_HASH}`;
+const CONTENT_HASH   = '3e988e95';
+const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
 
@@ -178,9 +180,10 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
     if (url.protocol === 'blob:' || url.protocol === 'data:') return;
 
-    // ── Security: NEVER cache .zev vault files ─────────────────
+    // ── Security: NEVER cache .zev vault files or live version manifest ──
     const lowerP = url.pathname.toLowerCase();
     if (lowerP.endsWith('.zsafe') || lowerP.endsWith('.zevsafe') || lowerP.endsWith('.zev')) return;
+    if (lowerP === '/version.json' || lowerP.endsWith('/version.json')) return;
 
     // ── Security: skip chrome-extension or non-http(s) ─────────
     if (!url.protocol.startsWith('http')) return;
@@ -675,5 +678,3 @@ self.addEventListener('message', event => {
         }
     }
 });
-
-

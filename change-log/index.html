@@ -719,6 +719,7 @@
                             <span class="cl-badge cl-badge--date">November 23, 2026</span>
                         </div>
                         <div class="cl-tags">
+                            <span class="cl-tag">Father-of-Main Release</span>
                             <span class="cl-tag">Brand &amp; Logo Suite</span>
                             <span class="cl-tag">Biometric Iris Identity</span>
                             <span class="cl-tag">Single File Downloads</span>
@@ -731,6 +732,13 @@
                         </div>
                     </header>
                     <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Father-of-Main Release Governance, Version-Sync &amp; Safe-Rollback System (<code>version.json</code>, <code>sw.js</code>, <code>tools/build-sw.js</code>, <code>tools/shared-whitelist.js</code>, <code>_headers</code>, <code>scripts/</code>, <code>.githooks/pre-push</code>, <code>.agents/rules/father-of-main-release.md</code> — December 13, 2026):</strong>
+                                Added a complete release governance and version synchronization pipeline for <code>main</code> &rarr; <code>zevsafe.pages.dev</code> using sequential date-based annotated Git tags (<code>vYYYY.MM.DD.N</code>). Seeded root <code>version.json</code> (included in <code>tools/shared-whitelist.js</code> <code>ROOT_FILES</code> with explicit <code>Cache-Control: no-cache, no-store, must-revalidate</code> headers in <code>_headers</code>), added dual-synced <code>VERSION</code> and <code>CACHE_VERSION</code> constants in <code>sw.js</code> with <code>/version.json</code> cache bypass, and preserved them in <code>tools/build-sw.js</code>. Implemented cross-version PowerShell CLI tools (<code>scripts/release.cmd</code>, <code>scripts/rollback.cmd</code>, <code>scripts/history.cmd</code>, <code>scripts/setup-hooks.cmd</code>, and <code>scripts/lib/release-common.ps1</code>) providing automated pre-release test/CSP/dist audit gates, <code>-DryRun</code> previews, live production drift checks (<code>-CheckLive</code>), and safe forward-only rollbacks that preserve governance tooling and changelog history. Enforced policy via a POSIX <code>sh</code> <code>.githooks/pre-push</code> hook (blocking <code>main</code> deletion, force-pushes, untagged pushes, and <code>version.json</code> mismatches) alongside mandatory AI governance rules in <code>.agents/rules/father-of-main-release.md</code>.
+                            </div>
+                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">New</span>
                             <div>

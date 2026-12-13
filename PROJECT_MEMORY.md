@@ -926,6 +926,27 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Standalone Node.js CDP generator script `tools/generate-branding-assets.js` rasterizing SVGs via headless Microsoft Edge canvas at pixel-perfect DPI.
   - Automated test suite `test/ui/test-branding-assets.js` covering 24 validation checkpoints (file existence, PNG/JPG/ICO magic headers, and exact dimensions), expanding the test harness to **38 automated test suites** (100% pass rate).
 
+### 3.46 Father-of-Main Release Governance, Version-Sync & Safe-Rollback System (`version.json`, `sw.js`, `scripts/`, `.githooks/pre-push`, `.agents/rules/father-of-main-release.md`) [v8.30.0 / WEB-VERSION-81]
+- **Release Governance Model:**
+  - Enforces a strict **"Father-of-Main"** deployment pipeline for `main` → `zevsafe.pages.dev` using sequential date-based annotated Git tags (`vYYYY.MM.DD.N`).
+- **Root Version Manifest & Cloudflare Edge Headers (`version.json`, `tools/shared-whitelist.js`, `_headers`):**
+  - Root `version.json` tracks `{ tag, branch, commit, releasedAt, summary }`, seeded at baseline `v8.30.0`. Because Git commit SHA-1 depends on committed file contents, `commit` records the base `HEAD` SHA immediately prior to creating the release commit, while the release commit itself is directly addressable via `git rev-list -n 1 vYYYY.MM.DD.N`.
+  - `tools/shared-whitelist.js` includes `'version.json'` in `ROOT_FILES` for `dist/` Cloudflare Pages deployment (excluding `scripts/` and `.githooks/` from `dist/`).
+  - `_headers` sets explicit `Cache-Control: no-cache, no-store, must-revalidate` for `/version.json`.
+- **Dual-Sync Service Worker Versioning (`sw.js`, `tools/build-sw.js`):**
+  - `sw.js` maintains `VERSION` and `CACHE_VERSION` (`zevsafe-<tag>`) alongside `APP_VERSION` (`v81`) and `CONTENT_HASH`, embedding `${CACHE_VERSION}` inside `SHELL_CACHE` and bypassing `cacheFirst` for `/version.json` so live checks read origin metadata.
+  - `tools/build-sw.js` preserves `VERSION`, `CACHE_VERSION`, and the updated `SHELL_CACHE` template during precache regeneration and `--check` verification.
+- **PowerShell Release, Forward-Only Rollback & History CLI (`scripts/`):**
+  - Compatible with **Windows PowerShell 5.1** and **PowerShell 7+** using UTF-8 without BOM writes (`[System.Text.UTF8Encoding]::new($false)`):
+    - `scripts/lib/release-common.ps1`: `Get-RepoRoot`, `Invoke-Git`, `Assert-MainBranchSynced`, `Get-NextReleaseTag`, `Invoke-PreReleaseAudit`, `Update-VersionJson`, `Sync-ServiceWorkerVersion`, and `Prepend-ChangelogEntry`.
+    - `scripts/release.ps1` / `scripts/release.cmd`: Supports `-Message`, `-DryRun`, `-SkipAudit`, `-Yes`. Validates `main` sync with `origin/main`, runs the pre-release audit gate, increments `vYYYY.MM.DD.N`, updates `version.json`, `sw.js`, and `CHANGELOG.md`, rebuilds `dist/`, commits `[vYYYY.MM.DD.N] <summary>`, tags atomically, and pushes `origin main vYYYY.MM.DD.N`.
+    - `scripts/rollback.ps1` / `scripts/rollback.cmd`: Supports `-ToTag`, `-Message`, `-DryRun`, `-SkipAudit`, `-Yes`. Executes safe **forward-only rollbacks** (never `git reset --hard` or `git push --force`) by restoring site files to `-ToTag` while preserving `scripts/`, `.githooks/`, `CHANGELOG.md`, and `.agents/`, issuing a new forward `vYYYY.MM.DD.N` tag, re-syncing `version.json` and `sw.js`, running the audit gate, and pushing atomically.
+    - `scripts/history.ps1` / `scripts/history.cmd`: Supports `-Tag`, `-CompareWith`, `-CheckLive`, `-LiveUrl` (default `https://zevsafe.pages.dev/version.json`), `-All` for release inspection, tag/ref diffs, and live production drift checks.
+    - `scripts/setup-hooks.cmd`: Configures `git config core.hooksPath .githooks` and marks `.githooks/pre-push` executable.
+- **Pre-Push Protection & AI Governance Rules (`.githooks/pre-push`, `.agents/rules/father-of-main-release.md`):**
+  - POSIX `sh` `.githooks/pre-push` allows non-`main` pushes while blocking `main` deletions, force/non-fast-forward updates, untagged pushes to `main`, and `version.json` tag mismatches.
+  - `.agents/rules/father-of-main-release.md` codifies the 5 mandatory release rules (no raw `git push origin main` / `--force`, release via `.\scripts\release.cmd`, no manual `version.json`/`sw.js` version edits, no auto-commit/release without user approval, forward-only rollbacks via `.\scripts\rollback.cmd`) and cross-references `.agents/rules/auto_update_docs.md`.
+
 ---
 
 ## 4. Companion Android App Architecture (`app-zevsafe`) [Sunset Status]
@@ -990,4 +1011,4 @@ node test/browser-verification-phase3.js           #  10 tests: Headless Chrome 
 # Total: 34 Test Suites | 1,257 Passing Tests (100% Pass)
 ```
 
-Ensure 100% of tests pass before committing any changes.
+Ensure 100% of tests pass before committing any changes. Every production release via `.\scripts\release.cmd` also executes the automated `Invoke-PreReleaseAudit` gate (`node test/run-all.js --core`, `node test/security/test-security-csp-audit.js`, `node tools/build-sw.js --check`, `node tools/build-dist.js`, and `node test/pwa/test-dist-completeness.js`).

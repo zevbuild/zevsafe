@@ -5,7 +5,7 @@
  * Responsibilities:
  *  - Generates SHELL_ASSETS and SECTION_ROUTES in sw.js using shared whitelist.
  *  - Computes deterministic SHA-256 content hash of all precached shell assets.
- *  - Formats SHELL_CACHE = `zevsafe-shell-${APP_VERSION}-${CONTENT_HASH}`.
+ *  - Formats SHELL_CACHE = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}` (when CACHE_VERSION is defined).
  *  - Validates synchronization in CI/build via `--check` flag (fails if sw.js is stale).
  *  - Supports `--bump` to increment APP_VERSION and synchronize WEB-VERSION-XX in index.html.
  *
@@ -71,16 +71,25 @@ function main() {
         `const APP_VERSION    = '${nextVersion}';`
     );
 
-    // Update CONTENT_HASH and SHELL_CACHE
+    // Update CONTENT_HASH and SHELL_CACHE (preserving VERSION and CACHE_VERSION)
     if (updatedSw.includes('const CONTENT_HASH')) {
         updatedSw = updatedSw.replace(
             /const\s+CONTENT_HASH\s*=\s*['"][^'"]+['"];/,
             `const CONTENT_HASH   = '${contentHash}';`
         );
+        if (updatedSw.includes('const CACHE_VERSION')) {
+            updatedSw = updatedSw.replace(
+                /const\s+SHELL_CACHE\s*=\s*`[^`]+`;/,
+                'const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;'
+            );
+        }
     } else {
+        const shellCacheExpr = updatedSw.includes('const CACHE_VERSION')
+            ? '`zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`'
+            : '`zevsafe-shell-${APP_VERSION}-${CONTENT_HASH}`';
         updatedSw = updatedSw.replace(
-            /const\s+APP_VERSION\s*=\s*['"][^'"]+['"];\s*\nconst\s+SHELL_CACHE\s*=\s*`[^`]+`;/,
-            `const APP_VERSION    = '${nextVersion}';\nconst CONTENT_HASH   = '${contentHash}';\nconst SHELL_CACHE    = \`zevsafe-shell-\${APP_VERSION}-\${CONTENT_HASH}\`;`
+            /const\s+APP_VERSION\s*=\s*['"][^'"]+['"];\s*\r?\nconst\s+SHELL_CACHE\s*=\s*`[^`]+`;/,
+            `const APP_VERSION    = '${nextVersion}';\nconst CONTENT_HASH   = '${contentHash}';\nconst SHELL_CACHE    = ${shellCacheExpr};`
         );
     }
 

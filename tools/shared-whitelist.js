@@ -18,6 +18,7 @@ const ROOT_FILES = [
     'styles.css',
     'sw.js',
     'manifest.json',
+    'version.json',
     '_headers',
     '404.html',
     'robots.txt',
