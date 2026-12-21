@@ -7,7 +7,6 @@
 (function () {
     'use strict';
 
-    const THEME_STORAGE_KEY = 'zevsafe_theme';
     const MAX_PASSWORD_BYTES = 128;
     const KEYFILE_MAX_READ = 1048576; // 1 MiB per VeraCrypt spec
     const HEADER_OVERHEAD_BYTES = 262144; // 128 KB front + 128 KB backup
@@ -41,8 +40,6 @@
 
     function cacheElements() {
         const ids = [
-            'btn-theme-toggle', 'btn-theme-toggle-mobile', 'mn-theme-badge',
-            'btn-mobile-nav-toggle', 'btn-mobile-nav-close', 'mobile-nav-drawer', 'mobile-nav-backdrop',
             'a11y-polite-region', 'a11y-alert-region',
             'vc-error', 'vc-error-title', 'vc-error-text', 'btn-dismiss-error',
             'vc-notice', 'vc-notice-text', 'btn-dismiss-notice',
@@ -263,81 +260,7 @@
         }
     }
 
-    // ── Theme Engine (matches ZevSafe app.js key) ───────
-    function initThemeEngine() {
-        const media = window.matchMedia('(prefers-color-scheme: dark)');
-
-        function getSaved() {
-            try { return localStorage.getItem(THEME_STORAGE_KEY); } catch (_) { return null; }
-        }
-
-        function setSaved(val) {
-            try { localStorage.setItem(THEME_STORAGE_KEY, val); } catch (_) {}
-        }
-
-        function apply(isLight) {
-            document.documentElement.classList.toggle('light-theme', isLight);
-            const btn = el['btn-theme-toggle'];
-            if (btn) {
-                btn.title = isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme';
-                btn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
-            }
-            if (el['mn-theme-badge']) {
-                el['mn-theme-badge'].textContent = isLight ? 'Light' : 'Dark';
-            }
-        }
-
-        const saved = getSaved();
-        if (saved === 'light') apply(true);
-        else if (saved === 'dark') apply(false);
-        else apply(!media.matches);
-
-        media.addEventListener('change', function (e) {
-            if (!getSaved()) apply(!e.matches);
-        });
-
-        function toggle() {
-            const nextLight = !document.documentElement.classList.contains('light-theme');
-            setSaved(nextLight ? 'light' : 'dark');
-            apply(nextLight);
-        }
-
-        if (el['btn-theme-toggle']) el['btn-theme-toggle'].addEventListener('click', toggle);
-        if (el['btn-theme-toggle-mobile']) el['btn-theme-toggle-mobile'].addEventListener('click', toggle);
-    }
-
-    // ── Mobile Navigation Drawer ────────────────────────
-    function initMobileNav() {
-        const toggle = el['btn-mobile-nav-toggle'];
-        const closeBtn = el['btn-mobile-nav-close'];
-        const drawer = el['mobile-nav-drawer'];
-        const backdrop = el['mobile-nav-backdrop'];
-        if (!toggle || !drawer) return;
-
-        function open() {
-            drawer.classList.add('open');
-            drawer.setAttribute('aria-hidden', 'false');
-            toggle.classList.add('is-active');
-            toggle.setAttribute('aria-expanded', 'true');
-        }
-
-        function close() {
-            drawer.classList.remove('open');
-            drawer.setAttribute('aria-hidden', 'true');
-            toggle.classList.remove('is-active');
-            toggle.setAttribute('aria-expanded', 'false');
-        }
-
-        toggle.addEventListener('click', function () {
-            if (drawer.classList.contains('open')) close();
-            else open();
-        });
-        if (closeBtn) closeBtn.addEventListener('click', close);
-        if (backdrop) backdrop.addEventListener('click', close);
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && drawer.classList.contains('open')) close();
-        });
-    }
+    // Theme & mobile navigation drawer are managed by ../js/nav-shell.js
 
     // ── Tabs & Mode ─────────────────────────────────────
     function syncSubmitLabel() {
@@ -865,6 +788,8 @@
             const tr = document.createElement('tr');
 
             const tdName = document.createElement('td');
+            tdName.className = 'vc-cell-name';
+            tdName.setAttribute('data-label', 'Name');
             const nameWrap = document.createElement('div');
             nameWrap.className = 'vc-entry-name';
 
@@ -892,10 +817,12 @@
 
             const tdSize = document.createElement('td');
             tdSize.className = 'vc-col-size';
+            tdSize.setAttribute('data-label', 'Size');
             tdSize.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
 
             const tdActions = document.createElement('td');
             tdActions.className = 'vc-col-actions';
+            tdActions.setAttribute('data-label', 'Actions');
             const actionsWrap = document.createElement('div');
             actionsWrap.className = 'vc-row-actions';
 
@@ -1277,8 +1204,6 @@
 
     function init() {
         cacheElements();
-        initThemeEngine();
-        initMobileNav();
         bindEvents();
         setMode('open');
         syncCreateSizeUI();

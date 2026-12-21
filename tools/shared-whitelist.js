@@ -135,6 +135,10 @@ function computeShellAssets(rootDir) {
 
     // Stylesheets
     assets.push('./styles.css');
+    const responsiveShellCss = path.join(rootDir, 'css', 'responsive-shell.css');
+    if (fs.existsSync(responsiveShellCss)) {
+        assets.push('./css/responsive-shell.css');
+    }
     const mediaCss = path.join(rootDir, 'css', 'media-player.css');
     if (fs.existsSync(mediaCss)) {
         assets.push('./css/media-player.css');
@@ -142,6 +146,10 @@ function computeShellAssets(rootDir) {
 
     // App core scripts
     assets.push('./app.js');
+    const navShellJs = path.join(rootDir, 'js', 'nav-shell.js');
+    if (fs.existsSync(navShellJs)) {
+        assets.push('./js/nav-shell.js');
+    }
     assets.push('./js/init.js');
     assets.push('./404.html');
     assets.push('./jszip.min.js');

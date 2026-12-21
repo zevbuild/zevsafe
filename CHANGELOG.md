@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.21.5] - 2026-12-21
+
+- Universal cross-device responsive UI shell across all 37 app pages
+
 ## [v2026.12.21.4] - 2026-12-21
 
 - Security hardening across core ZevSafe, Service Worker, and VeraCrypt (.hc)
@@ -27,6 +31,11 @@
 - Add Father-of-Main release, version-sync, and safe-rollback system
 
 ## Version 8.30.0 (WEB-VERSION-81) — November 25, 2026 [FINAL PRODUCTION RELEASE]
+
+- `New`, `UI` & `Fix` (`css/responsive-shell.css`, `js/nav-shell.js`, `styles.css`, `css/media-player.css`, `veracrypt/`, `blog/`, `knowledge/`, `change-log/`, `device-power/`, `how-to-use-zevsafe/`, `security-audit/`, `404.html`, `index.html`, `tools/shared-whitelist.js`, `sw.js`, `dist/`, `test/ui/test-responsive-ecosystem.js`): **Universal Cross-Device Responsive Shell & Extreme-Viewport Hardening (280px → 4K/TV)** (December 21, 2026).
+  - **Shared Zero-Dependency Shell (`css/responsive-shell.css`, `js/nav-shell.js`):** Created unified sticky auto-hiding `.zs-header`, single-row `.zs-nav-links`, pure-CSS `.zs-theme-btn`, right-aligned `.zs-menu-btn` (`<= 900px`), accessible `.zs-drawer` (focus trap, Escape close, focus return, `body.zs-nav-open` scroll lock, auto-close `> 900px`), wrapped `.zs-footer`, `.zs-table-scroll`, `.zs-stack-table`, `.zs-modal-sheet`, and `.zs-safe-*` utilities. Implemented CSP-clean UMD `window.ZevNavShell` syncing `zevsafe_theme` with external opt-out support (`data-nav-shell-theme="external"` / `data-nav-shell-menu="external"` on `index.html`).
+  - **All 37 App HTML Pages & 5 Stylesheets Upgraded:** Applied the shared shell across `index.html`, `404.html`, `veracrypt/index.html`, `blog/index.html`, all 18 `blog/posts/*.html`, `knowledge/index.html`, all 10 `knowledge/*/index.html`, `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, and `security-audit/index.html`. Full device matrix: `<= 300px` (280px legacy/foldables), `<= 360px`, `<= 560px` stacked mobile card rows (`.explorer-item`, `.vc-table`), `<= 640px` `100dvh` + `env(safe-area-inset-*)` bottom/edge sheets, `(max-height: 500px) and (orientation: landscape)`, `>= 1920px` & `>= 2560px` fluid `clamp()` ultrawide/4K scaling with readable caps, touch `>= 44px` tap targets, `max(16px, 1rem)` iOS zoom guard, `backdrop-filter: none` on touch/mobile, `prefers-reduced-motion`, and `forced-colors`.
+  - **Hygiene, Zero-CDN & Test Coverage:** Removed external Google Fonts `<link>` tags from `404.html`, removed inline `style=` attributes from `blog/index.html` and `knowledge/index.html` banners, added `./css/responsive-shell.css` and `./js/nav-shell.js` to `tools/shared-whitelist.js`, and added `test/ui/test-responsive-ecosystem.js` (56/56 passing).
 
 - `Security` & `Fix` (`app.js`, `index.html`, `sw.js`, `js/`, `veracrypt/`, `tools/`): **Security Hardening Audit Pass — Core, Service Worker & VeraCrypt** (December 21, 2026).
   - **Core App, Crypto & CLI (`app.js`, `index.html`, `js/argon2id.js`, `js/stream-crypto.js`, `js/stream-unpacker.js`, `js/worker-bridge.js`, `js/stream-saver.js`, `js/qr-engine.js`, `js/image-viewer.js`, `js/media-player.js`, `tools/encrypt.ps1`, `tools/decrypt.ps1`):** Fixed V1/V2 unlock `keyfileBytes` `ReferenceError`, added decompression byte caps (`decompressDeflateRaw` 512 MB cap; `decrypt.ps1` 2 GB/entry & 10 GB total), removed `'unsafe-inline'` from `index.html` meta CSP, defaulted Paper-Safe plaintext password embedding to unchecked, tightened Argon2id & V2 PBKDF2 parameter bounds, expanded `.fill(0)` zeroization across `lockVaultSession`/`deriveKey`/`decryptV2Vault`/`worker-bridge`/`argon2id`, blocked `.svg`/`.svgz`/HTML/XHTML Open-in-Tab, escaped QR SVG/HTML outputs, streamlined Tier 2 `StreamSaver` zero-copy cleanup, replaced `Math.random()` IDs with `crypto.getRandomValues()`, skipped `ReparsePoint` symlinks in `encrypt.ps1`, and used constant-time MAC comparison in `decrypt.ps1`.

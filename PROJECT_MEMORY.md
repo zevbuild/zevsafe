@@ -983,6 +983,17 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Allowlisted safe `video/*`/`audio/*` MIME types on `REGISTER_MEDIA_STREAM` (defaulting others to `application/octet-stream`), restricted stream/download register/lifecycle messages to trusted same-origin app shell clients (`/` or `/index.html`), clamped explicit `Range` requests to `MAX_MEDIA_SLICE = 2 MiB`, replaced `Math.random()` `requestId` with `crypto.getRandomValues()`, and enforced same-origin URL verification before caching dynamic/redirected responses.
 - **Deferred Design Item:** `C1` (Duress Decoy container format redesign) remains explicitly deferred as separate architectural work.
 
+### 3.49 Universal Cross-Device Responsive Shell (`css/responsive-shell.css`, `js/nav-shell.js`, 37 App HTML Pages)
+- **Shared Zero-Dependency Shell (`css/responsive-shell.css`, `js/nav-shell.js`):**
+  - Unified `.zs-header` (auto-hiding on downward scroll `> 80px`), single-row desktop `.zs-nav-links`, pure-CSS `.zs-theme-btn`, right-aligned `.zs-menu-btn` (`<= 900px`), accessible `.zs-drawer` (focus trap, Escape close, focus return, `body.zs-nav-open` scroll lock, auto-close `> 900px`), wrapped `.zs-footer`, `.zs-table-scroll`, `.zs-stack-table`, `.zs-modal-sheet`, and `.zs-safe-*` utilities.
+  - Zero-dependency UMD `window.ZevNavShell` with strict CSP hygiene (zero `innerHTML`, inline styles, or external URLs), syncing `localStorage.getItem('zevsafe_theme')` + `.light-theme` / `data-theme`, with `data-nav-shell-theme="external"` / `data-nav-shell-menu="external"` opt-outs for `index.html` (`app.js`).
+- **Full Extreme-Viewport Coverage (280px Legacy/Foldables → 4K/TV):**
+  - Applied across all **37 app HTML pages** (`index.html`, `404.html`, `veracrypt/index.html`, `blog/index.html`, 18 `blog/posts/*.html`, `knowledge/index.html`, 10 `knowledge/*/index.html`, `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, `security-audit/index.html`) and stylesheets (`styles.css`, `css/media-player.css`, `veracrypt/veracrypt.css`, `blog/blog.css`, `knowledge/knowledge.css`).
+  - Covers `<= 300px` (280px fold outer), `<= 360px`, `<= 560px` stacked mobile card tables, `<= 640px` `100dvh` + `env(safe-area-inset-*)` bottom/edge sheets, `(max-height: 500px) and (orientation: landscape)`, `>= 1920px` & `>= 2560px` ultrawide/4K fluid `clamp()` scaling with readable caps, touch `>= 44px` tap targets, `max(16px, 1rem)` iOS zoom guard, `backdrop-filter: none` on touch/mobile, `prefers-reduced-motion: reduce`, and `forced-colors: active`.
+  - Removed external Google Fonts `<link>` tags from `404.html` and eliminated inline `style=` attributes from `blog/index.html` and `knowledge/index.html` banners.
+- **PWA Whitelist & Verification (`tools/shared-whitelist.js`, `test/ui/test-responsive-ecosystem.js`):**
+  - Added `./css/responsive-shell.css` and `./js/nav-shell.js` to `computeShellAssets()`. Verified by `test/ui/test-responsive-ecosystem.js` (56/56 passing).
+
 ---
 
 ## 4. Companion Android App Architecture (`app-zevsafe`) [Sunset Status]
@@ -1007,6 +1018,7 @@ node test/veracrypt/test-veracrypt-xts.js          #  10 tests: FIPS-197 AES-256
 node test/veracrypt/test-veracrypt-core.js         #  15 tests: VeraCrypt Keyfiles, PBKDF2/PIM & v5 Headers
 node test/veracrypt/test-veracrypt-fat.js          #  16 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips
 node test/veracrypt/test-veracrypt-ntfs.js         #  13 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
+node test/ui/test-responsive-ecosystem.js          #  56 tests: Universal 37-Page Responsive Shell, CSS Ladder & CSP Hygiene
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

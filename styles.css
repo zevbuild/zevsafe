@@ -8282,3 +8282,910 @@ html {
         padding: 0.5rem 0.25rem;
     }
 }
+
+/* =====================================================
+   PHASE 10 — UNIVERSAL CROSS-DEVICE RESPONSIVE HARDENING
+   (280px legacy/foldables -> 320-430px phones -> landscape
+    phones -> tablets -> laptops -> ultrawide -> 4K/TV)
+   ===================================================== */
+
+/* Safe fluid minmax for SEO bento grid (prevents 280px overflow) */
+.seo-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+/* Universal wrapping & flex-shrink safety across cards, hero, and modals */
+.app-shell,
+.hero-content,
+.hero-header-bar,
+.hero-title-refined,
+.hero-security-badge,
+.hero-flow-ribbon,
+.hero-trust-strip,
+.vault-card,
+.card-inner,
+.drop-zone,
+.pw-modal-body,
+.pw-modal-header > div,
+.explorer-title-wrap,
+.explorer-item-info,
+.paper-safe-sheet {
+    min-width: 0;
+}
+
+.pw-modal-body {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pw-modal-header h3,
+.modal-heading,
+.modal-heading--light,
+.modal-section-desc,
+.pw-modal-warning,
+.pw-vault-summary {
+    overflow-wrap: anywhere;
+}
+
+/* Safe-area padding helper on main shell & navbar */
+@supports (padding: env(safe-area-inset-top)) {
+    .app-shell {
+        padding-left: max(1rem, env(safe-area-inset-left));
+        padding-right: max(1rem, env(safe-area-inset-right));
+        padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+    }
+}
+
+/* ── 1. Edge / Bottom-Sheet Modals (<= 640px) with 100dvh + safe-area ── */
+@media (max-width: 640px) {
+    /* Standard modals: Password Save, USB Backup, Paper-Safe, QR Scanner,
+       Install PWA, Vault Health, Vault Salvage, Password Generator */
+    .pw-modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+        height: 100vh;
+        height: 100dvh;
+        overscroll-behavior: contain;
+    }
+
+    .pw-modal,
+    .pw-modal.u-style-bwf4lxdp,
+    .pw-modal.style-install-pwa-modal {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100vh - max(12px, env(safe-area-inset-top)));
+        max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+        border-radius: 20px 20px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+        margin: 0;
+        box-sizing: border-box;
+    }
+
+    .pw-modal-header {
+        flex-shrink: 0;
+        padding: 1rem max(1rem, env(safe-area-inset-right)) 0.85rem max(1rem, env(safe-area-inset-left));
+        border-bottom: 1px solid var(--border);
+        gap: 0.65rem;
+    }
+
+    .pw-modal-header h3 {
+        font-size: 1.05rem;
+        line-height: 1.3;
+    }
+
+    .pw-modal-body,
+    .pw-modal-body.u-style-cgfkzglu {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+    }
+
+    .pw-modal-footer {
+        flex-shrink: 0;
+        padding: 0.85rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .pw-modal-footer .pw-modal-btn {
+        flex: 1 1 calc(50% - 0.25rem);
+        min-height: 44px;
+        justify-content: center;
+    }
+
+    .pw-modal-footer > .u-style-zm9udc1z {
+        width: 100%;
+        flex: 1 1 100%;
+        line-height: 1.4;
+    }
+
+    /* Full-screen Vault Explorer & Document Viewer sheets */
+    .explorer-modal-overlay,
+    .text-modal-overlay {
+        padding: 0;
+        height: 100vh;
+        height: 100dvh;
+        overscroll-behavior: contain;
+    }
+
+    #vault-explorer-modal .explorer-modal,
+    .explorer-modal,
+    .text-modal-container {
+        width: 100%;
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100vh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .explorer-header {
+        flex-shrink: 0;
+        padding: max(0.75rem, env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) 0.75rem max(0.9rem, env(safe-area-inset-left));
+    }
+
+    .explorer-header-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .explorer-toolbar {
+        flex-shrink: 0;
+        padding-left: max(0.9rem, env(safe-area-inset-left));
+        padding-right: max(0.9rem, env(safe-area-inset-right));
+    }
+
+    .explorer-storage-wrap,
+    .explorer-filter-tabs,
+    .explorer-breadcrumbs,
+    .explorer-batch-bar {
+        flex-shrink: 0;
+        padding-left: max(0.9rem, env(safe-area-inset-left));
+        padding-right: max(0.9rem, env(safe-area-inset-right));
+    }
+
+    .explorer-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 0.75rem max(0.9rem, env(safe-area-inset-right)) 0.75rem max(0.9rem, env(safe-area-inset-left));
+    }
+
+    .explorer-footer {
+        flex-shrink: 0;
+        padding: 0.75rem max(0.9rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left));
+    }
+
+    .text-modal-container .media-modal-header {
+        flex-wrap: wrap;
+        padding: max(0.65rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.65rem max(0.75rem, env(safe-area-inset-left));
+        gap: 0.5rem;
+    }
+
+    .text-modal-container .media-modal-info {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .text-modal-container .media-modal-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        justify-content: flex-start;
+    }
+
+    .text-modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+    }
+
+    /* Paper-Safe cold-storage sheet & QR Scanner responsiveness */
+    .paper-safe-custom-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .paper-safe-custom-bar .u-style-zmxledog {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .paper-safe-sheet {
+        padding: 1.5rem 1.15rem;
+        gap: 1rem;
+    }
+
+    .paper-sheet-header {
+        flex-direction: column;
+        gap: 0.65rem;
+        align-items: flex-start;
+    }
+
+    .paper-sheet-badge {
+        text-align: left;
+    }
+
+    .paper-sheet-grid,
+    .paper-grid-two-col,
+    .paper-instructions-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .paper-handwrite-grid {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .paper-key-box {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+        overflow-wrap: anywhere;
+    }
+
+    .qr-scanner-viewfinder {
+        height: min(240px, 42dvh);
+    }
+
+    .qr-target-corners {
+        width: min(170px, 60vw);
+        height: min(170px, 60vw);
+    }
+
+    .audio-dock {
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: calc(100vw - 16px);
+    }
+
+    .pwa-install-banner {
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        width: auto;
+        max-width: calc(100vw - 24px);
+    }
+
+    .toast-container {
+        top: max(12px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        width: auto;
+    }
+}
+
+/* ── 2. Vault Explorer List Rows -> Stacked Mobile Cards (<= 560px) ── */
+@media (max-width: 560px) {
+    .explorer-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        padding: 0.8rem 0.9rem;
+        border-radius: var(--radius-md);
+        contain-intrinsic-size: 112px;
+    }
+
+    .explorer-item:hover {
+        transform: none;
+    }
+
+    .explorer-item-left {
+        align-items: flex-start;
+        gap: 0.65rem;
+    }
+
+    .explorer-item-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        line-height: 1.35;
+    }
+
+    .explorer-item-path {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .explorer-item-right {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.4rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .light-theme .explorer-item-right {
+        border-top-color: rgba(15, 23, 42, 0.1);
+    }
+
+    .explorer-item-size {
+        margin-right: auto;
+    }
+
+    .explorer-file-play-btn,
+    .explorer-file-view-btn,
+    .explorer-file-dl-btn,
+    .explorer-file-rename-btn,
+    .explorer-file-del-btn {
+        min-height: 44px;
+        min-width: 44px;
+        justify-content: center;
+    }
+
+    .explorer-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .explorer-search-wrap {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .explorer-controls-wrap,
+    .explorer-quick-actions {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .explorer-kbd-strip {
+        display: none;
+    }
+}
+
+/* ── 3. Narrow Phones (<= 360px: SE / compact Android / Fold) ── */
+@media (max-width: 360px) {
+    .app-shell {
+        padding-left: max(0.6rem, env(safe-area-inset-left));
+        padding-right: max(0.6rem, env(safe-area-inset-right));
+        gap: 1rem;
+    }
+
+    .navbar {
+        padding: 0.75rem 0.25rem;
+        gap: 0.4rem;
+    }
+
+    .brand-logo {
+        width: 28px;
+        height: 28px;
+    }
+
+    .brand-name {
+        font-size: 0.98rem;
+    }
+
+    .hero-header-bar,
+    .hero-flow-ribbon,
+    .hero-trust-strip {
+        max-width: 100%;
+        border-radius: var(--radius-md);
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+    }
+
+    .hero-title-refined {
+        font-size: clamp(1rem, 5.2vw, 1.2rem);
+        overflow-wrap: anywhere;
+    }
+
+    .hero-security-badge,
+    .hero-flow-step,
+    .trust-pill {
+        white-space: normal;
+        text-align: center;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+
+    .card-inner {
+        padding: 1.05rem 0.9rem;
+        gap: 0.95rem;
+    }
+
+    .card-title {
+        font-size: 1.2rem;
+        overflow-wrap: anywhere;
+    }
+
+    .card-desc {
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+    }
+
+    .drop-zone {
+        padding: 1.15rem 0.75rem;
+    }
+
+    .drop-primary,
+    .drop-selected,
+    .sf-name,
+    .sf-meta {
+        overflow-wrap: anywhere;
+    }
+
+    .field-label-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.4rem;
+    }
+
+    .field-label-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .btn-pw-mgr,
+    .btn-pw-generate {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: 0.78rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .v2-keyfile-row {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .btn-keyfile {
+        flex: 1 1 auto;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .btn {
+        padding: 0.75rem 0.85rem;
+        font-size: 0.86rem;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .mobile-tab {
+        padding: 0.6rem 0.5rem;
+        font-size: 0.86rem;
+    }
+
+    .pw-display-wrapper {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .pw-display-wrapper input {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .gen-control-row,
+    .gen-pill-group {
+        flex-wrap: wrap;
+    }
+
+    .salvage-stats-grid,
+    .u-style-zglzcgxh {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .u-style-zmxledog {
+        min-width: 0;
+    }
+
+    .explorer-btn-verify,
+    .explorer-btn-reencrypt,
+    .explorer-btn-download-all,
+    .explorer-btn-add-files,
+    .explorer-btn-add-folder,
+    .explorer-btn-new-file {
+        font-size: 0.72rem;
+        padding: 0.4rem 0.55rem;
+    }
+
+    .mobile-nav-panel {
+        margin: 0.5rem;
+        padding: 0.9rem;
+        max-width: calc(100vw - 1rem);
+        max-height: calc(100dvh - 1rem);
+    }
+
+    .audio-dock-inner {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .pwa-install-inner {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+}
+
+/* ── 4. Legacy / Foldable Outer Screens (<= 300px, e.g., 280px Galaxy Fold) ── */
+@media (max-width: 300px) {
+    .app-shell {
+        padding-left: max(0.4rem, env(safe-area-inset-left));
+        padding-right: max(0.4rem, env(safe-area-inset-right));
+        gap: 0.75rem;
+    }
+
+    .card-inner {
+        padding: 0.85rem 0.65rem;
+        gap: 0.8rem;
+    }
+
+    .card-title {
+        font-size: 1.08rem;
+    }
+
+    .brand-name {
+        font-size: 0.88rem;
+    }
+
+    .mobile-nav-toggle {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .field-input {
+        padding: 0.75rem 2.75rem 0.75rem 0.7rem;
+        font-size: 1rem;
+    }
+
+    .telemetry-hud {
+        grid-template-columns: 1fr;
+    }
+
+    .explorer-body--grid {
+        grid-template-columns: 1fr;
+    }
+
+    .explorer-header-actions > button,
+    .explorer-quick-actions > button,
+    .pw-modal-footer .pw-modal-btn {
+        flex: 1 1 100%;
+    }
+
+    .paper-safe-sheet {
+        padding: 1.15rem 0.75rem;
+    }
+
+    .paper-handwrite-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .qr-target-corners {
+        width: 140px;
+        height: 140px;
+    }
+
+    .seo-card {
+        padding: 1.05rem 0.85rem;
+    }
+}
+
+/* ── 5. Landscape Phones (max-height: 500px & landscape) ── */
+@media (max-height: 500px) and (orientation: landscape) {
+    .app-shell {
+        padding-left: max(0.75rem, env(safe-area-inset-left));
+        padding-right: max(0.75rem, env(safe-area-inset-right));
+        gap: 0.75rem;
+    }
+
+    .navbar {
+        padding-top: max(0.45rem, env(safe-area-inset-top));
+        padding-bottom: 0.45rem;
+    }
+
+    .pw-modal-overlay,
+    .explorer-modal-overlay,
+    .text-modal-overlay {
+        padding: 0;
+        height: 100vh;
+        height: 100dvh;
+        align-items: center;
+    }
+
+    .pw-modal,
+    .explorer-modal,
+    .text-modal-container {
+        max-height: 100vh;
+        max-height: 100dvh;
+        height: 100dvh;
+        width: 100%;
+        max-width: 100%;
+        border-radius: 0;
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+    }
+
+    .pw-modal-header,
+    .explorer-header,
+    .text-modal-container .media-modal-header {
+        flex-shrink: 0;
+        padding: max(0.4rem, env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) 0.4rem max(0.9rem, env(safe-area-inset-left));
+        gap: 0.5rem;
+    }
+
+    .pw-modal-header h3,
+    .explorer-title {
+        font-size: 0.95rem;
+    }
+
+    .pw-modal-body,
+    .pw-modal-body.u-style-cgfkzglu,
+    .explorer-body,
+    .text-modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 0.6rem max(0.9rem, env(safe-area-inset-right)) 0.6rem max(0.9rem, env(safe-area-inset-left));
+    }
+
+    .pw-modal-footer,
+    .explorer-footer {
+        flex-shrink: 0;
+        padding: 0.45rem max(0.9rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left));
+    }
+
+    .qr-scanner-viewfinder {
+        height: min(170px, 44dvh);
+    }
+
+    .qr-target-corners {
+        width: min(130px, 34dvh);
+        height: min(130px, 34dvh);
+    }
+
+    .mobile-nav-panel {
+        max-height: calc(100dvh - 1rem);
+        margin: 0.5rem max(0.75rem, env(safe-area-inset-right)) 0.5rem max(0.75rem, env(safe-area-inset-left));
+        padding: 0.75rem 1rem;
+    }
+}
+
+/* ── 6. Ultrawide Monitors (>= 1920px) ── */
+@media (min-width: 1920px) {
+    .app-shell {
+        max-width: 1440px;
+    }
+
+    .hero-title-refined {
+        font-size: clamp(1.55rem, 1.4vw, 2.05rem);
+    }
+
+    .card-title {
+        font-size: clamp(1.45rem, 1.2vw, 1.75rem);
+    }
+
+    .card-desc,
+    .seo-section-desc {
+        font-size: clamp(0.95rem, 0.75vw, 1.08rem);
+    }
+
+    .explorer-modal {
+        max-width: 1240px;
+    }
+
+    .text-modal-container {
+        max-width: 1180px;
+    }
+
+    .pw-modal {
+        max-width: 500px;
+    }
+}
+
+/* ── 7. 4K / TV Displays (>= 2560px) ── */
+@media (min-width: 2560px) {
+    .app-shell {
+        max-width: 1680px;
+        gap: 2.25rem;
+    }
+
+    body {
+        font-size: clamp(1rem, 0.65vw, 1.2rem);
+    }
+
+    .hero-title-refined {
+        font-size: clamp(1.9rem, 1.35vw, 2.55rem);
+    }
+
+    .hero-flow-step,
+    .trust-pill {
+        font-size: clamp(0.84rem, 0.5vw, 1rem);
+    }
+
+    .explorer-modal {
+        max-width: 1400px;
+    }
+
+    .text-modal-container {
+        max-width: 1360px;
+    }
+
+    .pw-modal {
+        max-width: 560px;
+    }
+}
+
+/* ── 8. Touch & Coarse Pointer Hardening (Blur Off + >= 44px Targets) ── */
+@media (hover: none) and (pointer: coarse) {
+    .explorer-modal-overlay,
+    .text-modal-overlay,
+    .pw-modal-overlay,
+    .pw-modal,
+    .hero-flow-ribbon,
+    .mobile-nav-backdrop,
+    .mobile-nav-panel,
+    .pwa-install-banner,
+    .audio-dock,
+    .toast-item,
+    .nav-dropdown-menu,
+    .seo-card {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .pw-modal,
+    .explorer-modal,
+    .text-modal-container,
+    .mobile-nav-panel,
+    .audio-dock,
+    .toast-item,
+    .pwa-install-banner {
+        background: var(--modal-solid, #0b0e24);
+    }
+
+    .light-theme .pw-modal,
+    .light-theme .explorer-modal,
+    .light-theme .text-modal-container,
+    .light-theme .mobile-nav-panel,
+    .light-theme .audio-dock,
+    .light-theme .toast-item,
+    .light-theme .pwa-install-banner {
+        background: #ffffff;
+    }
+
+    .light-theme .vault-card,
+    .light-theme .card-inner,
+    .light-theme .navbar {
+        background: rgba(255, 255, 255, 0.96) !important;
+    }
+
+    .media-btn-icon,
+    .explorer-btn-close,
+    .explorer-btn-verify,
+    .explorer-btn-reencrypt,
+    .explorer-btn-download-all,
+    .explorer-btn-add-files,
+    .explorer-btn-add-folder,
+    .explorer-btn-new-file,
+    .explorer-search-clear,
+    .explorer-sort-select,
+    .explorer-autolock-select,
+    .pw-modal-btn,
+    .btn-browse,
+    .btn-keyfile,
+    .btn-keyfile-toggle,
+    .btn-keyfile-clear,
+    .btn-cancel-op,
+    .sf-clear-btn,
+    .gen-tab,
+    .gen-pill,
+    .audio-dock-btn,
+    .mobile-nav-close,
+    .mobile-nav-btn-install,
+    .mobile-nav-btn-pc,
+    .mobile-nav-link,
+    .nav-dropdown-item,
+    #btn-copy-pw,
+    #btn-gen-copy,
+    #btn-gen-refresh,
+    #btn-start-camera,
+    #btn-paste-qr-clipboard {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* ── 9. High-Contrast / Forced Colors Accessibility Mode ── */
+@media (forced-colors: active) {
+    .navbar,
+    .vault-card,
+    .drop-zone,
+    .seo-card,
+    .seo-faq-item,
+    .hero-flow-ribbon,
+    .hero-security-badge,
+    .hero-trust-strip,
+    .explorer-modal,
+    .explorer-item,
+    .pw-modal,
+    .text-modal-container,
+    .mobile-nav-panel,
+    .audio-dock,
+    .pwa-install-banner,
+    .toast-item,
+    .nav-dropdown-menu {
+        background: Canvas;
+        color: CanvasText;
+        border: 1px solid ButtonText;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .btn,
+    .pw-modal-btn,
+    .mobile-tab,
+    .mobile-nav-toggle,
+    .explorer-btn-verify,
+    .explorer-btn-reencrypt,
+    .explorer-btn-download-all,
+    .explorer-file-play-btn,
+    .explorer-file-view-btn,
+    .explorer-file-dl-btn,
+    .explorer-file-rename-btn,
+    .explorer-file-del-btn,
+    .nav-btn-secondary,
+    .btn-browse,
+    .btn-keyfile,
+    .field-input,
+    .explorer-search-input {
+        border: 1px solid ButtonText;
+        color: ButtonText;
+        background: ButtonFace;
+    }
+
+    .hero-gradient-text {
+        -webkit-text-fill-color: CanvasText;
+        color: CanvasText;
+        background: none;
+    }
+
+    :focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 2px !important;
+    }
+
+    .orb,
+    .noise,
+    .card-glow {
+        display: none;
+    }
+}

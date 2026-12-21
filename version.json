@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.21.4",
+  "tag": "v2026.12.21.5",
   "branch": "main",
-  "commit": "e9549655cdde20c063ea38eca02cc9b3ffb11a83",
-  "releasedAt": "2026-12-21T15:17:20Z",
-  "summary": "Security hardening across core ZevSafe, Service Worker, and VeraCrypt (.hc)"
+  "commit": "a5ba7d4e176085df39f06d5783b5e265b9b64f83",
+  "releasedAt": "2026-12-21T16:23:34Z",
+  "summary": "Universal cross-device responsive UI shell across all 37 app pages"
 }

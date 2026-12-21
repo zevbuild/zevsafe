@@ -1,0 +1,1046 @@
+/* ==========================================================================
+   ZEVSAFE SHARED RESPONSIVE SHELL (css/responsive-shell.css)
+   Universal cross-device layout layer: 280px legacy/foldables -> 4K/TV
+   Zero dependencies, CSP-strict, dark/light theme compatible
+   ========================================================================== */
+
+/* ── 1. SAFE GLOBAL HARDENING ──────────────────────────────────────────── */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    overflow-x: clip;
+}
+
+img, svg, video, canvas {
+    max-width: 100%;
+}
+
+/* ── 2. SAFE-AREA UTILITIES ────────────────────────────────────────────── */
+.zs-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+.zs-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.zs-safe-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+
+.zs-safe-all {
+    padding: env(safe-area-inset-top, 0px)
+             env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px)
+             env(safe-area-inset-left, 0px);
+}
+
+/* ── 3. SHELL TOKENS (inherits ZevSafe dark/light vars with fallbacks) ─── */
+:root {
+    --zs-bg: var(--bg, #08091a);
+    --zs-header-bg: rgba(8, 9, 26, 0.86);
+    --zs-header-bg-solid: var(--modal-solid, #08091a);
+    --zs-drawer-bg: rgba(13, 17, 28, 0.96);
+    --zs-drawer-bg-solid: var(--surface-solid, #0d111c);
+    --zs-footer-bg: rgba(10, 12, 28, 0.72);
+    --zs-surface: var(--surface, rgba(14, 16, 36, 0.78));
+    --zs-surface-hover: rgba(255, 255, 255, 0.08);
+    --zs-border: var(--border, rgba(255, 255, 255, 0.1));
+    --zs-border-strong: var(--border-hover, rgba(255, 255, 255, 0.18));
+    --zs-text: var(--text, #f1f5f9);
+    --zs-text-muted: var(--text-2, #94a3b8);
+    --zs-accent: var(--teal-light, #2dd4bf);
+    --zs-accent-alt: var(--purple-light, #a78bfa);
+    --zs-accent-bg: rgba(20, 184, 166, 0.12);
+    --zs-accent-border: rgba(45, 212, 191, 0.34);
+    --zs-focus: var(--focus-ring-color, #2dd4bf);
+    --zs-backdrop: rgba(3, 5, 16, 0.72);
+    --zs-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    --zs-font-display: var(--font-display, "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    --zs-font-body: var(--font-body, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    --zs-max-width: 1280px;
+    --zs-header-h: 64px;
+    --zs-radius-sm: 8px;
+    --zs-radius-md: 12px;
+    --zs-radius-pill: 999px;
+}
+
+.light-theme,
+[data-theme="light"] {
+    --zs-bg: var(--bg, #f8fafc);
+    --zs-header-bg: rgba(255, 255, 255, 0.9);
+    --zs-header-bg-solid: #ffffff;
+    --zs-drawer-bg: rgba(255, 255, 255, 0.98);
+    --zs-drawer-bg-solid: #ffffff;
+    --zs-footer-bg: rgba(241, 245, 249, 0.88);
+    --zs-surface: var(--surface, rgba(255, 255, 255, 0.88));
+    --zs-surface-hover: rgba(15, 23, 42, 0.06);
+    --zs-border: var(--border, rgba(15, 23, 42, 0.12));
+    --zs-border-strong: var(--border-hover, rgba(15, 23, 42, 0.22));
+    --zs-text: var(--text, #0f172a);
+    --zs-text-muted: var(--text-2, #475569);
+    --zs-accent: var(--teal, #0f766e);
+    --zs-accent-alt: var(--purple, #6d28d9);
+    --zs-accent-bg: rgba(15, 118, 110, 0.1);
+    --zs-accent-border: rgba(15, 118, 110, 0.28);
+    --zs-focus: var(--teal, #0f766e);
+    --zs-backdrop: rgba(15, 23, 42, 0.48);
+    --zs-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+/* ── 4. UNIFIED STICKY HEADER ──────────────────────────────────────────── */
+.zs-header {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    width: 100%;
+    background: var(--zs-header-bg);
+    border-bottom: 1px solid var(--zs-border);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    font-family: var(--zs-font-body);
+    color: var(--zs-text);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.2s ease,
+                border-color 0.2s ease;
+    will-change: transform;
+}
+
+.zs-header--hidden {
+    transform: translateY(-110%);
+}
+
+.zs-header-inner {
+    width: 100%;
+    max-width: var(--zs-max-width);
+    min-height: var(--zs-header-h);
+    margin: 0 auto;
+    padding: 0.5rem clamp(0.75rem, 2.5vw, 1.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+/* Brand block */
+.zs-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    flex-shrink: 0;
+    text-decoration: none;
+    color: var(--zs-text);
+    font-family: var(--zs-font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.1;
+    border-radius: var(--zs-radius-sm);
+    padding: 0.2rem 0.25rem;
+    transition: opacity 0.18s ease;
+}
+
+.zs-brand:hover {
+    opacity: 0.92;
+}
+
+.zs-brand:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-brand-logo {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    object-fit: contain;
+    border-radius: 7px;
+    display: block;
+}
+
+.zs-brand-name {
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.zs-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: var(--zs-radius-pill);
+    background: var(--zs-accent-bg);
+    border: 1px solid var(--zs-accent-border);
+    color: var(--zs-accent);
+    font-family: var(--zs-font-body);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.zs-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--zs-accent);
+    flex-shrink: 0;
+}
+
+/* Desktop single-row navigation */
+.zs-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
+.zs-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.68rem;
+    border-radius: var(--zs-radius-sm);
+    color: var(--zs-text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.zs-nav-link:hover {
+    color: var(--zs-text);
+    background: var(--zs-surface-hover);
+}
+
+.zs-nav-link.is-active,
+.zs-nav-link[aria-current="page"] {
+    color: var(--zs-accent);
+    background: var(--zs-accent-bg);
+    font-weight: 600;
+}
+
+.zs-nav-link:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+/* Right actions cluster */
+.zs-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+/* Theme toggle button */
+.zs-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--zs-border);
+    border-radius: var(--zs-radius-sm);
+    background: var(--zs-surface);
+    color: var(--zs-text);
+    font-family: var(--zs-font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.zs-theme-btn:hover {
+    background: var(--zs-surface-hover);
+    border-color: var(--zs-border-strong);
+}
+
+.zs-theme-btn:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-theme-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+/* Dark theme shows moon, light theme shows sun (pure CSS, zero inline style) */
+.zs-theme-icon--light {
+    display: none;
+}
+
+.light-theme .zs-theme-icon--light,
+[data-theme="light"] .zs-theme-icon--light {
+    display: inline-flex;
+}
+
+.light-theme .zs-theme-icon--dark,
+[data-theme="light"] .zs-theme-icon--dark {
+    display: none;
+}
+
+.zs-theme-btn--drawer {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.6rem 0.9rem;
+}
+
+.zs-theme-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* Hamburger menu button (hidden > 900px, shown <= 900px) */
+.zs-menu-btn {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0.5rem;
+    border: 1px solid var(--zs-border);
+    border-radius: var(--zs-radius-sm);
+    background: var(--zs-surface);
+    color: var(--zs-text);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.zs-menu-btn:hover {
+    background: var(--zs-surface-hover);
+    border-color: var(--zs-border-strong);
+}
+
+.zs-menu-btn:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-menu-bar {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.zs-menu-btn[aria-expanded="true"] .zs-menu-bar:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.zs-menu-btn[aria-expanded="true"] .zs-menu-bar:nth-child(2) {
+    opacity: 0;
+}
+
+.zs-menu-btn[aria-expanded="true"] .zs-menu-bar:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+/* ── 5. SLIDE-OUT MOBILE DRAWER ────────────────────────────────────────── */
+body.zs-nav-open {
+    overflow: hidden;
+}
+
+.zs-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    justify-content: flex-end;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0.24s ease;
+}
+
+.zs-drawer.is-open {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.zs-drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--zs-backdrop);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.24s ease;
+}
+
+.zs-drawer.is-open .zs-drawer-backdrop {
+    opacity: 1;
+}
+
+.zs-drawer-panel {
+    position: relative;
+    z-index: 1;
+    width: min(320px, 88vw);
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--zs-drawer-bg);
+    border-left: 1px solid var(--zs-border-strong);
+    box-shadow: var(--zs-shadow);
+    color: var(--zs-text);
+    font-family: var(--zs-font-body);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: translateX(100%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.zs-drawer.is-open .zs-drawer-panel {
+    transform: translateX(0);
+}
+
+.zs-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--zs-border);
+    flex-shrink: 0;
+}
+
+.zs-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--zs-border);
+    border-radius: var(--zs-radius-sm);
+    background: var(--zs-surface);
+    color: var(--zs-text);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.zs-drawer-close:hover {
+    background: var(--zs-surface-hover);
+    border-color: var(--zs-border-strong);
+}
+
+.zs-drawer-close:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-drawer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 0.75rem;
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+
+.zs-drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 44px;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--zs-radius-sm);
+    color: var(--zs-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    overflow-wrap: anywhere;
+}
+
+.zs-drawer-link:hover {
+    background: var(--zs-surface-hover);
+}
+
+.zs-drawer-link.is-active,
+.zs-drawer-link[aria-current="page"] {
+    color: var(--zs-accent);
+    background: var(--zs-accent-bg);
+    border-color: var(--zs-accent-border);
+    font-weight: 600;
+}
+
+.zs-drawer-link:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: -2px;
+}
+
+.zs-drawer-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.9rem 1rem 1.1rem;
+    border-top: 1px solid var(--zs-border);
+    flex-shrink: 0;
+}
+
+.zs-drawer-note {
+    text-align: center;
+    color: var(--zs-text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
+}
+
+/* ── 6. UNIFIED WRAPPED FOOTER ─────────────────────────────────────────── */
+.zs-footer {
+    width: 100%;
+    margin-top: clamp(2rem, 5vw, 4rem);
+    background: var(--zs-footer-bg);
+    border-top: 1px solid var(--zs-border);
+    color: var(--zs-text-muted);
+    font-family: var(--zs-font-body);
+    padding-top: clamp(1.5rem, 3vw, 2.5rem);
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(1.75rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
+}
+
+.zs-footer-inner {
+    width: 100%;
+    max-width: var(--zs-max-width);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.85rem;
+}
+
+.zs-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--zs-font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--zs-text);
+}
+
+.zs-footer-logo {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.zs-footer-tagline {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--zs-text-muted);
+    max-width: 60ch;
+}
+
+.zs-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.45rem 0.9rem;
+    max-width: 960px;
+}
+
+.zs-footer-links a {
+    color: var(--zs-text-muted);
+    font-size: 0.84rem;
+    text-decoration: none;
+    padding: 0.25rem 0.35rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.zs-footer-links a:hover {
+    color: var(--zs-accent);
+    background: var(--zs-surface-hover);
+}
+
+.zs-footer-links a:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-footer-copy {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--zs-text-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.zs-footer-copy strong {
+    color: var(--zs-text);
+}
+
+/* ── 7. CONTAINED TABLE SCROLL & SMART UTILITIES ───────────────────────── */
+.zs-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    border-radius: var(--zs-radius-md);
+}
+
+.zs-table-scroll:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-modal-sheet {
+    max-height: 92vh;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* ── 8. DEVICE BREAKPOINT LADDER ───────────────────────────────────────── */
+
+/* Tablets & smaller: single-row desktop nav switches to right-aligned drawer */
+@media (max-width: 900px) {
+    .zs-nav-links {
+        display: none;
+    }
+
+    .zs-menu-btn {
+        display: inline-flex;
+    }
+
+    .zs-header-inner {
+        padding-left: clamp(0.65rem, 2.5vw, 1.1rem);
+        padding-right: clamp(0.65rem, 2.5vw, 1.1rem);
+    }
+
+    .zs-brand-badge {
+        display: none;
+    }
+}
+
+/* Intermediate compact laptops/landscape tablets */
+@media (max-width: 1120px) and (min-width: 901px) {
+    .zs-brand-badge {
+        display: none;
+    }
+
+    .zs-nav-link {
+        padding: 0.42rem 0.52rem;
+        font-size: 0.82rem;
+    }
+}
+
+/* Modal bottom/edge sheets on phones (<= 640px) */
+@media (max-width: 640px) {
+    .zs-modal-sheet {
+        width: 100%;
+        max-width: 100%;
+        max-height: 100vh;
+        max-height: 100dvh;
+        margin: 0;
+        border-radius: 16px 16px 0 0;
+        padding-top: max(1rem, env(safe-area-inset-top, 0px));
+        padding-right: max(1rem, env(safe-area-inset-right, 0px));
+        padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+        padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    }
+
+    .zs-footer-links {
+        gap: 0.35rem 0.65rem;
+    }
+}
+
+/* Smart-hybrid stacked mobile cards for tables (<= 560px) */
+@media (max-width: 560px) {
+    .zs-stack-table,
+    .zs-stack-table tbody,
+    .zs-stack-table tr,
+    .zs-stack-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .zs-stack-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .zs-stack-table tr {
+        background: var(--zs-surface);
+        border: 1px solid var(--zs-border);
+        border-radius: var(--zs-radius-md);
+        padding: 0.65rem 0.8rem;
+        margin-bottom: 0.7rem;
+    }
+
+    .zs-stack-table td {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem 0.75rem;
+        padding: 0.4rem 0;
+        border: 0;
+        border-bottom: 1px solid var(--zs-border);
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .zs-stack-table td:last-child {
+        border-bottom: 0;
+        padding-bottom: 0.1rem;
+    }
+
+    .zs-stack-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--zs-text-muted);
+        text-align: left;
+        flex-shrink: 0;
+    }
+
+    .zs-stack-table td:not([data-label]) {
+        text-align: left;
+        justify-content: flex-start;
+    }
+}
+
+/* Narrow phones (<= 360px) */
+@media (max-width: 360px) {
+    .zs-header-inner {
+        padding: 0.4rem 0.55rem;
+        gap: 0.4rem;
+    }
+
+    .zs-brand {
+        font-size: 0.96rem;
+        gap: 0.4rem;
+    }
+
+    .zs-brand-logo {
+        width: 26px;
+        height: 26px;
+    }
+
+    .zs-actions {
+        gap: 0.3rem;
+    }
+
+    .zs-drawer-panel {
+        width: 94vw;
+    }
+
+    .zs-footer {
+        padding-left: max(0.65rem, env(safe-area-inset-left, 0px));
+        padding-right: max(0.65rem, env(safe-area-inset-right, 0px));
+    }
+
+    .zs-footer-links a {
+        font-size: 0.8rem;
+        padding: 0.25rem;
+    }
+}
+
+/* 280px legacy phones & outer foldable screens (<= 300px) */
+@media (max-width: 300px) {
+    .zs-header-inner {
+        min-height: 54px;
+        padding: 0.3rem 0.4rem;
+        gap: 0.25rem;
+    }
+
+    .zs-brand {
+        font-size: 0.88rem;
+        gap: 0.3rem;
+        padding: 0.1rem;
+    }
+
+    .zs-brand-logo {
+        width: 22px;
+        height: 22px;
+    }
+
+    .zs-brand-badge {
+        display: none;
+    }
+
+    .zs-theme-btn,
+    .zs-menu-btn {
+        min-width: 38px;
+        min-height: 38px;
+        padding: 0.35rem;
+    }
+
+    .zs-drawer-panel {
+        width: 100vw;
+        border-left: 0;
+    }
+
+    .zs-drawer-link {
+        padding: 0.55rem 0.65rem;
+        font-size: 0.88rem;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .zs-footer-links {
+        gap: 0.25rem 0.45rem;
+    }
+
+    .zs-footer-links a {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Short landscape phones */
+@media (max-height: 500px) and (orientation: landscape) {
+    :root {
+        --zs-header-h: 48px;
+    }
+
+    .zs-header-inner {
+        min-height: 48px;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .zs-brand-logo {
+        width: 24px;
+        height: 24px;
+    }
+
+    .zs-drawer-header {
+        padding: 0.55rem 0.85rem;
+    }
+
+    .zs-drawer-links {
+        padding: 0.45rem 0.65rem;
+        gap: 0.18rem;
+    }
+
+    .zs-drawer-link {
+        min-height: 40px;
+        padding: 0.45rem 0.7rem;
+    }
+
+    .zs-drawer-footer {
+        padding: 0.55rem 0.85rem 0.7rem;
+    }
+
+    .zs-modal-sheet {
+        max-height: 98vh;
+        max-height: 98dvh;
+        overflow-y: auto;
+    }
+}
+
+/* Ultrawide monitors (>= 1920px): fluid scale with readable max-width cap */
+@media (min-width: 1920px) {
+    :root {
+        --zs-max-width: clamp(1320px, 78vw, 1520px);
+        --zs-header-h: 70px;
+    }
+
+    .zs-brand {
+        font-size: clamp(1.05rem, 0.95rem + 0.15vw, 1.2rem);
+    }
+
+    .zs-nav-link {
+        font-size: clamp(0.875rem, 0.82rem + 0.08vw, 0.98rem);
+        padding: 0.5rem 0.82rem;
+    }
+
+    .zs-footer-tagline {
+        font-size: clamp(0.88rem, 0.82rem + 0.08vw, 1rem);
+    }
+}
+
+/* 4K / TV displays (>= 2560px): comfortable legibility without edge-to-edge stretch */
+@media (min-width: 2560px) {
+    :root {
+        --zs-max-width: clamp(1480px, 70vw, 1760px);
+        --zs-header-h: 78px;
+    }
+
+    .zs-brand {
+        font-size: clamp(1.15rem, 1rem + 0.18vw, 1.35rem);
+    }
+
+    .zs-brand-logo {
+        width: 34px;
+        height: 34px;
+    }
+
+    .zs-nav-link {
+        font-size: clamp(0.95rem, 0.88rem + 0.1vw, 1.08rem);
+        padding: 0.55rem 0.92rem;
+    }
+
+    .zs-footer-links a {
+        font-size: 0.95rem;
+    }
+
+    .zs-footer-copy {
+        font-size: 0.88rem;
+    }
+}
+
+/* ── 9. TOUCH, iOS ZOOM GUARD & MOBILE GPU PERF ────────────────────────── */
+@media (hover: none) and (pointer: coarse) {
+    .zs-header,
+    .zs-drawer-panel,
+    .zs-drawer-backdrop,
+    .zs-modal-sheet {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .zs-header {
+        background: var(--zs-header-bg-solid);
+    }
+
+    .zs-drawer-panel {
+        background: var(--zs-drawer-bg-solid);
+    }
+
+    .zs-theme-btn,
+    .zs-menu-btn,
+    .zs-drawer-close,
+    .zs-drawer-link,
+    .zs-footer-links a,
+    .zs-nav-link {
+        min-height: 44px;
+    }
+
+    .zs-theme-btn,
+    .zs-menu-btn,
+    .zs-drawer-close {
+        min-width: 44px;
+    }
+
+    .zs-footer-links a {
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
+/* Prevent iOS Safari auto-zoom on form controls */
+@media (max-width: 768px) and (pointer: coarse), (hover: none) and (pointer: coarse) {
+    input,
+    select,
+    textarea {
+        font-size: max(16px, 1rem);
+    }
+}
+
+/* ── 10. REDUCED MOTION ────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    .zs-header,
+    .zs-drawer,
+    .zs-drawer-backdrop,
+    .zs-drawer-panel,
+    .zs-menu-bar,
+    .zs-nav-link,
+    .zs-drawer-link,
+    .zs-theme-btn,
+    .zs-menu-btn,
+    .zs-drawer-close,
+    .zs-footer-links a {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .zs-header--hidden {
+        transform: none;
+    }
+}
+
+/* ── 11. FORCED COLORS / HIGH CONTRAST ─────────────────────────────────── */
+@media (forced-colors: active) {
+    .zs-header,
+    .zs-drawer-panel,
+    .zs-footer,
+    .zs-theme-btn,
+    .zs-menu-btn,
+    .zs-drawer-close,
+    .zs-brand-badge,
+    .zs-stack-table tr {
+        background: Canvas;
+        color: CanvasText;
+        border-color: CanvasText;
+    }
+
+    .zs-nav-link,
+    .zs-drawer-link,
+    .zs-footer-links a,
+    .zs-brand {
+        color: LinkText;
+    }
+
+    .zs-nav-link.is-active,
+    .zs-nav-link[aria-current="page"],
+    .zs-drawer-link.is-active,
+    .zs-drawer-link[aria-current="page"] {
+        border: 2px solid Highlight;
+        color: HighlightText;
+        background: Highlight;
+    }
+
+    .zs-header :focus-visible,
+    .zs-drawer :focus-visible,
+    .zs-footer :focus-visible,
+    .zs-table-scroll:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
