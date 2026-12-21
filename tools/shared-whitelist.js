@@ -39,6 +39,7 @@ const DIRS_TO_COPY = [
     'how-to-use-zevsafe',
     'knowledge',
     'security-audit',
+    'veracrypt',
     'tools'
 ];
 
@@ -80,7 +81,8 @@ function computeShellAssets(rootDir) {
         'knowledge',
         'how-to-use-zevsafe',
         'change-log',
-        'security-audit'
+        'security-audit',
+        'veracrypt'
     ];
 
     for (const sub of subpages) {
@@ -122,6 +124,12 @@ function computeShellAssets(rootDir) {
                     }
                 }
             }
+        }
+        if (sub === 'veracrypt') {
+            const vCss = path.join(rootDir, 'veracrypt', 'veracrypt.css');
+            const vJs = path.join(rootDir, 'veracrypt', 'veracrypt.js');
+            if (fs.existsSync(vCss)) assets.push('./veracrypt/veracrypt.css');
+            if (fs.existsSync(vJs)) assets.push('./veracrypt/veracrypt.js');
         }
     }
 
@@ -176,6 +184,28 @@ function computeShellAssets(rootDir) {
         }
     }
 
+    // VeraCrypt modules and vendored WASM assets in js/veracrypt/ (recursively)
+    const vcDir = path.join(rootDir, 'js', 'veracrypt');
+    if (fs.existsSync(vcDir)) {
+        const walkVc = (dir, relBase) => {
+            const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+            for (const ent of entries) {
+                if (ent.name.startsWith('.')) continue;
+                const full = path.join(dir, ent.name);
+                const rel = `${relBase}/${ent.name}`;
+                if (ent.isDirectory()) {
+                    walkVc(full, rel);
+                } else if (ent.isFile()) {
+                    const lower = ent.name.toLowerCase();
+                    if ((lower.endsWith('.js') || lower.endsWith('.wasm')) && !lower.includes('.test.') && !lower.includes('.spec.')) {
+                        assets.push(rel);
+                    }
+                }
+            }
+        };
+        walkVc(vcDir, './js/veracrypt');
+    }
+
     // Deduplicate while preserving order
     return Array.from(new Set(assets));
 }
@@ -189,7 +219,8 @@ function computeSectionRoutes(rootDir) {
         'change-log',
         'security-audit',
         'blog',
-        'knowledge'
+        'knowledge',
+        'veracrypt'
     ];
 
     const kDir = path.join(rootDir, 'knowledge');

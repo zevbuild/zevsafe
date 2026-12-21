@@ -947,6 +947,27 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - POSIX `sh` `.githooks/pre-push` allows non-`main` pushes while blocking `main` deletions, force/non-fast-forward updates, untagged pushes to `main`, and `version.json` tag mismatches.
   - `.agents/rules/father-of-main-release.md` codifies the 5 mandatory release rules (no raw `git push origin main` / `--force`, release via `.\scripts\release.cmd`, no manual `version.json`/`sw.js` version edits, no auto-commit/release without user approval, forward-only rollbacks via `.\scripts\rollback.cmd`) and cross-references `.agents/rules/auto_update_docs.md`.
 
+### 3.47 Offline VeraCrypt (`.hc`) Container Tool (`veracrypt/`, `js/veracrypt/`, `test/veracrypt/`)
+- **Dedicated Subpage & Strict Isolated CSP (`/veracrypt/`, `_headers`):**
+  - Standalone zero-build offline tool at `veracrypt/index.html`, `veracrypt/veracrypt.css`, and `veracrypt/veracrypt.js` with strict CSP (`script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; object-src 'none';`) via both meta tag and `_headers` (`/veracrypt/*` using `! Content-Security-Policy`). Root `/*` CSP remains untouched (no `'unsafe-inline'`, no `'wasm-unsafe-eval'`).
+  - Zero inline `<script>`, zero `style="..."` attributes, zero `on*` handlers, zero `innerHTML`, and zero external CDN/font/network calls. Linked from `index.html` desktop navbar and mobile drawer, and listed in `sitemap.xml`.
+- **Cryptographic Core (`js/veracrypt/`):**
+  - `aes256.js` (`ZevVeraCryptAES256`): Pure-JS FIPS-197 AES-256 block cipher (T-tables + Equivalent Inverse Cipher) with round-key zeroization.
+  - `xts.js` (`ZevVeraCryptXTS`): IEEE 1619 AES-256-XTS over 512-byte sectors (little-endian tweak with `0x87` GF(2^128) reduction, 448B header + CTS support, non-mutating keys/inputs, `try...finally` wiping).
+  - `keyfiles.js` (`ZevVeraCryptKeyfiles`): Exact VeraCrypt `Keyfile.cpp` 64-byte pool mixing (per-file running CRC-32 init `0xFFFFFFFF` with no final XOR, `writePos = 0`, first 1 MiB, max 128-byte UTF-8 password; pads to 64B and XORs only when keyfiles are supplied).
+  - `pbkdf2.js` (`ZevVeraCryptPBKDF2`): WebCrypto PBKDF2-HMAC-SHA-512 (`500,000` default iterations; positive integer `PIM` -> `15,000 + PIM * 1,000`).
+  - `header.js` (`ZevVeraCryptHeader`): VeraCrypt v5 512-byte header builder/parser/encryptor (`64B` salt + `448B` XTS unit-0 encrypted body, IEEE CRC-32 with final XOR for header and key-area checks, explicit rejection of hidden volumes, non-zero flags, non-512B sector size, and unsupported versions).
+- **Vendored Offline FAT/exFAT Engine, Read-Only NTFS Reader & Volume Layer (`js/veracrypt/vendor/`, `fat-volume.js`, `ntfs-volume.js`, `volume.js`):**
+  - Vendored `fatfs-wasm` v4.0.0 (`js/veracrypt/vendor/fatfs.wasm`, 43,048 bytes + offline UMD loader `fatfs.js` + `LICENSE`) supporting FAT12/FAT16/FAT32/exFAT + Unicode LFN, with `wipeMemory()` linear heap scrubbing and zero external URLs.
+  - `fat-volume.js` (`ZevVeraCryptFat`): Boot sector/BPB + MBR filesystem detector (`FAT12`/`FAT16`/`FAT32`/`exFAT`/`NTFS`/`unknown`), raw superfloppy formatter, path traversal/control-char sanitizer, and mounted file API.
+  - `ntfs-volume.js` (`ZevVeraCryptNtfs`): Pure-JS zero-dependency read-only NTFS reader (superfloppy VBR + MBR type `0x07` fallback, USA fixups on record copies, fragmented `$MFT` runlists & `$ATTRIBUTE_LIST`, `$FILE_NAME` Win32/POSIX preference & dedup, `$VOLUME_NAME`, resident/non-resident `$DATA` with signed delta LCNs + sparse zero runs, `$INDEX_ROOT`/`$INDEX_ALLOCATION` INDX B-tree traversal, root metadata skip, case-insensitive lookup, path sanitization, and clear errors for EFS-encrypted / LZNT1-compressed streams).
+  - `volume.js` (`ZevVeraCryptVolume`): Full in-RAM `.hc` container creator/opener (`MIN_VOLUME_BYTES = 512 KiB`, `RECOMMENDED_MAX_BYTES = 256 MiB`, `DATA_OFFSET_DEFAULT = 131072`, `BACKUP_REGION_SIZE = 131072`), CSPRNG filling in 65,536-byte chunks, distinct primary/backup salts, chunked 2 MiB XTS unit-offset `dataOffset / 512` transforms, backup header fallback on corrupted primary header, read-only NTFS mounting (`isBrowsable: true`, `isReadOnly: true`, `mountError: null`) with safe `.img` fallback on mount failure, write-operation guards on read-only handles, `save()`, and `lock()` zeroization across keys, buffers, and WASM heap.
+- **PWA & Distribution Sync (`tools/shared-whitelist.js`, `sw.js`, `dist/`):**
+  - Added `'veracrypt'` to `DIRS_TO_COPY`, `subpages`, and `SECTION_ROUTES`, plus recursive `.js`/`.wasm` precaching for `js/veracrypt/` (including `ntfs-volume.js`).
+  - Rebuilt via `node tools/build-sw.js` and `node tools/build-dist.js`.
+- **Automated Verification (`test/veracrypt/`):**
+  - `test/veracrypt/test-veracrypt-xts.js` (10/10 passing), `test/veracrypt/test-veracrypt-core.js` (15/15 passing), `test/veracrypt/test-veracrypt-fat.js` (15/15 passing), and `test/veracrypt/test-veracrypt-ntfs.js` (12/12 passing).
+
 ---
 
 ## 4. Companion Android App Architecture (`app-zevsafe`) [Sunset Status]
@@ -967,6 +988,10 @@ Whenever ANY code or documentation is touched, run the automated test suites and
 # === Cryptographic Streaming & Core Pipeline Suites ===
 node test/crypto/test-argon2id.js                  #   8 tests: RFC 9106 Argon2id KAT & Zeroization
 node test/crypto/test-argon2id-vault.js            #   4 tests: Argon2id Vault Packaging & Unpacker Auto-Resolution
+node test/veracrypt/test-veracrypt-xts.js          #  10 tests: FIPS-197 AES-256 & IEEE 1619 XTS Vectors
+node test/veracrypt/test-veracrypt-core.js         #  15 tests: VeraCrypt Keyfiles, PBKDF2/PIM & v5 Headers
+node test/veracrypt/test-veracrypt-fat.js          #  15 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips
+node test/veracrypt/test-veracrypt-ntfs.js         #  12 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

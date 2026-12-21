@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.13.1';
-const CACHE_VERSION  = 'zevsafe-v2026.12.13.1';
+const VERSION        = 'v2026.12.21.1';
+const CACHE_VERSION  = 'zevsafe-v2026.12.21.1';
 const APP_VERSION    = 'v81';
-const CONTENT_HASH   = '3e988e95';
+const CONTENT_HASH   = 'ddc21f78';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -64,6 +64,10 @@ const SHELL_ASSETS = [
     './change-log/index.html',
     './security-audit/',
     './security-audit/index.html',
+    './veracrypt/',
+    './veracrypt/index.html',
+    './veracrypt/veracrypt.css',
+    './veracrypt/veracrypt.js',
     './styles.css',
     './css/media-player.css',
     './app.js',
@@ -105,7 +109,17 @@ const SHELL_ASSETS = [
     './js/stream-unpacker.js',
     './js/text-editor.js',
     './js/usb-backup-kit.js',
-    './js/worker-bridge.js'
+    './js/worker-bridge.js',
+    './js/veracrypt/aes256.js',
+    './js/veracrypt/fat-volume.js',
+    './js/veracrypt/header.js',
+    './js/veracrypt/keyfiles.js',
+    './js/veracrypt/ntfs-volume.js',
+    './js/veracrypt/pbkdf2.js',
+    './js/veracrypt/vendor/fatfs.js',
+    './js/veracrypt/vendor/fatfs.wasm',
+    './js/veracrypt/volume.js',
+    './js/veracrypt/xts.js'
 ];
 
 // ── Install: precache the app shell ────────────────────────────
@@ -243,6 +257,7 @@ const SECTION_ROUTES = [
     'security-audit',
     'blog',
     'knowledge',
+    'veracrypt',
     'knowledge/airgap-usb-backup',
     'knowledge/core-vault',
     'knowledge/duress-decoy',

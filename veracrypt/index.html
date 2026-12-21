@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="application-name" content="ZevSafe">
+    <meta name="theme-color" content="#08091a">
+    <meta name="msapplication-TileColor" content="#08091a">
+
+    <!-- Content Security Policy: Strict Air-Gapped Zero-Exfiltration Defense (WASM enabled only on /veracrypt/) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+
+    <!-- PWA Manifest & Favicons -->
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="../assets/icon-192.png">
+
+    <!-- Primary SEO Meta Tags -->
+    <title>VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe</title>
+    <meta name="description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser. Zero-knowledge AES-256-XTS, PBKDF2-SHA-512, optional PIM, and multi-keyfile support.">
+    <meta name="keywords" content="VeraCrypt browser, open hc file offline, create VeraCrypt container online offline, AES-256-XTS, PBKDF2-SHA512, client-side encryption, ZevSafe VeraCrypt">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://zevsafe.pages.dev/veracrypt/">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ZevSafe">
+    <meta property="og:url" content="https://zevsafe.pages.dev/veracrypt/">
+    <meta property="og:title" content="VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe">
+    <meta property="og:description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser with zero uploads or tracking.">
+    <meta property="og:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ZevSafe VeraCrypt Container Tool">
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://zevsafe.pages.dev/veracrypt/">
+    <meta name="twitter:title" content="VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe">
+    <meta name="twitter:description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser with zero uploads or tracking.">
+    <meta name="twitter:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
+    <meta name="twitter:image:alt" content="ZevSafe VeraCrypt Container Tool">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://zevsafe.pages.dev/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "VeraCrypt (.hc) Container Tool",
+              "item": "https://zevsafe.pages.dev/veracrypt/"
+            }
+          ]
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://zevsafe.pages.dev/veracrypt/#app",
+          "name": "ZevSafe VeraCrypt (.hc) Container Tool",
+          "url": "https://zevsafe.pages.dev/veracrypt/",
+          "applicationCategory": "SecurityApplication",
+          "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
+          "description": "100% offline, client-side VeraCrypt (.hc) container tool supporting AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, ordered keyfiles, and in-browser FAT/exFAT file management.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "zevbuild",
+            "url": "https://github.com/zevbuild"
+          }
+        }
+      ]
+    }
+    </script>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="./veracrypt.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div id="a11y-polite-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="a11y-alert-region" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+    <!-- Ambient background -->
+    <div class="orb orb-1" aria-hidden="true"></div>
+    <div class="orb orb-2" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="app-shell vc-app-shell">
+        <!-- Navigation Bar -->
+        <nav class="navbar" role="navigation" aria-label="Main Navigation">
+            <div class="navbar-brand">
+                <a href="../" class="brand-link" aria-label="ZevSafe Home">
+                    <img class="brand-logo" src="../assets/zevsafe-logo.png" alt="" width="32" height="32">
+                    <span class="brand-name">ZevSafe</span>
+                </a>
+                <span class="brand-status-badge vc-nav-badge" aria-hidden="true">
+                    <span class="status-pulse-dot vc-nav-pulse"></span> VeraCrypt (.hc)
+                </span>
+            </div>
+
+            <!-- Desktop Navigation Links -->
+            <div class="navbar-links">
+                <div class="nav-links-group">
+                    <a href="../" class="nav-link-subtle">← Vault App</a>
+                    <a href="../device-power/" class="nav-link-subtle">Device Power</a>
+                    <a href="../security-audit/" class="nav-link-subtle">Security Audit</a>
+                    <a href="../how-to-use-zevsafe/" class="nav-link-subtle">User Guide</a>
+                    <a href="../change-log/" class="nav-link-subtle">Changelog</a>
+                </div>
+                <div class="nav-actions-divider" aria-hidden="true"></div>
+                <div class="nav-actions-deck">
+                    <button type="button" class="nav-btn-secondary btn-theme-toggle" id="btn-theme-toggle" title="Toggle Light / Dark Theme" aria-label="Toggle theme">
+                        <span class="theme-icon-light" aria-hidden="true">☀️</span>
+                        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Hamburger Toggle -->
+            <button type="button" class="mobile-nav-toggle" id="btn-mobile-nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
+        </nav>
+
+        <!-- Mobile Navigation Drawer -->
+        <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
+            <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
+            <div class="mobile-nav-panel">
+                <div class="mobile-nav-header">
+                    <div class="mobile-nav-brand">
+                        <img src="../assets/zevsafe-logo.png" alt="ZevSafe" width="24" height="24">
+                        <span class="mobile-nav-title">ZevSafe</span>
+                        <span class="mobile-nav-status">● 100% Offline</span>
+                    </div>
+                    <button type="button" class="mobile-nav-close" id="btn-mobile-nav-close" aria-label="Close navigation menu">✕</button>
+                </div>
+                <div class="mobile-nav-links">
+                    <a href="../" class="mobile-nav-link">
+                        <span class="mn-icon">🔒</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">Vault Encryption</span>
+                            <span class="mn-desc">Back to main .zsafe locker</span>
+                        </div>
+                    </a>
+                    <a href="./" class="mobile-nav-link mobile-nav-link--featured">
+                        <span class="mn-icon">🔐</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">VeraCrypt (.hc)</span>
+                            <span class="mn-desc">Open or create offline containers</span>
+                        </div>
+                        <span class="mn-badge mn-badge--teal">Active</span>
+                    </a>
+                    <a href="../device-power/" class="mobile-nav-link">
+                        <span class="mn-icon">⚡</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">Device Power Profiler</span>
+                            <span class="mn-desc">Hardware encryption speed test</span>
+                        </div>
+                    </a>
+                    <a href="../how-to-use-zevsafe/" class="mobile-nav-link">
+                        <span class="mn-icon">📖</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">User Guide</span>
+                            <span class="mn-desc">Step-by-step documentation</span>
+                        </div>
+                    </a>
+                    <a href="../security-audit/" class="mobile-nav-link">
+                        <span class="mn-icon">🛡️</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">Security Audit</span>
+                            <span class="mn-desc">Formal verification report</span>
+                        </div>
+                    </a>
+                    <a href="../change-log/" class="mobile-nav-link">
+                        <span class="mn-icon">✨</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">Changelog</span>
+                            <span class="mn-desc">Release history</span>
+                        </div>
+                    </a>
+                    <button type="button" class="mobile-nav-link btn-theme-toggle-mobile" id="btn-theme-toggle-mobile" aria-label="Toggle light or dark theme">
+                        <span class="mn-icon" aria-hidden="true">🌓</span>
+                        <div class="mn-text-wrap">
+                            <span class="mn-title">Switch Appearance</span>
+                            <span class="mn-desc">Toggle Light or Dark Mode</span>
+                        </div>
+                        <span class="mn-badge" id="mn-theme-badge">Dark</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main id="main-content" class="vc-main" tabindex="-1">
+            <header class="vc-hero">
+                <div class="vc-hero-badge">
+                    <span class="status-pulse-dot vc-nav-pulse" aria-hidden="true"></span>
+                    100% Offline · Zero-Knowledge · AES-256-XTS
+                </div>
+                <h1>VeraCrypt (<code>.hc</code>) Containers</h1>
+                <p>
+                    Open, inspect, edit, and create standard VeraCrypt encrypted container files directly in browser RAM — zero uploads, zero external servers, zero disk leaks.
+                </p>
+            </header>
+
+            <!-- Status / Feedback Banners -->
+            <div class="vc-banner vc-banner--error is-hidden" id="vc-error" role="alert" aria-live="assertive">
+                <span class="vc-banner-icon" aria-hidden="true">⚠️</span>
+                <div class="vc-banner-body">
+                    <strong class="vc-banner-title" id="vc-error-title">Operation Failed</strong>
+                    <p class="vc-banner-text" id="vc-error-text"></p>
+                </div>
+                <button type="button" class="vc-banner-dismiss" id="btn-dismiss-error" aria-label="Dismiss error">✕</button>
+            </div>
+
+            <div class="vc-banner vc-banner--success is-hidden" id="vc-notice" role="status" aria-live="polite">
+                <span class="vc-banner-icon" aria-hidden="true">✓</span>
+                <div class="vc-banner-body">
+                    <p class="vc-banner-text" id="vc-notice-text"></p>
+                </div>
+                <button type="button" class="vc-banner-dismiss" id="btn-dismiss-notice" aria-label="Dismiss notice">✕</button>
+            </div>
+
+            <!-- Locked Workspace Card (Open / Create) -->
+            <section class="vc-card vc-workspace" id="vc-workspace" aria-label="VeraCrypt Container Workspace">
+                <!-- Mode Tabs -->
+                <div class="vc-tabs" role="tablist" aria-label="Container Action">
+                    <button type="button" class="vc-tab is-active" id="tab-open" role="tab" aria-selected="true" aria-controls="panel-open">
+                        <span aria-hidden="true">📂</span> Open .hc Container
+                    </button>
+                    <button type="button" class="vc-tab" id="tab-create" role="tab" aria-selected="false" aria-controls="panel-create">
+                        <span aria-hidden="true">➕</span> Create .hc Container
+                    </button>
+                </div>
+
+                <form id="vc-form" class="vc-form" novalidate autocomplete="off">
+                    <!-- Open Panel -->
+                    <div class="vc-panel" id="panel-open" role="tabpanel" aria-labelledby="tab-open">
+                        <div class="vc-dropzone" id="open-dropzone" tabindex="0" role="button" aria-label="Drop a VeraCrypt .hc container file here or click to browse">
+                            <input type="file" id="open-file-input" class="vc-file-input-hidden" accept=".hc,.tc,.img,.bin">
+                            <span class="vc-dropzone-icon" aria-hidden="true">🗄️</span>
+                            <div class="vc-dropzone-title">Drop your <code>.hc</code> container here</div>
+                            <p class="vc-dropzone-sub">or click to choose a local container file from disk</p>
+                            <button type="button" class="vc-btn vc-btn--secondary" id="btn-browse-hc">Browse .hc File</button>
+                        </div>
+
+                        <div class="vc-selected-file is-hidden" id="open-selected-file">
+                            <div class="vc-selected-info">
+                                <span class="vc-selected-icon" aria-hidden="true">📦</span>
+                                <div class="vc-selected-meta">
+                                    <strong id="open-file-name"></strong>
+                                    <span id="open-file-size"></span>
+                                </div>
+                            </div>
+                            <button type="button" class="vc-btn vc-btn--ghost vc-btn--sm" id="btn-clear-hc">Remove</button>
+                        </div>
+
+                        <div class="vc-banner vc-banner--warn is-hidden" id="open-ram-warning" role="note">
+                            <span class="vc-banner-icon" aria-hidden="true">🧠</span>
+                            <div class="vc-banner-body">
+                                <strong class="vc-banner-title">Memory Usage Advisory</strong>
+                                <p class="vc-banner-text" id="open-ram-warning-text"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Create Panel -->
+                    <div class="vc-panel is-hidden" id="panel-create" role="tabpanel" aria-labelledby="tab-create">
+                        <div class="vc-banner vc-banner--warn" role="note">
+                            <span class="vc-banner-icon" aria-hidden="true">🧠</span>
+                            <div class="vc-banner-body">
+                                <strong class="vc-banner-title">In-RAM Container Advisory</strong>
+                                <p class="vc-banner-text">
+                                    Containers are allocated, formatted, and encrypted entirely in browser RAM. For smooth performance on most devices, keep containers up to a few hundred MB (e.g. 2–256 MB).
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="vc-grid-2">
+                            <div class="vc-field">
+                                <label class="vc-label" for="create-filename">Container Filename</label>
+                                <input type="text" id="create-filename" class="vc-input" value="vault.hc" maxlength="120" placeholder="vault.hc" spellcheck="false">
+                                <span class="vc-hint">Saved with <code>.hc</code> extension if omitted.</span>
+                            </div>
+
+                            <div class="vc-field">
+                                <label class="vc-label" for="create-label">Volume Label <span class="vc-optional">(Optional)</span></label>
+                                <input type="text" id="create-label" class="vc-input" value="ZEVSAFE" maxlength="15" placeholder="ZEVSAFE" spellcheck="false">
+                                <span class="vc-hint">FAT labels use up to 11 chars; exFAT up to 15 chars.</span>
+                            </div>
+                        </div>
+
+                        <div class="vc-field">
+                            <span class="vc-label">Container Size</span>
+                            <div class="vc-size-presets" role="group" aria-label="Preset container sizes">
+                                <button type="button" class="vc-preset" data-size-mb="2">2 MB</button>
+                                <button type="button" class="vc-preset" data-size-mb="4">4 MB</button>
+                                <button type="button" class="vc-preset is-active" data-size-mb="16">16 MB</button>
+                                <button type="button" class="vc-preset" data-size-mb="64">64 MB</button>
+                                <button type="button" class="vc-preset" data-size-mb="128">128 MB</button>
+                                <button type="button" class="vc-preset" data-size-mb="256">256 MB</button>
+                            </div>
+                            <div class="vc-size-custom-row">
+                                <label class="vc-hint" for="create-size-mb">Custom size (MB):</label>
+                                <input type="number" id="create-size-mb" class="vc-input vc-input--compact" min="1" max="2048" step="1" value="16">
+                                <span class="vc-hint vc-size-summary" id="create-size-summary">Usable data area: ~15.75 MB (256 KB reserved for primary &amp; backup headers)</span>
+                            </div>
+                        </div>
+
+                        <div class="vc-field">
+                            <label class="vc-label" for="create-fs-type">Filesystem Format</label>
+                            <select id="create-fs-type" class="vc-input vc-select">
+                                <option value="auto" selected>Auto (FAT16 for small, FAT32 otherwise)</option>
+                                <option value="fat32">FAT32 (widest OS compatibility)</option>
+                                <option value="exfat">exFAT (supports large files &amp; longer labels)</option>
+                            </select>
+                            <span class="vc-hint" id="create-fs-hint">FAT16/FAT32 and exFAT volumes can be browsed directly in ZevSafe and mounted in VeraCrypt desktop.</span>
+                        </div>
+                    </div>
+
+                    <!-- Divider -->
+                    <div class="vc-section-divider">
+                        <span>Security Credentials</span>
+                    </div>
+
+                    <!-- Shared Security Controls -->
+                    <div class="vc-field">
+                        <div class="vc-label-row">
+                            <label class="vc-label" for="vc-password">Password</label>
+                            <span class="vc-byte-counter" id="password-byte-count" aria-live="polite">0 / 128 UTF-8 bytes</span>
+                        </div>
+                        <div class="vc-password-wrap">
+                            <input type="password" id="vc-password" class="vc-input vc-input--password" autocomplete="new-password" spellcheck="false" placeholder="Enter container password (leave blank if using keyfiles only)">
+                            <button type="button" class="vc-password-toggle" id="btn-toggle-password" aria-label="Show password" aria-pressed="false" title="Show or hide password">
+                                <span id="password-toggle-icon" aria-hidden="true">👁️</span>
+                            </button>
+                        </div>
+                        <span class="vc-hint vc-hint--error is-hidden" id="password-error-hint">Password exceeds VeraCrypt's maximum length of 128 UTF-8 bytes.</span>
+                    </div>
+
+                    <div class="vc-field">
+                        <div class="vc-label-row">
+                            <label class="vc-label" for="vc-pim">PIM <span class="vc-optional">(Personal Iterations Multiplier — Optional)</span></label>
+                            <span class="vc-pim-preview" id="pim-rounds-preview">500,000 PBKDF2 rounds</span>
+                        </div>
+                        <input type="number" id="vc-pim" class="vc-input vc-input--pim" min="1" step="1" inputmode="numeric" placeholder="Leave blank for default (500,000 rounds)">
+                        <span class="vc-hint">Blank = 500,000 rounds · With PIM = 15,000 + PIM × 1,000 (e.g. PIM 1 → 16,000 rounds, PIM 485 → 500,000 rounds).</span>
+                    </div>
+
+                    <div class="vc-field">
+                        <div class="vc-label-row">
+                            <span class="vc-label">Keyfiles <span class="vc-optional">(Optional · 64-byte Pool)</span></span>
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-add-keyfiles">+ Add Keyfile(s)</button>
+                            <input type="file" id="keyfile-input" class="vc-file-input-hidden" multiple>
+                        </div>
+                        <p class="vc-hint">The first 1 MiB of each keyfile is mixed into VeraCrypt's 64-byte pool (matching desktop VeraCrypt, combining keyfiles is commutative).</p>
+                        <div class="vc-keyfile-empty" id="keyfile-empty">No keyfiles selected.</div>
+                        <ol class="vc-keyfile-list is-hidden" id="keyfile-list" aria-label="Selected keyfiles"></ol>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="vc-progress is-hidden" id="vc-progress" role="status" aria-live="polite">
+                        <div class="vc-progress-head">
+                            <span class="vc-progress-label" id="vc-progress-label">Working…</span>
+                            <span class="vc-progress-pct" id="vc-progress-pct">0%</span>
+                        </div>
+                        <progress class="vc-progress-bar" id="vc-progress-bar" max="100" value="0">0%</progress>
+                    </div>
+
+                    <!-- Submit Action -->
+                    <div class="vc-actions-bar">
+                        <button type="submit" class="vc-btn vc-btn--primary vc-btn--lg" id="btn-vc-submit">
+                            <span id="btn-vc-submit-label">Unlock Container</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Unlocked Container Session View -->
+            <section class="vc-card vc-session is-hidden" id="vc-session" aria-label="Unlocked Container Session">
+                <!-- Metadata Header -->
+                <div class="vc-session-header">
+                    <div class="vc-session-title-group">
+                        <div class="vc-session-heading">
+                            <span aria-hidden="true">🔓</span>
+                            <h2 id="session-filename">container.hc</h2>
+                        </div>
+                        <div class="vc-meta-badges">
+                            <span class="vc-badge vc-badge--neutral" id="meta-size">0 MB</span>
+                            <span class="vc-badge vc-badge--teal" id="meta-fs">FAT32</span>
+                            <span class="vc-badge vc-badge--info is-hidden" id="meta-readonly">Read-only (NTFS)</span>
+                            <span class="vc-badge vc-badge--warn is-hidden" id="meta-backup">Unlocked via Backup Header</span>
+                            <span class="vc-badge vc-badge--dirty is-hidden" id="meta-dirty">Unsaved changes</span>
+                        </div>
+                    </div>
+                    <div class="vc-session-actions">
+                        <button type="button" class="vc-btn vc-btn--secondary is-hidden" id="btn-session-export-img">Download .img</button>
+                        <button type="button" class="vc-btn vc-btn--primary" id="btn-save-hc">Save &amp; Download .hc</button>
+                        <button type="button" class="vc-btn vc-btn--danger" id="btn-lock-hc">Lock &amp; Wipe RAM</button>
+                    </div>
+                </div>
+
+                <!-- Session Progress Bar (for save/re-encrypt/upload) -->
+                <div class="vc-progress is-hidden" id="session-progress" role="status" aria-live="polite">
+                    <div class="vc-progress-head">
+                        <span class="vc-progress-label" id="session-progress-label">Saving…</span>
+                        <span class="vc-progress-pct" id="session-progress-pct">0%</span>
+                    </div>
+                    <progress class="vc-progress-bar" id="session-progress-bar" max="100" value="0">0%</progress>
+                </div>
+
+                <!-- Browsable Container Explorer (FAT/exFAT RW, NTFS RO) -->
+                <div class="vc-browser is-hidden" id="vc-browser">
+                    <div class="vc-banner vc-banner--info is-hidden" id="readonly-notice" role="note">
+                        <span class="vc-banner-icon" aria-hidden="true">ℹ️</span>
+                        <div class="vc-banner-body">
+                            <p class="vc-banner-text" id="readonly-notice-text">NTFS containers are read-only in the browser. Browse folders and download files directly.</p>
+                        </div>
+                    </div>
+                    <div class="vc-browser-toolbar">
+                        <nav class="vc-breadcrumbs" id="vc-breadcrumbs" aria-label="Folder path"></nav>
+                        <div class="vc-browser-buttons">
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-dir-up" disabled>↑ Up</button>
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-new-folder">+ New Folder</button>
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-add-files">+ Add File(s)</button>
+                            <input type="file" id="browser-upload-input" class="vc-file-input-hidden" multiple>
+                        </div>
+                    </div>
+
+                    <!-- Inline New Folder Prompt -->
+                    <div class="vc-inline-bar is-hidden" id="new-folder-bar">
+                        <label class="vc-hint" for="new-folder-name">Folder name:</label>
+                        <input type="text" id="new-folder-name" class="vc-input vc-input--compact" maxlength="200" placeholder="Documents" spellcheck="false">
+                        <button type="button" class="vc-btn vc-btn--primary vc-btn--sm" id="btn-confirm-new-folder">Create</button>
+                        <button type="button" class="vc-btn vc-btn--ghost vc-btn--sm" id="btn-cancel-new-folder">Cancel</button>
+                    </div>
+
+                    <!-- Inline Delete Confirm Bar -->
+                    <div class="vc-inline-bar vc-inline-bar--danger is-hidden" id="delete-confirm-bar" role="alertdialog" aria-labelledby="delete-confirm-text">
+                        <span class="vc-delete-text" id="delete-confirm-text">Delete item?</span>
+                        <div class="vc-inline-bar-actions">
+                            <button type="button" class="vc-btn vc-btn--danger vc-btn--sm" id="btn-confirm-delete">Delete</button>
+                            <button type="button" class="vc-btn vc-btn--ghost vc-btn--sm" id="btn-cancel-delete">Cancel</button>
+                        </div>
+                    </div>
+
+                    <div class="vc-table-wrap" id="vc-table-wrap">
+                        <table class="vc-table" aria-label="Container files and folders">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col" class="vc-col-size">Size</th>
+                                    <th scope="col" class="vc-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vc-file-list"></tbody>
+                        </table>
+                        <div class="vc-empty-dir is-hidden" id="vc-empty-dir">
+                            This folder is empty. Click <strong>Add File(s)</strong>, drag files here, or create a folder.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NTFS / Unknown Filesystem Fallback -->
+                <div class="vc-fallback is-hidden" id="vc-fallback">
+                    <div class="vc-fallback-icon" aria-hidden="true">💿</div>
+                    <h3>Container Unlocked Successfully</h3>
+                    <p id="fallback-desc">
+                        In-browser file browsing supports FAT12, FAT16, FAT32, exFAT, and read-only NTFS filesystems. This container could not be browsed directly, so you can export the decrypted disk image and mount or inspect it locally with your OS tools.
+                    </p>
+                    <p class="vc-fallback-error is-hidden" id="fallback-mount-error"></p>
+                    <div class="vc-fallback-actions">
+                        <button type="button" class="vc-btn vc-btn--primary" id="btn-export-img">Download Decrypted Disk Image (.img)</button>
+                    </div>
+                    <p class="vc-hint">Treat the downloaded <code>.img</code> file as plaintext data. Remember to click <strong>Lock &amp; Wipe RAM</strong> when finished.</p>
+                </div>
+            </section>
+
+            <!-- Disclaimer & Scope Card -->
+            <section class="vc-card vc-disclaimer" aria-label="Implementation Disclaimer and Scope">
+                <h2>Independent Implementation &amp; Supported Scope</h2>
+                <p>
+                    This tool is a local, independent client-side implementation of the standard VeraCrypt container format (<code>.hc</code>). All key derivation, encryption, decryption, and filesystem operations execute strictly in your browser memory with zero uploads, zero cookies, and zero telemetry. It is not affiliated with or audited by the VeraCrypt project.
+                </p>
+                <div class="vc-scope-grid">
+                    <div class="vc-scope-col">
+                        <h3 class="vc-scope-heading vc-scope-heading--ok">Supported</h3>
+                        <ul>
+                            <li>AES-256-XTS (512-byte sectors)</li>
+                            <li>PBKDF2-HMAC-SHA-512 (default 500,000 rounds)</li>
+                            <li>Optional PIM &amp; multi-keyfiles (commutative 64-byte pool, first 1 MiB)</li>
+                            <li>Primary header + automatic backup header fallback</li>
+                            <li>FAT12 / FAT16 / FAT32 / exFAT browsing &amp; editing</li>
+                            <li>NTFS read-only browsing &amp; file download (uncompressed, unencrypted)</li>
+                            <li>Decrypted <code>.img</code> export fallback for unsupported volumes</li>
+                        </ul>
+                    </div>
+                    <div class="vc-scope-col">
+                        <h3 class="vc-scope-heading vc-scope-heading--no">Out of Scope (Not Supported)</h3>
+                        <ul>
+                            <li>Argon2id, SHA-256, Whirlpool, Streebog, BLAKE2s</li>
+                            <li>Serpent, Twofish &amp; cipher cascades</li>
+                            <li>Hidden volumes &amp; plausible-deniability headers</li>
+                            <li>System / boot partitions &amp; full-disk encryption</li>
+                            <li>NTFS write/edit, compressed files &amp; EFS-encrypted files (NTFS is read-only browsable)</li>
+                            <li>Multi-GB containers (browser RAM bound)</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="site-footer vc-footer">
+            <div class="footer-brand">
+                <img class="footer-logo" src="../assets/zevsafe-logo.png" alt="ZevSafe Logo" width="24" height="24" loading="lazy">
+                <span>ZevSafe</span>
+            </div>
+            <p class="footer-tagline">Your files stay on your device. Always.</p>
+            <div class="footer-links">
+                <a href="../">Vault App</a>
+                <span>·</span>
+                <a href="./" class="vc-footer-active">VeraCrypt (.hc)</a>
+                <span>·</span>
+                <a href="../device-power/">Device Power</a>
+                <span>·</span>
+                <a href="../how-to-use-zevsafe/">How To Use</a>
+                <span>·</span>
+                <a href="../security-audit/">Security Audit</a>
+                <span>·</span>
+                <a href="../change-log/">Changelog</a>
+                <span>·</span>
+                <a href="https://github.com/zevbuild/zevsafe" target="_blank" rel="noopener">GitHub ↗</a>
+            </div>
+            <p class="footer-copy">Built by <strong>zevbuild</strong> · MIT License · 100% Client-Side Zero-Knowledge</p>
+        </footer>
+    </div>
+
+    <!-- VeraCrypt Modules & Page Controller (strict load order, deferred) -->
+    <script src="../js/veracrypt/aes256.js" defer></script>
+    <script src="../js/veracrypt/xts.js" defer></script>
+    <script src="../js/veracrypt/keyfiles.js" defer></script>
+    <script src="../js/veracrypt/pbkdf2.js" defer></script>
+    <script src="../js/veracrypt/header.js" defer></script>
+    <script src="../js/veracrypt/vendor/fatfs.js" defer></script>
+    <script src="../js/veracrypt/fat-volume.js" defer></script>
+    <script src="../js/veracrypt/ntfs-volume.js" defer></script>
+    <script src="../js/veracrypt/volume.js" defer></script>
+    <script src="./veracrypt.js" defer></script>
+</body>
+</html>

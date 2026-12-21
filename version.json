@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.13.1",
+  "tag": "v2026.12.21.1",
   "branch": "main",
-  "commit": "2a3623f22c9554f4e6a0699de905480296fab03f",
-  "releasedAt": "2026-12-13T11:09:17Z",
-  "summary": "Add Father-of-Main release, version-sync, and safe-rollback system"
+  "commit": "1bde58e1f4ea59ad9c7e2fed6c663c6cc248edc7",
+  "releasedAt": "2026-12-21T14:52:28Z",
+  "summary": "Add offline VeraCrypt (.hc) page with read-only NTFS browsing"
 }
