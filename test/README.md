@@ -91,6 +91,10 @@ The test suites are organized into 5 primary functional categories:
 | **crypto** | `test-stream-unpacker.js` | Streaming vault unpacking, instant catalog extraction, selective single-file extraction, LRU caching. |
 | **crypto** | `test-worker-bridge.js` | Worker pipeline, transferable buffers, credit-based backpressure, 60 FPS telemetry, cooperative cancellation. |
 | **crypto** | `test-android-encryption.js` | Android Chrome OPFS staging, 4-tier download fallback, 2FA Keyfile XOR, low storage quota edge cases. |
+| **crypto** | `veracrypt/test-veracrypt-xts.js` | 10 tests: FIPS-197 AES-256 & IEEE 1619 AES-256-XTS vectors, 448B header, CTS & BigInt unit offsets. |
+| **crypto** | `veracrypt/test-veracrypt-core.js` | 15 tests: VeraCrypt keyfile pool mixing, PBKDF2-HMAC-SHA-512/PIM (incl. 500k real rounds) & v5 headers. |
+| **crypto** | `veracrypt/test-veracrypt-fat.js` | 15 tests: Vendored `fatfs-wasm` FAT12/16/32/exFAT, Unicode LFN, backup fallback & `.hc` round-trips. |
+| **crypto** | `veracrypt/test-veracrypt-ntfs.js` | 12 tests: Pure-JS read-only NTFS reader (fragmented `$MFT`, USA fixups, sparse/INDX, EFS/LZNT1 reject). |
 | **crypto** | `e2e-tests.js` | Comprehensive 4-tier 250-test end-to-end matrix covering all 23 features of the 5 GB streaming engine. |
 | **security** | `test-media-player-security-lifecycle.js` | Video player memory zeroization, panic purge, blob URL revocation, wake-lock release, CSP validation. |
 | **security** | `test-adversarial-challenger.js` | Adversarial fuzzing Suite 1: format tampering, header corruption, payload truncation, auth tag bit-flips. |

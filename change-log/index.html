@@ -669,7 +669,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v8.30.0</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.21.1</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -708,18 +708,46 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── VERSION 8.30.0 (WEB-VERSION-81) ── -->
+            <!-- ── RELEASE v2026.12.21.1 ── -->
             <article class="cl-card cl-card--latest" data-version="v8">
+                <div class="cl-marker">🔐</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.1 — Offline VeraCrypt (.hc) &amp; Read-Only NTFS</h2>
+                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">VeraCrypt (.hc)</span>
+                            <span class="cl-tag">Read-Only NTFS</span>
+                            <span class="cl-tag">AES-256-XTS</span>
+                            <span class="cl-tag">fatfs-wasm</span>
+                            <span class="cl-tag">Isolated CSP</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Dedicated Offline VeraCrypt (<code>.hc</code>) Container Tool with Read-Only NTFS Browsing (<code>veracrypt/</code>, <code>js/veracrypt/</code>, <code>test/veracrypt/</code>, <code>_headers</code>, <code>tools/shared-whitelist.js</code>, <code>index.html</code>, <code>sitemap.xml</code>, <code>sw.js</code>):</strong>
+                                Added a 100% client-side, zero-network VeraCrypt <code>.hc</code> creator and file browser at <code>/veracrypt/</code> with isolated CSP (<code>'wasm-unsafe-eval'</code> scoped strictly to <code>/veracrypt/*</code>; root <code>/*</code> CSP untouched), zero inline scripts/styles/handlers, and desktop/mobile navbar links. Implemented pure-JS FIPS-197 AES-256, IEEE 1619 AES-256-XTS (512B sectors), exact <code>Keyfile.cpp</code> commutative 64B pool mixing (first 1 MiB per file), WebCrypto PBKDF2-HMAC-SHA-512 (default 500,000 rounds; PIM = 15,000 + PIM &times; 1,000), and v5 512B header build/parse/verification with backup header fallback and hidden-volume/flag rejection. Vendored offline <code>fatfs-wasm</code> v4.0.0 (43,048B) for FAT12/FAT16/FAT32/exFAT + Unicode LFN browsing/formatting, and added pure-JS read-only NTFS reader (<code>js/veracrypt/ntfs-volume.js</code>) supporting fragmented <code>$MFT</code>, <code>$ATTRIBUTE_LIST</code>, USA fixups, sparse/non-resident <code>$DATA</code>, INDX B-trees, EFS/LZNT1 rejection, <code>Read-only (NTFS)</code> UI mode with write controls disabled, secondary <code>.img</code> export, mount-error fallback, and <code>lock()</code> memory/WASM zeroization. Precached recursively in <code>sw.js</code> (103 assets, 18 routes, hash <code>ddc21f78</code>) and verified with 52 automated tests across <code>test/veracrypt/</code>.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── VERSION 8.30.0 (WEB-VERSION-81) ── -->
+            <article class="cl-card" data-version="v8">
                 <div class="cl-marker">✍️</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">Version 8.30.0 (WEB-VERSION-81)</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">November 23, 2026</span>
                         </div>
                         <div class="cl-tags">
-                            <span class="cl-tag">VeraCrypt (.hc)</span>
                             <span class="cl-tag">Father-of-Main Release</span>
                             <span class="cl-tag">Brand &amp; Logo Suite</span>
                             <span class="cl-tag">Biometric Iris Identity</span>
@@ -733,13 +761,6 @@
                         </div>
                     </header>
                     <ul class="cl-bullets">
-                        <li>
-                            <span class="cl-bullet cl-bullet--new">New</span>
-                            <div>
-                                <strong>Dedicated Offline VeraCrypt (<code>.hc</code>) Container Tool with Read-Only NTFS Browsing (<code>veracrypt/</code>, <code>js/veracrypt/</code>, <code>test/veracrypt/</code>, <code>_headers</code>, <code>tools/shared-whitelist.js</code>, <code>index.html</code>, <code>sitemap.xml</code>, <code>sw.js</code> — December 21, 2026):</strong>
-                                Added a 100% client-side, zero-network VeraCrypt <code>.hc</code> creator and file browser at <code>/veracrypt/</code> with isolated CSP (<code>'wasm-unsafe-eval'</code> scoped strictly to <code>/veracrypt/*</code>; root <code>/*</code> CSP untouched), zero inline scripts/styles/handlers, and desktop/mobile navbar links. Implemented pure-JS FIPS-197 AES-256, IEEE 1619 AES-256-XTS (512B sectors), exact <code>Keyfile.cpp</code> commutative 64B pool mixing (first 1 MiB per file), WebCrypto PBKDF2-HMAC-SHA-512 (default 500,000 rounds; PIM = 15,000 + PIM &times; 1,000), and v5 512B header build/parse/verification with backup header fallback and hidden-volume/flag rejection. Vendored offline <code>fatfs-wasm</code> v4.0.0 (43,048B) for FAT12/FAT16/FAT32/exFAT + Unicode LFN browsing/formatting, and added pure-JS read-only NTFS reader (<code>js/veracrypt/ntfs-volume.js</code>) supporting fragmented <code>$MFT</code>, <code>$ATTRIBUTE_LIST</code>, USA fixups, sparse/non-resident <code>$DATA</code>, INDX B-trees, EFS/LZNT1 rejection, <code>Read-only (NTFS)</code> UI mode with write controls disabled, secondary <code>.img</code> export, mount-error fallback, and <code>lock()</code> memory/WASM zeroization. Precached recursively in <code>sw.js</code> (103 assets, 18 routes) and verified with 52 automated tests across <code>test/veracrypt/</code>.
-                            </div>
-                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">New</span>
                             <div>

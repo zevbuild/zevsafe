@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v8.30.0` (`WEB-VERSION-81`, Service Worker `v81`) — **FINAL PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.21.1` (baseline `v8.30.0`, `WEB-VERSION-81`, Service Worker `v81`, hash `ddc21f78`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -947,7 +947,7 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - POSIX `sh` `.githooks/pre-push` allows non-`main` pushes while blocking `main` deletions, force/non-fast-forward updates, untagged pushes to `main`, and `version.json` tag mismatches.
   - `.agents/rules/father-of-main-release.md` codifies the 5 mandatory release rules (no raw `git push origin main` / `--force`, release via `.\scripts\release.cmd`, no manual `version.json`/`sw.js` version edits, no auto-commit/release without user approval, forward-only rollbacks via `.\scripts\rollback.cmd`) and cross-references `.agents/rules/auto_update_docs.md`.
 
-### 3.47 Offline VeraCrypt (`.hc`) Container Tool (`veracrypt/`, `js/veracrypt/`, `test/veracrypt/`)
+### 3.47 Offline VeraCrypt (`.hc`) Container Tool (`veracrypt/`, `js/veracrypt/`, `test/veracrypt/`) [`v2026.12.21.1`]
 - **Dedicated Subpage & Strict Isolated CSP (`/veracrypt/`, `_headers`):**
   - Standalone zero-build offline tool at `veracrypt/index.html`, `veracrypt/veracrypt.css`, and `veracrypt/veracrypt.js` with strict CSP (`script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; object-src 'none';`) via both meta tag and `_headers` (`/veracrypt/*` using `! Content-Security-Policy`). Root `/*` CSP remains untouched (no `'unsafe-inline'`, no `'wasm-unsafe-eval'`).
   - Zero inline `<script>`, zero `style="..."` attributes, zero `on*` handlers, zero `innerHTML`, and zero external CDN/font/network calls. Linked from `index.html` desktop navbar and mobile drawer, and listed in `sitemap.xml`.
@@ -1033,7 +1033,7 @@ node test/test-phase7-a11y.js                     #  15 tests: WCAG 2.1 AA/AAA, 
 node test/pwa/test-milestone4-fixes.js             #  10 tests: Milestone 4 PWA, Storage Tiers & USB Air-Gap Kit
 node test/browser-verification-phase2.js           #   6 tests: Headless Chrome Phase 2 Media Player CDP
 node test/browser-verification-phase3.js           #  10 tests: Headless Chrome Phase 3 Strict CSP & 13 Modals
-# Total: 34 Test Suites | 1,257 Passing Tests (100% Pass)
+# Note: Includes 4 VeraCrypt suites (52 tests) alongside ZevSafe core, security, UI, PWA & a11y suites.
 ```
 
 Ensure 100% of tests pass before committing any changes. Every production release via `.\scripts\release.cmd` also executes the automated `Invoke-PreReleaseAudit` gate (`node test/run-all.js --core`, `node test/security/test-security-csp-audit.js`, `node tools/build-sw.js --check`, `node tools/build-dist.js`, and `node test/pwa/test-dist-completeness.js`).
