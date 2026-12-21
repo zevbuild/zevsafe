@@ -820,6 +820,13 @@
                     </header>
                     <ul class="cl-bullets">
                         <li>
+                            <span class="cl-bullet cl-bullet--fix">Fix</span>
+                            <div>
+                                <strong>VeraCrypt Post-Unlock Blank File List Fix (<code>veracrypt/veracrypt.js</code>):</strong>
+                                Fixed a regression where unlocking or creating a <code>.hc</code> container rendered an empty file table with missing breadcrumbs because <code>enterSession()</code> called <code>renderDirectory('/')</code> while <code>state.busy</code> was still <code>true</code>. Passed <code>force = true</code> from <code>enterSession()</code> so files appear immediately on desktop and Android while keeping user clicks guarded during async operations.
+                            </div>
+                        </li>
+                        <li>
                             <span class="cl-bullet cl-bullet--ui">UI</span>
                             <div>
                                 <strong>Universal Cross-Device Responsive Shell &amp; 37-Page Upgrade (<code>css/responsive-shell.css</code>, <code>js/nav-shell.js</code>, <code>styles.css</code>, <code>css/media-player.css</code>, <code>veracrypt/</code>, <code>blog/</code>, <code>knowledge/</code>, <code>change-log/</code>, <code>device-power/</code>, <code>how-to-use-zevsafe/</code>, <code>security-audit/</code>, <code>404.html</code>, <code>index.html</code> — December 21, 2026):</strong>

@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.21.6] - 2026-12-21
+
+- Fix blank file list after unlocking VeraCrypt (.hc) containers
+
 ## [v2026.12.21.5] - 2026-12-21
 
 - Universal cross-device responsive UI shell across all 37 app pages
+- `Fix` (`veracrypt/veracrypt.js`): Fixed blank file list, missing breadcrumbs, and hidden empty-state message after unlocking or creating a VeraCrypt (`.hc`) container (regression from `VC-M4` busy guard where `enterSession()` invoked `renderDirectory('/')` while `state.busy` was still `true`; added `force` parameter so `enterSession()` always populates the root directory immediately while keeping user clicks guarded during async ops).
 
 ## [v2026.12.21.4] - 2026-12-21
 

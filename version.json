@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.21.5",
+  "tag": "v2026.12.21.6",
   "branch": "main",
-  "commit": "a5ba7d4e176085df39f06d5783b5e265b9b64f83",
-  "releasedAt": "2026-12-21T16:23:34Z",
-  "summary": "Universal cross-device responsive UI shell across all 37 app pages"
+  "commit": "6a069546c2b0405d8fffc6ec3be5c92256c6aceb",
+  "releasedAt": "2026-12-21T16:33:06Z",
+  "summary": "Fix blank file list after unlocking VeraCrypt (.hc) containers"
 }

@@ -658,7 +658,7 @@
                     : 'This folder is empty. Click Add File(s), drag files here, or create a folder.';
             }
 
-            renderDirectory('/');
+            renderDirectory('/', true);
         } else {
             setHidden(el['vc-browser'], true);
             setHidden(el['vc-fallback'], false);
@@ -746,8 +746,8 @@
         return false;
     }
 
-    function renderDirectory(dir) {
-        if (state.busy) return;
+    function renderDirectory(dir, force) {
+        if (state.busy && !force) return;
         const s = state.session;
         if (!s || !s.isBrowsable) return;
 
