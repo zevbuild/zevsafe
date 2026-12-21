@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.21.3] - 2026-12-21
+
+- Update SEO metadata and structured data for VeraCrypt (.hc) page
+
 ## [v2026.12.21.2] - 2026-12-21
 
 - Update documentation for VeraCrypt (.hc) and read-only NTFS release
+- `SEO` (`index.html`, `veracrypt/index.html`, `sitemap.xml`): Updated SEO metadata and structured data for VeraCrypt (`.hc`) and read-only NTFS browsing — refreshed `softwareVersion` (`"2026.12.21.2"`), added VeraCrypt to root `index.html` keywords and `WebApplication.featureList`, upgraded `veracrypt/index.html` title/description/OG/Twitter/robots/keywords (fixing `"ordered keyfiles"` to `"commutative keyfiles"`), added `featureList` + `FAQPage` JSON-LD to `/veracrypt/`, and updated `sitemap.xml` (`lastmod` `2026-12-21` for `/` and `/change-log/`; `/veracrypt/` raised to `weekly` / priority `0.9`).
 
 ## [v2026.12.21.1] - 2026-12-21
 

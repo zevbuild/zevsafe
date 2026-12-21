@@ -21,30 +21,31 @@
     <link rel="apple-touch-icon" href="../assets/icon-192.png">
 
     <!-- Primary SEO Meta Tags -->
-    <title>VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe</title>
-    <meta name="description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser. Zero-knowledge AES-256-XTS, PBKDF2-SHA-512, optional PIM, and multi-keyfile support.">
-    <meta name="keywords" content="VeraCrypt browser, open hc file offline, create VeraCrypt container online offline, AES-256-XTS, PBKDF2-SHA512, client-side encryption, ZevSafe VeraCrypt">
-    <meta name="robots" content="index, follow">
+    <title>VeraCrypt (.hc) Opener &amp; Creator — Open NTFS, FAT32 &amp; exFAT Offline | ZevSafe</title>
+    <meta name="description" content="Open, browse, and download files from VeraCrypt (.hc) containers 100% offline in your browser — including read-only NTFS browsing and FAT12/16/32/exFAT editing. AES-256-XTS, PBKDF2-SHA-512, optional PIM, and keyfiles with zero uploads.">
+    <meta name="keywords" content="VeraCrypt browser, open hc file in browser, open VeraCrypt container without installing, open VeraCrypt NTFS browser, create VeraCrypt container offline, AES-256-XTS, PBKDF2-SHA512, FAT32 exFAT NTFS, client-side encryption, ZevSafe VeraCrypt">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="author" content="zevbuild">
     <link rel="canonical" href="https://zevsafe.pages.dev/veracrypt/">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ZevSafe">
     <meta property="og:url" content="https://zevsafe.pages.dev/veracrypt/">
-    <meta property="og:title" content="VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe">
-    <meta property="og:description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser with zero uploads or tracking.">
+    <meta property="og:title" content="VeraCrypt (.hc) Opener &amp; Creator — Open NTFS, FAT32 &amp; exFAT Offline | ZevSafe">
+    <meta property="og:description" content="Open, browse, and download files from VeraCrypt (.hc) containers 100% offline in your browser — read-only NTFS plus FAT12/16/32/exFAT editing. Zero uploads or tracking.">
     <meta property="og:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="ZevSafe VeraCrypt Container Tool">
+    <meta property="og:image:alt" content="ZevSafe VeraCrypt (.hc) Container Tool — Offline AES-256-XTS">
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://zevsafe.pages.dev/veracrypt/">
-    <meta name="twitter:title" content="VeraCrypt (.hc) Container Tool — Offline AES-256-XTS | ZevSafe">
-    <meta name="twitter:description" content="Open, browse, edit, and create VeraCrypt (.hc) encrypted containers 100% offline in your browser with zero uploads or tracking.">
+    <meta name="twitter:title" content="VeraCrypt (.hc) Opener &amp; Creator — Open NTFS, FAT32 &amp; exFAT Offline | ZevSafe">
+    <meta name="twitter:description" content="Open, browse, and download files from VeraCrypt (.hc) containers 100% offline in your browser — read-only NTFS plus FAT12/16/32/exFAT editing. Zero uploads or tracking.">
     <meta name="twitter:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
-    <meta name="twitter:image:alt" content="ZevSafe VeraCrypt Container Tool">
+    <meta name="twitter:image:alt" content="ZevSafe VeraCrypt (.hc) Container Tool — Offline AES-256-XTS">
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
@@ -75,7 +76,18 @@
           "url": "https://zevsafe.pages.dev/veracrypt/",
           "applicationCategory": "SecurityApplication",
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
-          "description": "100% offline, client-side VeraCrypt (.hc) container tool supporting AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, ordered keyfiles, and in-browser FAT/exFAT file management.",
+          "browserRequirements": "Requires a modern browser with Web Crypto API and WebAssembly support (Chrome, Edge, Firefox, Safari)",
+          "softwareVersion": "2026.12.21.2",
+          "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
+          "description": "100% offline, client-side VeraCrypt (.hc) container tool supporting AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, commutative keyfiles, FAT12/16/32/exFAT editing, and read-only in-browser NTFS browsing.",
+          "featureList": [
+            "Open and create standard VeraCrypt (.hc) v5 containers 100% offline",
+            "AES-256-XTS (IEEE 1619) with 512-byte sectors and PBKDF2-HMAC-SHA-512",
+            "Optional PIM iteration override and multi-keyfile 64-byte pool mixing",
+            "In-browser FAT12, FAT16, FAT32, and exFAT browsing, adding, deleting, and saving",
+            "Pure-JS read-only NTFS browsing and direct file download",
+            "Primary and backup header fallback with zero-knowledge RAM/WASM wiping"
+          ],
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -86,6 +98,36 @@
             "name": "zevbuild",
             "url": "https://github.com/zevbuild"
           }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://zevsafe.pages.dev/veracrypt/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Can I open a VeraCrypt (.hc) file in my browser without installing VeraCrypt?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. ZevSafe runs 100% locally in your browser using AES-256-XTS and PBKDF2-HMAC-SHA-512. Your container file, password, and keyfiles never leave your device."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does it open NTFS VeraCrypt containers?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, uncompressed and unencrypted NTFS containers open directly in the browser in read-only mode so you can browse folders and download files without exporting a disk image. FAT12, FAT16, FAT32, and exFAT containers support full read and write editing."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which VeraCrypt settings are supported?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Standard normal file containers using AES-256-XTS, PBKDF2-HMAC-SHA-512 (500,000 default rounds or custom PIM), 512-byte sectors, and optional VeraCrypt keyfiles. Hidden volumes, cascades, Argon2id, SHA-256, Whirlpool, Streebog, BLAKE2s, Serpent, Twofish, and system partitions are not supported."
+              }
+            }
+          ]
         }
       ]
     }

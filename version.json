@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.21.2",
+  "tag": "v2026.12.21.3",
   "branch": "main",
-  "commit": "141986dfd94dd54acca1c14e5edece9685850804",
-  "releasedAt": "2026-12-21T14:57:59Z",
-  "summary": "Update documentation for VeraCrypt (.hc) and read-only NTFS release"
+  "commit": "d804b81844d485d70a064e655736f71cf93fe39c",
+  "releasedAt": "2026-12-21T15:01:11Z",
+  "summary": "Update SEO metadata and structured data for VeraCrypt (.hc) page"
 }
