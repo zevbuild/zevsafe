@@ -967,7 +967,21 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Added `'veracrypt'` to `DIRS_TO_COPY`, `subpages`, and `SECTION_ROUTES`, plus recursive `.js`/`.wasm` precaching for `js/veracrypt/` (including `ntfs-volume.js`).
   - Rebuilt via `node tools/build-sw.js` and `node tools/build-dist.js`.
 - **Automated Verification (`test/veracrypt/`):**
-  - `test/veracrypt/test-veracrypt-xts.js` (10/10 passing), `test/veracrypt/test-veracrypt-core.js` (15/15 passing), `test/veracrypt/test-veracrypt-fat.js` (15/15 passing), and `test/veracrypt/test-veracrypt-ntfs.js` (12/12 passing).
+  - `test/veracrypt/test-veracrypt-xts.js` (10/10 passing), `test/veracrypt/test-veracrypt-core.js` (15/15 passing), `test/veracrypt/test-veracrypt-fat.js` (16/16 passing), and `test/veracrypt/test-veracrypt-ntfs.js` (13/13 passing).
+
+### 3.48 Security Hardening Audit Pass (Core, VeraCrypt & Service Worker)
+- **Core App, Crypto & CLI (`app.js`, `index.html`, `js/argon2id.js`, `js/stream-crypto.js`, `js/stream-unpacker.js`, `js/worker-bridge.js`, `js/stream-saver.js`, `js/qr-engine.js`, `js/image-viewer.js`, `js/media-player.js`, `tools/encrypt.ps1`, `tools/decrypt.ps1`):**
+  - Fixed V1/V2 unlock `ReferenceError` by declaring `keyfileBytes` / `keyfileHandedOff` before `isV3` branching with `try...finally` zeroization (`app.js`).
+  - Added decompression bomb caps (`maxOutputBytes`, 512 MB ceiling) in `decompressDeflateRaw()` (`js/stream-unpacker.js`) and streaming byte caps (2 GB/entry, 10 GB total) in `tools/decrypt.ps1`.
+  - Removed `'unsafe-inline'` from `index.html` meta CSP (`script-src`/`style-src`), blocked `.svg`/`.svgz`/HTML/XHTML Open-in-Tab handlers (`js/image-viewer.js`, `js/media-player.js`), escaped QR SVG/HTML values (`js/qr-engine.js`, `app.js`), defaulted `#chk-paper-embed-password` unchecked, and replaced `Math.random()` IDs with `crypto.getRandomValues()`.
+  - Enforced Argon2id parameter bounds (`p ∈ [1,16]`, `m ∈ [8p, 524288 KiB]`, `t ∈ [1,20]`) and PBKDF2 V2 bounds (100,000 min in browser, `0xFFFFFFFF` max); expanded `.fill(0)` zeroization across `lockVaultSession()`, `deriveKey()`, `decryptV2Vault()`, `worker-bridge.js`, and `js/argon2id.js`.
+  - Streamlined Tier 2 `StreamSaver` zero-copy port transfers/cleanup (`js/stream-saver.js`), skipped `ReparsePoint` symlinks in `tools/encrypt.ps1`, and switched `tools/decrypt.ps1` MAC verification to constant-time comparison.
+- **VeraCrypt Hardening (`js/veracrypt/`, `veracrypt/`):**
+  - Capped `MAX_PIM = 100000` (`pbkdf2.js`, `veracrypt.js`), capped create size at `512 MB`, required password OR keyfile on create, removed misleading keyfile reorder buttons, added `state.busy` guards, zeroized detached download/open/save buffers, sanitized bidi overrides & Windows reserved device names, and narrowed OOM matching.
+  - Hardened `ntfs-volume.js` (`$ATTRIBUTE_LIST` 16 MiB cap, `readFile` 512 MiB cap, direct output reads, `indexBufferSize`/`indexBlockSize` validation, iterative INDX stack `depth <= 64`, `MAX_INDX_BLOCKS = 16384`, `BigInt`/safe-integer math, scratch zeroization), `vendor/fatfs.js` (size validation, WASM `>>> 0` bounds, `malloc === 0` throw, error zeroization), `volume.js` (header-overlap guard in `save()`, unsupported-primary PBKDF2 short-circuit), and `fat-volume.js` (15-char exFAT labels).
+- **Service Worker Hardening (`sw.js`):**
+  - Allowlisted safe `video/*`/`audio/*` MIME types on `REGISTER_MEDIA_STREAM` (defaulting others to `application/octet-stream`), restricted stream/download register/lifecycle messages to trusted same-origin app shell clients (`/` or `/index.html`), clamped explicit `Range` requests to `MAX_MEDIA_SLICE = 2 MiB`, replaced `Math.random()` `requestId` with `crypto.getRandomValues()`, and enforced same-origin URL verification before caching dynamic/redirected responses.
+- **Deferred Design Item:** `C1` (Duress Decoy container format redesign) remains explicitly deferred as separate architectural work.
 
 ---
 
@@ -991,8 +1005,8 @@ node test/crypto/test-argon2id.js                  #   8 tests: RFC 9106 Argon2i
 node test/crypto/test-argon2id-vault.js            #   4 tests: Argon2id Vault Packaging & Unpacker Auto-Resolution
 node test/veracrypt/test-veracrypt-xts.js          #  10 tests: FIPS-197 AES-256 & IEEE 1619 XTS Vectors
 node test/veracrypt/test-veracrypt-core.js         #  15 tests: VeraCrypt Keyfiles, PBKDF2/PIM & v5 Headers
-node test/veracrypt/test-veracrypt-fat.js          #  15 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips
-node test/veracrypt/test-veracrypt-ntfs.js         #  12 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
+node test/veracrypt/test-veracrypt-fat.js          #  16 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips
+node test/veracrypt/test-veracrypt-ntfs.js         #  13 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

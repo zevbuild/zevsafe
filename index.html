@@ -13,7 +13,7 @@
     <meta name="msapplication-TileImage" content="./assets/icon-512.png">
 
     <!-- Content Security Policy: Strict Air-Gapped Zero-Exfiltration Defense -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="./manifest.json">
@@ -1750,8 +1750,8 @@
                         <label class="u-style-zm9udc1z" for="paper-hint-input" >Optional Passphrase Hint / Location</label>
                         <input type="text" id="paper-hint-input" class="field-input style-paper-hint-input" placeholder="e.g. 4 Diceware words in the blue safe ledger"  maxlength="80">
                         <label class="u-style-zglzcgxh" >
-                            <input class="style-chk-paper-embed-password" type="checkbox" id="chk-paper-embed-password" checked aria-label="Include password in paper backup">
-                            <span>⚡ <strong class="u-style-y29sb3i6" >Master Key QR:</strong> Embed password into QR for 1-scan instant unlock</span>
+                            <input class="style-chk-paper-embed-password" type="checkbox" id="chk-paper-embed-password" aria-label="Include plaintext password in paper backup">
+                            <span>⚡ <strong class="u-style-y29sb3i6" >Master Key QR:</strong> Embed plaintext password into QR for 1-scan unlock (off by default)</span>
                         </label>
                     </div>
                     <div class="u-style-zglzcgxh" >
@@ -1767,7 +1767,7 @@
             </div>
             
             <div class="pw-modal-footer u-justify-between" >
-                <span class="u-style-zm9udc1z" >🔒 Store printed sheet in a fireproof safe. Contains salt fingerprint and metadata (never plaintext password).</span>
+                <span class="u-style-zm9udc1z" >🔒 Store printed sheet in a fireproof safe. Contains salt fingerprint and metadata by default (or plaintext password if "Master Key QR" is checked).</span>
                 <button class="pw-modal-btn pw-modal-btn--secondary" id="btn-dismiss-paper-modal">Close</button>
             </div>
         </div>

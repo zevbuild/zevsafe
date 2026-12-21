@@ -2440,13 +2440,19 @@ const ProgressTracker = (() => {
  */
 async function deriveKey(password, salt) {
     const enc = new TextEncoder();
-    const keyMaterial = await window.crypto.subtle.importKey(
-        'raw',
-        enc.encode(password),
-        { name: 'PBKDF2' },
-        false,
-        ['deriveKey']
-    );
+    const pwBytes = enc.encode(password);
+    let keyMaterial;
+    try {
+        keyMaterial = await window.crypto.subtle.importKey(
+            'raw',
+            pwBytes,
+            { name: 'PBKDF2' },
+            false,
+            ['deriveKey']
+        );
+    } finally {
+        pwBytes.fill(0);
+    }
 
     return window.crypto.subtle.deriveKey(
         {
@@ -3087,6 +3093,8 @@ btnDecrypt.addEventListener('click', async () => {
     log(`Reading vault file "${selectedDecryptFile.name}"...`, 'info');
     updateProgress('Reading vault file...', 5);
 
+    let keyfileBytes = null;
+    let keyfileHandedOff = false;
     try {
         // Read header first (57 bytes) to avoid loading multi-GB vault into arrayBuffer
         const headerSlice = await selectedDecryptFile.slice(0, 57).arrayBuffer();
@@ -3102,7 +3110,6 @@ btnDecrypt.addEventListener('click', async () => {
             log(`⚡ v3 Streaming Vault detected ("${selectedDecryptFile.name}", ${formatBytes(selectedDecryptFile.size || 0)}). Reading manifest trailer (< 100 ms)...`, 'info');
             updateProgress('Reading manifest trailer...', 25);
 
-            let keyfileBytes = null;
             if (v2KeyfileDecrypt) {
                 log('🗝️ Reading keyfile for key derivation...', 'info');
                 keyfileBytes = new Uint8Array(await v2KeyfileDecrypt.arrayBuffer());
@@ -3121,6 +3128,7 @@ btnDecrypt.addEventListener('click', async () => {
             ProgressTracker.onSaveDone(`${folderName}_decrypted`, catalog.totalSize, 'v3');
 
             openV3VaultExplorer(folderName, catalog, selectedDecryptFile, password, keyfileBytes, masterKey);
+            keyfileHandedOff = true;
 
             clearDecryptSelection();
             v2KeyfileDecrypt = null;
@@ -3236,6 +3244,7 @@ btnDecrypt.addEventListener('click', async () => {
 
         // Open the in-browser Decrypted Vault File Explorer so the user can choose to download individual files or the full ZIP
         openVaultExplorer(folderName, unzipped, decryptedBlob, password, keyfileBytes);
+        keyfileHandedOff = true;
 
         // Reset decrypt selection & keyfile
         clearDecryptSelection();
@@ -3259,6 +3268,10 @@ btnDecrypt.addEventListener('click', async () => {
         updateProgress('Failed', 0);
         console.error('[ZevSafe Decrypt]', err);
     } finally {
+        if (!keyfileHandedOff && keyfileBytes && typeof keyfileBytes.fill === 'function') {
+            keyfileBytes.fill(0);
+            keyfileBytes = null;
+        }
         btnDecrypt.disabled = false;
         btnDecrypt.classList.remove('btn--loading');
         if (decBtnContent) decBtnContent.textContent = decOrigText;
@@ -3448,7 +3461,7 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
 
     function renderSheet() {
         const currentHint = hintInput ? hintInput.value.trim() : initialHint;
-        const isMasterKey = chkEmbedPw ? chkEmbedPw.checked : true;
+        const isMasterKey = chkEmbedPw ? chkEmbedPw.checked : false;
         const payloadData = {
             vaultName,
             saltHex,
@@ -3577,7 +3590,7 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
     if (btnDownload) {
         btnDownload.onclick = () => {
             const currentHint = hintInput ? hintInput.value.trim() : initialHint;
-            const isMasterKey = chkEmbedPw ? chkEmbedPw.checked : true;
+            const isMasterKey = chkEmbedPw ? chkEmbedPw.checked : false;
             if (typeof QREngine !== 'undefined') {
                 const standaloneHTML = QREngine.generatePaperSheetHTML({
                     vaultName,
@@ -3622,7 +3635,7 @@ function applyPaperSafeParameters(p) {
             if (p.isDirectPassword) {
                 bannerHint.innerHTML = `Direct Password QR · <strong class="text-teal-bold">🔑 Password Ready</strong>`;
             } else {
-                bannerHint.innerHTML = `Salt: <code>${saltGroup}</code> · KDF: <code>${p.kdfIterations ? p.kdfIterations.toLocaleString('en-US') : '600,000'}</code>${pwStatus}${p.hint ? ` · <em>Hint: ${escapeHtml(p.hint)}</em>` : ''}`;
+                bannerHint.innerHTML = `Salt: <code>${escapeHtml(saltGroup)}</code> · KDF: <code>${escapeHtml(p.kdfIterations ? p.kdfIterations.toLocaleString('en-US') : '600,000')}</code>${pwStatus}${p.hint ? ` · <em>Hint: ${escapeHtml(p.hint)}</em>` : ''}`;
             }
         }
         banner.style.display = 'block';
@@ -5335,8 +5348,19 @@ function lockVaultSession() {
         if (currentV3Vault.keyfileBytes && typeof currentV3Vault.keyfileBytes.fill === 'function') {
             currentV3Vault.keyfileBytes.fill(0);
         }
-        if (currentV3Vault.chunkCache && typeof currentV3Vault.chunkCache.clear === 'function') {
-            currentV3Vault.chunkCache.clear();
+        if (currentV3Vault.chunkCache) {
+            if (typeof currentV3Vault.chunkCache.forEach === 'function') {
+                currentV3Vault.chunkCache.forEach((cachedVal) => {
+                    if (cachedVal && typeof cachedVal.fill === 'function') {
+                        cachedVal.fill(0);
+                    } else if (cachedVal && cachedVal.data && typeof cachedVal.data.fill === 'function') {
+                        cachedVal.data.fill(0);
+                    }
+                });
+            }
+            if (typeof currentV3Vault.chunkCache.clear === 'function') {
+                currentV3Vault.chunkCache.clear();
+            }
         }
         if (currentV3Vault.editedFiles && typeof currentV3Vault.editedFiles.clear === 'function') {
             currentV3Vault.editedFiles.clear();
@@ -5353,10 +5377,19 @@ function lockVaultSession() {
         currentV3Vault = null;
     }
 
-    // 2. Wipe legacy JSZip instance, raw decrypted zip blob, and folder name
+    // 2. Wipe legacy JSZip instance, raw decrypted zip blob, credentials, and folder name
     currentDecryptedZip = null;
     currentDecryptedBlob = null;
     currentDecryptedFolderName = '';
+    currentDecryptedPassword = null;
+    if (currentDecryptedKeyfileBytes && typeof currentDecryptedKeyfileBytes.fill === 'function') {
+        currentDecryptedKeyfileBytes.fill(0);
+    }
+    currentDecryptedKeyfileBytes = null;
+    if (lastPasswordRecoveryRecord) {
+        lastPasswordRecoveryRecord.password = null;
+        lastPasswordRecoveryRecord = null;
+    }
 
     // 3. Reset explorer navigation & playlist states
     currentDecryptedFileList = [];
@@ -5378,8 +5411,21 @@ function lockVaultSession() {
 
     // 6. Scrub password and keyfile input fields in DOM
     if (decryptPassword) decryptPassword.value = '';
-    const keyfileInput = document.getElementById('decrypt-keyfile');
-    if (keyfileInput) keyfileInput.value = '';
+    const sensitiveInputIds = [
+        'v2-keyfile-input-decrypt',
+        'v2-keyfile-input-encrypt',
+        'encrypt-password',
+        'encrypt-confirm',
+        'pw-save-display',
+        'credential-vault-password',
+        'decrypt-credential-vault-password',
+        'duress-password',
+        'duress-confirm'
+    ];
+    for (const id of sensitiveInputIds) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    }
 
     if (typeof window !== 'undefined') {
         if (typeof CustomEvent !== 'undefined') {

@@ -749,6 +749,105 @@ async function main() {
         assert.throws(() => session.listFiles('/'), /locked/i);
     });
 
+    await test('2.2: Security hardening — rejects OOM bombs (dataSize & $ATTRIBUTE_LIST), invalid indexBufferSize, sub-sector cluster, deep INDX > 64', () => {
+        // 1. Oversized non-resident $DATA dataSize OOM bomb (2 GiB claimed on 512 KiB volume)
+        const bombImg = new Uint8Array(fixture.image);
+        const rec34 = buildMftRecord(34, 1, [
+            buildResidentAttr(0x10, buildStdInfo(0x20)),
+            buildResidentAttr(0x30, buildFileName(5, 'oom-data.bin')),
+            buildNonResidentAttr(0x80, encodeRunlist([{ count: 1, lcn: 70 }]), 2 * 1024 * 1024 * 1024, { initializedSize: 4096 })
+        ], 30);
+        // Place record 34 in fragmented $MFT (VCN 1..8 -> LCN 10..17, rec 34 => idx 30 => cluster 17, offset 2048)
+        bombImg.set(rec34, 17 * BPC + 2 * REC_SIZE);
+        // Add record 34 entry into root INDX block at LCN 61 (rebuild cleanly)
+        const rootIdxWithBomb = buildIndxBlock(0, [
+            buildIndexEntry(34, buildFileName(5, 'oom-data.bin')),
+            buildIndexEntry(0, null, { flags: 0x02 })
+        ], 35);
+        bombImg.set(rootIdxWithBomb, 61 * BPC);
+        const vBomb = Ntfs.open(bombImg);
+        assert.throws(() => vBomb.readFile('/oom-data.bin'), /exceeds safe limit/i);
+        vBomb.close();
+
+        // 2. Oversized non-resident $ATTRIBUTE_LIST OOM bomb (32 MiB)
+        const alBombImg = new Uint8Array(fixture.image);
+        const rec34Al = buildMftRecord(34, 1, [
+            buildResidentAttr(0x10, buildStdInfo(0x20)),
+            buildResidentAttr(0x30, buildFileName(5, 'oom-al.bin')),
+            buildNonResidentAttr(0x20, encodeRunlist([{ count: 1, lcn: 70 }]), 32 * 1024 * 1024, { initializedSize: 4096 })
+        ], 31);
+        alBombImg.set(rec34Al, 17 * BPC + 2 * REC_SIZE);
+        const rootIdxWithAl = buildIndxBlock(0, [
+            buildIndexEntry(34, buildFileName(5, 'oom-al.bin')),
+            buildIndexEntry(0, null, { flags: 0x02 })
+        ], 36);
+        alBombImg.set(rootIdxWithAl, 61 * BPC);
+        const vAlBomb = Ntfs.open(alBombImg);
+        assert.ok(vAlBomb.listFiles('/').some(e => e.name === 'oom-al.bin'));
+        assert.throws(() => vAlBomb.readFile('/oom-al.bin'), /\$ATTRIBUTE_LIST.*exceeds safe limit/i);
+        vAlBomb.close();
+
+        // 3. Invalid indexBufferSize in boot sector (e.g. 0xF7 => 128 bytes < 512)
+        const badIdxBpb = new Uint8Array(fixture.image);
+        new DataView(badIdxBpb.buffer).setInt8(0x44, -7); // 128 bytes
+        assert.throws(() => Ntfs.open(badIdxBpb), /index buffer size/i);
+
+        // 4. Invalid negative spcRaw yielding cluster < sector size (0xF8 => 256B < 512B)
+        const badSpc = new Uint8Array(fixture.image);
+        badSpc[0x0D] = 0xF8;
+        assert.throws(() => Ntfs.open(badSpc), /smaller than sector size/i);
+
+        // 5. Invalid $INDEX_ROOT indexBlockSize (not multiple of 512 / too large)
+        const badIr = new Uint8Array(fixture.image);
+        const badIrRoot = buildIndexRoot([buildIndexEntry(0, null, { flags: 0x02 })], false);
+        // Overwrite indexBlockSize at payload offset 0x08 (attr header 24 + '$I30' 8 + 8 = 40)
+        new DataView(badIrRoot.buffer).setUint32(40, 1000, true);
+        badIr.set(buildMftRecord(5, 3, [
+            buildResidentAttr(0x10, buildStdInfo(0x10)),
+            buildResidentAttr(0x30, buildFileName(5, '.', { fileFlags: 0x10000000 })),
+            badIrRoot
+        ], 40), 10 * BPC + 1 * REC_SIZE);
+        const vBadIr = Ntfs.open(badIr);
+        assert.throws(() => vBadIr.listFiles('/'), /index block size/i);
+        vBadIr.close();
+
+        // 6. Deep INDX B-tree (> 64 levels) rejected cleanly without stack overflow
+        const deepImg = new Uint8Array(VOL_SIZE);
+        deepImg.set(fixture.image);
+        // Build a chain of 66 INDX blocks at LCN 55..120 (VCN 0 -> 1 -> ... -> 65)
+        for (let d = 0; d < 66; d++) {
+            const entries = d < 65
+                ? [buildIndexEntry(0, null, { flags: 0x03, childVcn: d + 1 })]
+                : [buildIndexEntry(0, null, { flags: 0x02 })];
+            deepImg.set(buildIndxBlock(d, entries, 50 + d), (55 + d) * BPC);
+        }
+        deepImg.set(buildMftRecord(5, 3, [
+            buildResidentAttr(0x10, buildStdInfo(0x10)),
+            buildResidentAttr(0x30, buildFileName(5, '.', { fileFlags: 0x10000000 })),
+            buildIndexRoot([buildIndexEntry(0, null, { flags: 0x03, childVcn: 0 })], true),
+            buildNonResidentAttr(0xA0, encodeRunlist([{ count: 66, lcn: 55 }]), 66 * INDX_SIZE, { name: '$I30' })
+        ], 41), 10 * BPC + 1 * REC_SIZE);
+        const vDeep = Ntfs.open(deepImg);
+        assert.throws(() => vDeep.listFiles('/'), /maximum safe depth/i);
+        vDeep.close();
+
+        // 7. Missing base extent (startVcn !== 0) rejected cleanly
+        const noBaseImg = new Uint8Array(fixture.image);
+        const rec34NoBase = buildMftRecord(34, 1, [
+            buildResidentAttr(0x10, buildStdInfo(0x20)),
+            buildResidentAttr(0x30, buildFileName(5, 'nobase.bin')),
+            buildNonResidentAttr(0x80, encodeRunlist([{ count: 1, lcn: 70 }]), 4096, { startVcn: 1, endVcn: 1 })
+        ], 42);
+        noBaseImg.set(rec34NoBase, 17 * BPC + 2 * REC_SIZE);
+        noBaseImg.set(buildIndxBlock(0, [
+            buildIndexEntry(34, buildFileName(5, 'nobase.bin')),
+            buildIndexEntry(0, null, { flags: 0x02 })
+        ], 43), 61 * BPC);
+        const vNoBase = Ntfs.open(noBaseImg);
+        assert.throws(() => vNoBase.readFile('/nobase.bin'), /missing base extent/i);
+        vNoBase.close();
+    });
+
     await test('3.1: Static offline/CSP hygiene on ntfs-volume.js and volume.js', () => {
         for (const rel of ['js/veracrypt/ntfs-volume.js', 'js/veracrypt/volume.js']) {
             const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');

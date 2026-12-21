@@ -671,10 +671,14 @@
             }
         }
 
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalSize} ${totalSize}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges" role="img" aria-label="${title}">
-  <title>${title}</title>
-  <rect width="${totalSize}" height="${totalSize}" fill="${bgColor}"/>
-  <path d="${pathD.trim()}" fill="${color}"/>
+        const safeTitle = escapeHtml(title);
+        const safeColor = escapeHtml(color);
+        const safeBgColor = escapeHtml(bgColor);
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalSize} ${totalSize}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges" role="img" aria-label="${safeTitle}">
+  <title>${safeTitle}</title>
+  <rect width="${totalSize}" height="${totalSize}" fill="${safeBgColor}"/>
+  <path d="${pathD.trim()}" fill="${safeColor}"/>
 </svg>`;
     }
 
@@ -756,7 +760,7 @@
             kf: data.keyfileRequired ? 1 : 0,
             d: data.createdDate || new Date().toISOString().split('T')[0]
         };
-        if (data.password) {
+        if (data.password && data.embedPassword !== false) {
             payload.pw = String(data.password);
         }
         return JSON.stringify(payload);
@@ -1089,7 +1093,7 @@
       <div class="field-grid-2col">
         <div class="field">
           <span class="field-label">Key Derivation</span>
-          <div class="field-val field-val-13">${kdfRounds} Rounds (PBKDF2-SHA512)</div>
+          <div class="field-val field-val-13">${kdfRounds}</div>
         </div>
         <div class="field">
           <span class="field-label">2FA Keyfile Status</span>
@@ -1134,7 +1138,9 @@
   <div class="instructions">
     <div>
       <h4>🔒 Safe Cold Storage</h4>
-      <p>Store this physical certificate in a fireproof home safe, locked deposit box, or air-gapped security envelope. The QR code contains non-sensitive metadata (salt, iterations, container name) required for verified reconstruction.</p>
+      <p>${data.password
+        ? 'Store this physical certificate in a fireproof home safe, locked deposit box, or air-gapped security envelope. <strong>Warning:</strong> This QR code and keycard embed your plaintext vault password for instant unlock — treat this sheet as a master key.'
+        : 'Store this physical certificate in a fireproof home safe, locked deposit box, or air-gapped security envelope. The QR code contains non-sensitive metadata (salt, iterations, container name) required for verified reconstruction — never your plaintext password.'}</p>
     </div>
     <div>
       <h4>⚡ Instant Decryption Recovery</h4>

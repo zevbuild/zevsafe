@@ -699,6 +699,9 @@
 
             // 2. Fallback to backup header at fileSize - 131072
             if (!parsedHeader) {
+                if (isSpecificUnsupportedError(primaryError)) {
+                    throw primaryError;
+                }
                 var backupError = null;
                 var backupOffset = container.byteLength - Header.BACKUP_REGION_SIZE;
                 try {
@@ -717,9 +720,6 @@
                 }
 
                 if (!parsedHeader) {
-                    if (isSpecificUnsupportedError(primaryError)) {
-                        throw primaryError;
-                    }
                     if (isSpecificUnsupportedError(backupError)) {
                         throw backupError;
                     }
@@ -731,11 +731,12 @@
             var dataLength = parsedHeader.dataLength;
 
             if (
-                dataOffset < Header.HEADER_SIZE ||
+                dataOffset < Header.HEADER_REGION_SIZE ||
                 dataLength < SECTOR_SIZE ||
                 dataOffset % SECTOR_SIZE !== 0 ||
                 dataLength % SECTOR_SIZE !== 0 ||
-                dataOffset + dataLength > container.byteLength
+                !Number.isSafeInteger(dataOffset + dataLength) ||
+                dataOffset + dataLength > container.byteLength - Header.BACKUP_REGION_SIZE
             ) {
                 throw new Error(
                     'Invalid VeraCrypt header geometry (dataOffset=' + dataOffset +

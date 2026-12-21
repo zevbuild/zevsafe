@@ -332,59 +332,64 @@
                 if (isClosed) return;
                 isClosed = true;
 
-                // Stream assembled chunks with finalized header to Service Worker port
-                for (const c of chunks) {
-                    await new Promise((resolve, reject) => {
-                        let timer = setTimeout(() => {
-                            if (pendingAckResolve) {
-                                pendingAckResolve = null;
-                                pendingAckReject = null;
-                                resolve();
+                try {
+                    // Stream assembled chunks with finalized header to Service Worker port zero-copy where aligned
+                    for (let i = 0; i < chunks.length; i++) {
+                        const c = chunks[i];
+                        chunks[i] = null;
+                        if (!c || c.byteLength === 0) continue;
+                        await new Promise((resolve, reject) => {
+                            let timer = setTimeout(() => {
+                                if (pendingAckResolve) {
+                                    pendingAckResolve = null;
+                                    pendingAckReject = null;
+                                    resolve();
+                                }
+                            }, 50);
+                            pendingAckResolve = () => { clearTimeout(timer); resolve(); };
+                            pendingAckReject = (err) => { clearTimeout(timer); reject(err); };
+                            try {
+                                const transferBuf = (c.byteOffset === 0 && c.byteLength === c.buffer.byteLength)
+                                    ? c.buffer
+                                    : c.buffer.slice(c.byteOffset, c.byteOffset + c.byteLength);
+                                channel.port1.postMessage({ type: 'CHUNK', chunk: c }, [transferBuf]);
+                            } catch (_) {
+                                channel.port1.postMessage({ type: 'CHUNK', chunk: c });
                             }
-                        }, 50);
-                        pendingAckResolve = () => { clearTimeout(timer); resolve(); };
-                        pendingAckReject = (err) => { clearTimeout(timer); reject(err); };
-                        try {
-                            channel.port1.postMessage({ type: 'CHUNK', chunk: c }, [c.buffer.slice(0)]);
-                        } catch (_) {
-                            channel.port1.postMessage({ type: 'CHUNK', chunk: c });
-                        }
-                    });
-                }
-
-                channel.port1.postMessage({ type: 'DONE' });
-                if (typeof Blob !== 'undefined') {
-                    const ext = cleanName.toLowerCase().split('.').pop();
-                    const mimeType = ext === 'zip' ? 'application/zip' : 'application/octet-stream';
-                    const blob = new Blob(chunks, { type: mimeType });
-                    stream.resultBlob = blob;
-
-                    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined' && document.createElement) {
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.style.display = 'none';
-                        a.href = url;
-                        a.download = cleanName;
-                        const container = document.body || document.documentElement;
-                        if (container) {
-                            container.appendChild(a);
-                            a.click();
-                            container.removeChild(a);
-                        }
-                        const cleanTimer = setTimeout(() => {
-                            try { URL.revokeObjectURL(url); } catch (_) {}
-                        }, 5000);
-                        if (cleanTimer && typeof cleanTimer.unref === 'function') cleanTimer.unref();
+                        });
                     }
+                    chunks.length = 0;
+                    channel.port1.postMessage({ type: 'DONE' });
+                } finally {
+                    pendingAckResolve = null;
+                    pendingAckReject = null;
+                    try {
+                        if (channel.port1) {
+                            channel.port1.onmessage = null;
+                            if (typeof channel.port1.close === 'function') channel.port1.close();
+                        }
+                    } catch (_) {}
                 }
             },
             async abort(reason) {
                 if (isClosed) return;
                 isClosed = true;
+                for (let i = 0; i < chunks.length; i++) {
+                    if (chunks[i] && typeof chunks[i].fill === 'function') chunks[i].fill(0);
+                    chunks[i] = null;
+                }
                 chunks.length = 0;
+                pendingAckResolve = null;
+                pendingAckReject = null;
                 try {
                     if (channel.port1 && typeof channel.port1.postMessage === 'function') {
                         channel.port1.postMessage({ type: 'ABORT', reason: String(reason) });
+                    }
+                } catch (_) {}
+                try {
+                    if (channel.port1) {
+                        channel.port1.onmessage = null;
+                        if (typeof channel.port1.close === 'function') channel.port1.close();
                     }
                 } catch (_) {}
                 if (iframe) {
@@ -470,7 +475,15 @@
             }
         } catch (_) {}
 
-        const tempName = `zevsafe_stage_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.tmp`;
+        const randBytes = new Uint8Array(12);
+        const cryptoApi = (typeof globalThis !== 'undefined' && globalThis.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
+        if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+            cryptoApi.getRandomValues(randBytes);
+        } else {
+            throw new Error('CSPRNG (crypto.getRandomValues) is required for OPFS staging filenames');
+        }
+        const randHex = Array.from(randBytes, b => b.toString(16).padStart(2, '0')).join('');
+        const tempName = `zevsafe_stage_${Date.now()}_${randHex}.tmp`;
         const fileHandle = await root.getFileHandle(tempName, { create: true });
         let writable;
         try {

@@ -14,8 +14,12 @@
     const MIN_CONTAINER_BYTES = 524288; // 512 KB minimum
     const BYTES_PER_MB = 1048576;
     const DEFAULT_PBKDF2_ROUNDS = 500000;
+    const MAX_PIM = 100000;
+    const MAX_CREATE_MB = 512;
     const WARN_SIZE_MB = 128;
     const HIGH_WARN_SIZE_MB = 512;
+    const WINDOWS_RESERVED_NAME_RE = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i;
+    const BIDI_CHARS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
     const encoder = new TextEncoder();
 
@@ -115,7 +119,13 @@
         const raw = (err && err.message) ? String(err.message) : String(err || 'Unknown error');
         const lower = raw.toLowerCase();
 
-        if (lower.includes('out of memory') || lower.includes('allocation failed') || lower.includes('array buffer') || err instanceof RangeError) {
+        if (
+            lower.includes('out of memory') ||
+            lower.includes('allocation failed') ||
+            lower.includes('array buffer allocation') ||
+            lower.includes('cannot allocate') ||
+            lower.includes('unable to allocate')
+        ) {
             return 'Not enough browser RAM to process this container. Try a smaller container size (e.g. 16–128 MB) or close other browser tabs.';
         }
         if (context === 'open' && (lower.includes('invalid') || lower.includes('header') || lower.includes('crc') || lower.includes('decrypt') || lower.includes('password'))) {
@@ -127,8 +137,14 @@
     }
 
     function sanitizeDownloadFilename(name, forceHc) {
-        let clean = String(name || 'vault.hc').replace(/[\x00-\x1f\x7f<>:"/\\|?*]+/g, '_').trim();
+        let clean = String(name || 'vault.hc')
+            .replace(BIDI_CHARS_RE, '')
+            .replace(/[\x00-\x1f\x7f<>:"/\\|?*]+/g, '_')
+            .trim();
         if (!clean || clean === '.' || clean === '..') clean = 'vault.hc';
+        if (WINDOWS_RESERVED_NAME_RE.test(clean)) {
+            clean = '_' + clean;
+        }
         if (forceHc && !/\.(hc|tc)$/i.test(clean)) {
             clean += '.hc';
         }
@@ -234,8 +250,12 @@
         if (el['btn-save-hc']) el['btn-save-hc'].disabled = !!busy;
         if (el['btn-lock-hc']) el['btn-lock-hc'].disabled = !!busy;
         if (el['btn-export-img']) el['btn-export-img'].disabled = !!busy;
+        if (el['btn-session-export-img']) el['btn-session-export-img'].disabled = !!busy;
         if (el['btn-add-files']) el['btn-add-files'].disabled = !!busy;
         if (el['btn-new-folder']) el['btn-new-folder'].disabled = !!busy;
+        if (el['btn-confirm-new-folder']) el['btn-confirm-new-folder'].disabled = !!busy;
+        if (el['btn-confirm-delete']) el['btn-confirm-delete'].disabled = !!busy;
+        if (el['btn-dir-up']) el['btn-dir-up'].disabled = !!busy || normalizeDir(state.currentDir) === '/';
         if (el['btn-vc-submit-label'] && label) {
             el['btn-vc-submit-label'].textContent = label;
         } else if (!busy) {
@@ -424,9 +444,11 @@
     function parsePimInput() {
         const raw = (el['vc-pim'].value || '').trim();
         if (!raw) return { valid: true, pim: null, rounds: DEFAULT_PBKDF2_ROUNDS };
-        if (!/^\d+$/.test(raw)) return { valid: false, error: 'PIM must be a positive whole number or left blank.' };
+        if (!/^\d+$/.test(raw)) return { valid: false, error: 'PIM must be a whole number between 0 and ' + MAX_PIM.toLocaleString() + ' (or left blank).' };
         const val = Number(raw);
-        if (!Number.isSafeInteger(val) || val < 1) return { valid: false, error: 'PIM must be an integer greater than or equal to 1.' };
+        if (!Number.isSafeInteger(val) || val < 0) return { valid: false, error: 'PIM must be a non-negative integer.' };
+        if (val === 0) return { valid: true, pim: null, rounds: DEFAULT_PBKDF2_ROUNDS };
+        if (val > MAX_PIM) return { valid: false, error: 'PIM cannot exceed ' + MAX_PIM.toLocaleString() + '.' };
         const rounds = (window.ZevVeraCryptPBKDF2 && typeof window.ZevVeraCryptPBKDF2.getIterations === 'function')
             ? window.ZevVeraCryptPBKDF2.getIterations(val)
             : (15000 + val * 1000);
@@ -438,6 +460,9 @@
         if (!parsed.valid) {
             el['pim-rounds-preview'].textContent = 'Invalid PIM';
             el['vc-pim'].classList.add('is-invalid');
+        } else if (parsed.pim !== null && parsed.pim >= 1 && parsed.pim <= 484) {
+            el['pim-rounds-preview'].textContent = parsed.rounds.toLocaleString() + ' PBKDF2 rounds (below 500k default)';
+            el['vc-pim'].classList.remove('is-invalid');
         } else {
             el['pim-rounds-preview'].textContent = parsed.rounds.toLocaleString() + ' PBKDF2 rounds';
             el['vc-pim'].classList.remove('is-invalid');
@@ -460,7 +485,7 @@
     }
 
     async function addKeyfilesFromList(fileList) {
-        if (!fileList || !fileList.length) return;
+        if (state.busy || !fileList || !fileList.length) return;
         for (let i = 0; i < fileList.length; i++) {
             const file = fileList[i];
             const truncated = file.size > KEYFILE_MAX_READ;
@@ -479,17 +504,8 @@
         renderKeyfileList();
     }
 
-    function moveKeyfile(index, delta) {
-        const target = index + delta;
-        if (target < 0 || target >= state.keyfiles.length) return;
-        const item = state.keyfiles[index];
-        state.keyfiles[index] = state.keyfiles[target];
-        state.keyfiles[target] = item;
-        renderKeyfileList();
-    }
-
     function removeKeyfile(index) {
-        if (index < 0 || index >= state.keyfiles.length) return;
+        if (state.busy || index < 0 || index >= state.keyfiles.length) return;
         wipeKeyfileEntry(state.keyfiles[index]);
         state.keyfiles.splice(index, 1);
         renderKeyfileList();
@@ -534,28 +550,6 @@
             const controls = document.createElement('div');
             controls.className = 'vc-kf-controls';
 
-            const upBtn = document.createElement('button');
-            upBtn.type = 'button';
-            upBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            upBtn.textContent = '↑';
-            upBtn.title = 'Move up';
-            upBtn.setAttribute('aria-label', 'Move ' + kf.name + ' up');
-            upBtn.disabled = i === 0;
-            upBtn.addEventListener('click', (function (idx) {
-                return function () { moveKeyfile(idx, -1); };
-            })(i));
-
-            const downBtn = document.createElement('button');
-            downBtn.type = 'button';
-            downBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            downBtn.textContent = '↓';
-            downBtn.title = 'Move down';
-            downBtn.setAttribute('aria-label', 'Move ' + kf.name + ' down');
-            downBtn.disabled = i === state.keyfiles.length - 1;
-            downBtn.addEventListener('click', (function (idx) {
-                return function () { moveKeyfile(idx, 1); };
-            })(i));
-
             const rmBtn = document.createElement('button');
             rmBtn.type = 'button';
             rmBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
@@ -565,8 +559,6 @@
                 return function () { removeKeyfile(idx); };
             })(i));
 
-            controls.appendChild(upBtn);
-            controls.appendChild(downBtn);
             controls.appendChild(rmBtn);
 
             li.appendChild(idxSpan);
@@ -644,9 +636,9 @@
             updatePasswordCounter();
             enterSession(session);
         } catch (err) {
-            if (fileBytes) fileBytes.fill(0);
             showError('Unable to Unlock Container', formatActionableError(err, 'open'));
         } finally {
+            if (fileBytes) fileBytes.fill(0);
             fileBytes = null;
             hideProgress('form');
             setBusy(false);
@@ -654,13 +646,17 @@
     }
 
     async function handleCreateContainer(password, keyfileBuffers, pim) {
+        if (!password && (!keyfileBuffers || keyfileBuffers.length === 0)) {
+            showError('Credentials Required', 'Enter a password or add at least one keyfile to create an encrypted container.');
+            return;
+        }
         const mb = Math.floor(Number(el['create-size-mb'].value) || 0);
         if (!Number.isSafeInteger(mb) || mb < 1) {
             showError('Invalid Size', 'Enter a whole container size in MB (minimum 1 MB).');
             return;
         }
-        if (mb > 2048) {
-            showError('Size Too Large for Browser RAM', 'Maximum allowed size here is 2,048 MB. For reliability, keep containers up to a few hundred MB.');
+        if (mb > MAX_CREATE_MB) {
+            showError('Size Too Large for Browser RAM', 'Maximum creation size is ' + MAX_CREATE_MB + ' MB because containers are allocated and encrypted entirely in browser RAM.');
             return;
         }
 
@@ -688,7 +684,12 @@
             el['vc-password'].value = '';
             updatePasswordCounter();
             enterSession(session);
-            showNotice('Container created in RAM. Add files or click "Save & Download .hc" to store it on disk.');
+            if (pim !== null && pim >= 1 && pim <= 484) {
+                const rounds = 15000 + pim * 1000;
+                showNotice('Container created in RAM with custom PIM ' + pim + ' (' + rounds.toLocaleString() + ' PBKDF2 rounds, below the 500,000 default). Add files or click "Save & Download .hc" to store it on disk.');
+            } else {
+                showNotice('Container created in RAM. Add files or click "Save & Download .hc" to store it on disk.');
+            }
         } catch (err) {
             showError('Unable to Create Container', formatActionableError(err, 'create'));
         } finally {
@@ -823,6 +824,7 @@
     }
 
     function renderDirectory(dir) {
+        if (state.busy) return;
         const s = state.session;
         if (!s || !s.isBrowsable) return;
 
@@ -940,18 +942,22 @@
     }
 
     function handleDownloadFile(filePath, filename) {
-        if (!state.session) return;
+        if (state.busy || !state.session) return;
         clearError();
+        let bytes = null;
         try {
-            const bytes = state.session.readFile(filePath);
+            bytes = state.session.readFile(filePath);
             triggerDownload(bytes, sanitizeDownloadFilename(filename, false), 'application/octet-stream');
         } catch (err) {
             showError('Download Failed', formatActionableError(err, 'fs'));
+        } finally {
+            if (bytes && typeof bytes.fill === 'function') bytes.fill(0);
+            bytes = null;
         }
     }
 
     function promptDelete(fullPath, name, isDir) {
-        if (!state.session || state.session.isReadOnly) return;
+        if (state.busy || !state.session || state.session.isReadOnly) return;
         state.pendingDelete = { path: fullPath, name: name, isDir: isDir };
         el['delete-confirm-text'].textContent = 'Delete ' + (isDir ? 'folder "' : 'file "') + name + '"?';
         setHidden(el['new-folder-bar'], true);
@@ -960,7 +966,7 @@
 
     function confirmDelete() {
         const pending = state.pendingDelete;
-        if (!pending || !state.session || state.session.isReadOnly) return;
+        if (state.busy || !pending || !state.session || state.session.isReadOnly) return;
         clearError();
         try {
             state.session.deleteFile(pending.path);
@@ -974,10 +980,14 @@
     }
 
     function confirmNewFolder() {
-        if (!state.session || state.session.isReadOnly) return;
+        if (state.busy || !state.session || state.session.isReadOnly) return;
         const name = (el['new-folder-name'].value || '').trim();
         if (!name) {
             showError('Invalid Folder Name', 'Enter a folder name.');
+            return;
+        }
+        if (name.includes('/') || name.includes('\\') || name === '.' || name === '..') {
+            showError('Invalid Folder Name', 'Folder name cannot contain "/" or "\\" or be "." or "..".');
             return;
         }
         clearError();
@@ -993,8 +1003,11 @@
     }
 
     async function handleAddFiles(fileList) {
-        if (!state.session || !state.session.isBrowsable || state.session.isReadOnly || !fileList || !fileList.length) return;
+        if (state.busy || !state.session || !state.session.isBrowsable || state.session.isReadOnly || !fileList || !fileList.length) return;
         clearError();
+        state.pendingDelete = null;
+        setHidden(el['new-folder-bar'], true);
+        setHidden(el['delete-confirm-bar'], true);
         setBusy(true);
         updateProgress('session', 5, 'Adding file(s) to container…');
         await nextTick();
@@ -1014,26 +1027,29 @@
                 }
             }
             if (el['browser-upload-input']) el['browser-upload-input'].value = '';
-            renderDirectory(state.currentDir);
             showNotice('Added ' + added + ' file(s). Click "Save & Download .hc" to keep your changes.');
         } catch (err) {
-            renderDirectory(state.currentDir);
             showError('Add File Failed', formatActionableError(err, 'fs'));
         } finally {
             hideProgress('session');
             setBusy(false);
+            renderDirectory(state.currentDir);
         }
     }
 
     async function handleSaveContainer() {
         if (!state.session || state.session.isReadOnly || state.busy) return;
         clearError();
+        state.pendingDelete = null;
+        setHidden(el['new-folder-bar'], true);
+        setHidden(el['delete-confirm-bar'], true);
         setBusy(true);
         updateProgress('session', 10, 'Re-encrypting container data area…');
         await nextTick();
 
+        let output = null;
         try {
-            const output = await state.session.save({
+            output = await state.session.save({
                 onProgress: makeProgressAdapter('session', 'Encrypting container…')
             });
             triggerDownload(output, state.containerFilename, 'application/octet-stream');
@@ -1042,6 +1058,8 @@
         } catch (err) {
             showError('Save Failed', formatActionableError(err, 'save'));
         } finally {
+            if (output && typeof output.fill === 'function') output.fill(0);
+            output = null;
             hideProgress('session');
             setBusy(false);
         }
@@ -1050,14 +1068,18 @@
     function handleExportDecryptedImage() {
         if (!state.session || state.busy) return;
         clearError();
+        let imgData = null;
         try {
-            const imgData = state.session.exportDecryptedImage();
+            imgData = state.session.exportDecryptedImage();
             const baseName = state.containerFilename.replace(/\.(hc|tc)$/i, '');
             const outName = sanitizeDownloadFilename(baseName + '.img', false);
             triggerDownload(imgData, outName, 'application/octet-stream');
             showNotice('Started download of decrypted image "' + outName + '". Store it safely.');
         } catch (err) {
             showError('Export Failed', formatActionableError(err, 'export'));
+        } finally {
+            if (imgData && typeof imgData.fill === 'function') imgData.fill(0);
+            imgData = null;
         }
     }
 

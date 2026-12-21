@@ -485,6 +485,95 @@ async function main() {
         );
     });
 
+    await test('2.10: security hardening — backup-header overlap rejection, unsupported-primary short-circuit, exFAT 15-char label, fatfs bounds/oversized stat', async () => {
+        // 1. Reject header geometry overlapping backup header region
+        const sizeBytes = 1 * 1024 * 1024;
+        const container = new Uint8Array(sizeBytes);
+        crypto.randomFillSync(container);
+        const salt = new Uint8Array(crypto.randomBytes(64));
+        const mka = new Uint8Array(crypto.randomBytes(256));
+        const pwBytes = new TextEncoder().encode('geom-pw');
+        const hKeys = await PBKDF2.deriveHeaderKeys(pwBytes, salt, 1);
+        const overlapHdr = Header.buildHeader({
+            salt64: salt,
+            masterKeyArea256: mka,
+            volumeSize: sizeBytes - 131072,
+            dataOffset: 131072,
+            dataLength: sizeBytes - 131072, // overlaps last 131072B backup header!
+            headerKeys64: hKeys
+        });
+        container.set(overlapHdr.encrypted, 0);
+        await assert.rejects(
+            () => Volume.openVolume({ fileBytes: container, password: 'geom-pw', pim: 1 }),
+            /Invalid VeraCrypt header geometry/i
+        );
+
+        // 2. Reject dataOffset < HEADER_REGION_SIZE (65536)
+        const lowOffHdr = Header.buildHeader({
+            salt64: salt,
+            masterKeyArea256: mka,
+            volumeSize: 262144,
+            dataOffset: 4096, // overlaps primary header region!
+            dataLength: 262144,
+            headerKeys64: hKeys
+        });
+        container.set(lowOffHdr.encrypted, 0);
+        await assert.rejects(
+            () => Volume.openVolume({ fileBytes: container, password: 'geom-pw', pim: 1 }),
+            /Invalid VeraCrypt header geometry/i
+        );
+
+        // 3. Short-circuit backup-header PBKDF2 when primary reports specific unsupported error (hidden volume)
+        const hiddenHdrPlain = Header.buildHeader({
+            salt64: salt,
+            masterKeyArea256: mka,
+            volumeSize: 262144,
+            dataOffset: 131072,
+            dataLength: 262144
+        }).plaintext;
+        // Set hiddenVolumeSize (offset 92..99 BE) = 4096 and recompute header CRC-32 (64..251)
+        const dvH = new DataView(hiddenHdrPlain.buffer);
+        dvH.setUint32(96, 4096, false);
+        const newHeaderCrc = (Keyfiles.crc32Running(0xFFFFFFFF, hiddenHdrPlain.subarray(64, 252)) ^ 0xFFFFFFFF) >>> 0;
+        dvH.setUint32(252, newHeaderCrc, false);
+        const hiddenEnc = Header.encryptHeader(hiddenHdrPlain, salt, hKeys);
+        container.set(hiddenEnc, 0);
+
+        const origDerive = PBKDF2.deriveHeaderKeys;
+        let deriveCalls = 0;
+        PBKDF2.deriveHeaderKeys = async function () {
+            deriveCalls++;
+            return origDerive.apply(this, arguments);
+        };
+        try {
+            await assert.rejects(
+                () => Volume.openVolume({ fileBytes: container, password: 'geom-pw', pim: 1 }),
+                /Hidden VeraCrypt/i
+            );
+            assert.strictEqual(deriveCalls, 1, 'Must short-circuit without deriving backup header key');
+        } finally {
+            PBKDF2.deriveHeaderKeys = origDerive;
+        }
+
+        // 4. exFAT allows up to 15-char label; FAT16 trims to 11
+        assert.strictEqual(Fat.sanitizeLabel('EXFAT_15_CHARS!', 'exfat'), 'EXFAT_15_CHARS!');
+        assert.strictEqual(Fat.sanitizeLabel('EXFAT_15_CHARS!', 'fat16'), 'EXFAT_15_CH');
+
+        // 5. fatfs.js readFile rejects oversized stat & guards negative/OOB count
+        const { FatFsDisk } = require(path.join(ROOT, 'js/veracrypt/vendor/fatfs.js'));
+        const tinyDisk = await Fat.format(512 * 1024, 'auto', 'BOUNDS');
+        const rawDisk = await FatFsDisk.create(tinyDisk, { exfat: true });
+        rawDisk.mount('', 1);
+        rawDisk.writeFile('a.txt', new Uint8Array([1, 2, 3, 4]));
+        const origStat = rawDisk.stat.bind(rawDisk);
+        rawDisk.stat = () => ({ size: tinyDisk.byteLength + 1024 });
+        assert.throws(() => rawDisk.readFile('a.txt'), /exceeds safe limit/i);
+        rawDisk.stat = origStat;
+        assert.deepStrictEqual(rawDisk.readFile('a.txt'), new Uint8Array([1, 2, 3, 4]));
+        rawDisk.unmount('');
+        rawDisk.wipeMemory();
+    });
+
     console.log('\n--- 3. Static Offline & Security Hygiene ---');
 
     await test('3.1: owned JS files have zero external URLs, zero inline style=, and zero on*= handlers', () => {

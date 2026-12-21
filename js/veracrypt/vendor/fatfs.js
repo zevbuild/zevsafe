@@ -229,36 +229,71 @@
                 },
                 ffw_disk_read: function (pdrv, buff, sectorLow, sectorHigh, count) {
                     if (!isValidDrive(pdrv) || !diskHolder.bytes) return 4;
+                    buff = buff >>> 0;
+                    count = count >>> 0;
                     var sec = toSectorNumber(sectorLow, sectorHigh);
                     var start = sec * ss;
-                    var end = (sec + count) * ss;
-                    if (end > diskHolder.bytes.byteLength) return 1;
+                    var length = count * ss;
+                    var end = start + length;
+                    if (
+                        !Number.isSafeInteger(start) ||
+                        !Number.isSafeInteger(end) ||
+                        start < 0 ||
+                        end < start ||
+                        end > diskHolder.bytes.byteLength
+                    ) {
+                        return 1;
+                    }
+                    var heap = new Uint8Array(memory.buffer);
+                    if (buff + length > heap.byteLength) {
+                        return 1;
+                    }
                     var src = diskHolder.bytes.subarray(start, end);
-                    new Uint8Array(memory.buffer).set(src, buff);
+                    heap.set(src, buff);
                     return 0;
                 },
                 ffw_disk_write: function (pdrv, buff, sectorLow, sectorHigh, count) {
                     if (!isValidDrive(pdrv) || !diskHolder.bytes) return 4;
+                    buff = buff >>> 0;
+                    count = count >>> 0;
                     var sec = toSectorNumber(sectorLow, sectorHigh);
                     var start = sec * ss;
                     var length = count * ss;
-                    if (start + length > diskHolder.bytes.byteLength) return 1;
-                    var src = new Uint8Array(memory.buffer).subarray(buff, buff + length);
+                    var end = start + length;
+                    if (
+                        !Number.isSafeInteger(start) ||
+                        !Number.isSafeInteger(end) ||
+                        start < 0 ||
+                        end < start ||
+                        end > diskHolder.bytes.byteLength
+                    ) {
+                        return 1;
+                    }
+                    var heap = new Uint8Array(memory.buffer);
+                    if (buff + length > heap.byteLength) {
+                        return 1;
+                    }
+                    var src = heap.subarray(buff, buff + length);
                     diskHolder.bytes.set(src, start);
                     return 0;
                 },
                 disk_ioctl: function (pdrv, cmd, buff) {
                     if (!isValidDrive(pdrv)) return 4;
+                    buff = buff >>> 0;
                     var view = new DataView(memory.buffer);
                     if (cmd === FatFsIoctl.GET_SECTOR_SIZE) {
+                        if (buff + 2 > view.byteLength) return 1;
                         view.setUint16(buff, ss, true);
                     } else if (cmd === FatFsIoctl.GET_SECTOR_COUNT) {
+                        var need = lbaSize === 8 ? 8 : 4;
+                        if (buff + need > view.byteLength) return 1;
                         if (lbaSize === 8) {
                             setUint64Number(view, buff, sectorCount);
                         } else {
                             view.setUint32(buff, sectorCount, true);
                         }
                     } else if (cmd === FatFsIoctl.GET_BLOCK_SIZE) {
+                        if (buff + 4 > view.byteLength) return 1;
                         view.setUint32(buff, 1, true);
                     }
                     return 0;
@@ -305,7 +340,12 @@
     });
 
     FatFsMemoryContext.prototype.alloc = function (size) {
-        return this._exports.malloc(size);
+        var bytes = size >>> 0;
+        var ptr = this._exports.malloc(bytes) >>> 0;
+        if (ptr === 0 && bytes > 0) {
+            throw new Error('FatFS WebAssembly out of memory allocating ' + bytes + ' bytes.');
+        }
+        return ptr;
     };
 
     FatFsMemoryContext.prototype.free = function (ptr) {
@@ -703,11 +743,21 @@
         }
     };
 
-    FatFsDisk.prototype.readFile = function (filePath) {
+    FatFsDisk.prototype.readFile = function (filePath, maxFileSize) {
         var info = this.stat(filePath);
+        var diskLimit = this._diskHolder && this._diskHolder.bytes ? this._diskHolder.bytes.byteLength : 0;
+        var maxAllowed = maxFileSize !== undefined ? maxFileSize : diskLimit;
+        if (!Number.isSafeInteger(info.size) || info.size < 0 || info.size > maxAllowed) {
+            throw new Error(
+                'Refusing to read "' + filePath + '": reported size (' + info.size +
+                ' bytes) exceeds safe limit (' + maxAllowed + ' bytes).'
+            );
+        }
         var buf = new Uint8Array(info.size);
-        var file = this.open(filePath, FatFsMode.READ);
+        var file = null;
+        var succeeded = false;
         try {
+            file = this.open(filePath, FatFsMode.READ);
             var offset = 0;
             while (offset < info.size) {
                 var chunk = Math.min(info.size - offset, 262144);
@@ -715,9 +765,21 @@
                 if (read === 0) break;
                 offset += read;
             }
-            return offset === info.size ? buf : buf.slice(0, offset);
+            if (offset === info.size) {
+                succeeded = true;
+                return buf;
+            }
+            var partial = buf.slice(0, offset);
+            buf.fill(0);
+            succeeded = true;
+            return partial;
         } finally {
-            file.close();
+            if (file) {
+                try { file.close(); } catch (_) {}
+            }
+            if (!succeeded) {
+                buf.fill(0);
+            }
         }
     };
 

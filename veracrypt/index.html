@@ -365,8 +365,8 @@
                                 <button type="button" class="vc-preset" data-size-mb="256">256 MB</button>
                             </div>
                             <div class="vc-size-custom-row">
-                                <label class="vc-hint" for="create-size-mb">Custom size (MB):</label>
-                                <input type="number" id="create-size-mb" class="vc-input vc-input--compact" min="1" max="2048" step="1" value="16">
+                                <label class="vc-hint" for="create-size-mb">Custom size (MB, max 512):</label>
+                                <input type="number" id="create-size-mb" class="vc-input vc-input--compact" min="1" max="512" step="1" value="16">
                                 <span class="vc-hint vc-size-summary" id="create-size-summary">Usable data area: ~15.75 MB (256 KB reserved for primary &amp; backup headers)</span>
                             </div>
                         </div>
@@ -407,8 +407,8 @@
                             <label class="vc-label" for="vc-pim">PIM <span class="vc-optional">(Personal Iterations Multiplier — Optional)</span></label>
                             <span class="vc-pim-preview" id="pim-rounds-preview">500,000 PBKDF2 rounds</span>
                         </div>
-                        <input type="number" id="vc-pim" class="vc-input vc-input--pim" min="1" step="1" inputmode="numeric" placeholder="Leave blank for default (500,000 rounds)">
-                        <span class="vc-hint">Blank = 500,000 rounds · With PIM = 15,000 + PIM × 1,000 (e.g. PIM 1 → 16,000 rounds, PIM 485 → 500,000 rounds).</span>
+                        <input type="number" id="vc-pim" class="vc-input vc-input--pim" min="0" max="100000" step="1" inputmode="numeric" placeholder="Leave blank for default (500,000 rounds)">
+                        <span class="vc-hint">Blank or 0 = 500,000 rounds · With PIM (1–100,000) = 15,000 + PIM × 1,000 (e.g. PIM 1 → 16,000 rounds, PIM 485 → 500,000 rounds).</span>
                     </div>
 
                     <div class="vc-field">

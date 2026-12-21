@@ -238,7 +238,7 @@
         return '/' + cleanParts.join('/');
     }
 
-    function sanitizeLabel(label) {
+    function sanitizeLabel(label, fsType) {
         if (label === undefined || label === null) return '';
         var str = String(label).trim();
         if (!str) return '';
@@ -248,8 +248,9 @@
         if (/[<>:"/\\|?*.,;+=\[\]]/.test(str)) {
             throw new Error('Volume label contains disallowed characters.');
         }
-        if (str.length > 11) {
-            str = str.slice(0, 11).trim();
+        var maxLen = String(fsType || '').toLowerCase() === 'exfat' ? 15 : 11;
+        if (str.length > maxLen) {
+            str = str.slice(0, maxLen).trim();
         }
         return str;
     }
@@ -312,7 +313,7 @@
             nFat = 0; // exFAT manages its own FAT count
         }
 
-        var cleanLabel = sanitizeLabel(label);
+        var cleanLabel = sanitizeLabel(label, chosen);
         var diskBytes;
         try {
             diskBytes = new Uint8Array(sizeBytes);

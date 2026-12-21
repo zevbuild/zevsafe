@@ -84,16 +84,13 @@ public static class FolderCryptor
                     hmac.TransformFinalBlock(new byte[0], 0, 0);
                     byte[] computedMac = hmac.Hash;
 
-                    bool verified = true;
+                    int macDiff = 0;
                     for (int i = 0; i < 32; i++)
                     {
-                        if (fileMac[i] != computedMac[i])
-                        {
-                            verified = false;
-                        }
+                        macDiff |= (fileMac[i] ^ computedMac[i]);
                     }
 
-                    if (!verified)
+                    if (macDiff != 0)
                     {
                         throw new Exception("Incorrect password or the file is corrupted.");
                     }
@@ -117,6 +114,11 @@ public static class FolderCryptor
                                 {
                                     targetFullPath += Path.DirectorySeparatorChar;
                                 }
+
+                                const long maxEntryBytes = 2L * 1024L * 1024L * 1024L;   // 2 GB per-entry ceiling
+                                const long maxTotalBytes = 10L * 1024L * 1024L * 1024L;  // 10 GB total extraction ceiling
+                                long totalExtractedBytes = 0;
+                                byte[] copyBuf = new byte[65536];
 
                                 foreach (var entry in archive.Entries)
                                 {
@@ -169,7 +171,18 @@ public static class FolderCryptor
                                         using (var entryStream = entry.Open())
                                         using (var outStream = new FileStream(destPath, FileMode.Create, FileAccess.Write))
                                         {
-                                            entryStream.CopyTo(outStream);
+                                            long entryBytes = 0;
+                                            int readCount;
+                                            while ((readCount = entryStream.Read(copyBuf, 0, copyBuf.Length)) > 0)
+                                            {
+                                                entryBytes += readCount;
+                                                totalExtractedBytes += readCount;
+                                                if (entryBytes > maxEntryBytes || totalExtractedBytes > maxTotalBytes)
+                                                {
+                                                    throw new System.Security.SecurityException("Decompression limit exceeded (potential zip bomb) for entry: " + entry.FullName);
+                                                }
+                                                outStream.Write(copyBuf, 0, readCount);
+                                            }
                                         }
                                     }
                                 }

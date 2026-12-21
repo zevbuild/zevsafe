@@ -150,9 +150,17 @@ public static class FolderCryptor
     private static void AddDirectoryToArchive(ZipArchive archive, string sourceDirPath, string entryPrefix)
     {
         var dirInfo = new DirectoryInfo(sourceDirPath);
+        if ((dirInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+        {
+            return;
+        }
 
         foreach (var file in dirInfo.GetFiles())
         {
+            if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                continue;
+            }
             string entryName = string.IsNullOrEmpty(entryPrefix) ? file.Name : (entryPrefix.Replace('\\', '/') + "/" + file.Name);
             string ext = file.Extension;
             var compressionLevel = PreCompressedExts.Contains(ext) ? CompressionLevel.NoCompression : CompressionLevel.Fastest;
@@ -166,6 +174,10 @@ public static class FolderCryptor
 
         foreach (var subDir in dirInfo.GetDirectories())
         {
+            if ((subDir.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                continue;
+            }
             string newPrefix = string.IsNullOrEmpty(entryPrefix) ? subDir.Name : (entryPrefix.Replace('\\', '/') + "/" + subDir.Name);
             AddDirectoryToArchive(archive, subDir.FullName, newPrefix);
         }

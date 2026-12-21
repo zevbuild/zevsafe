@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.21.3';
-const CACHE_VERSION  = 'zevsafe-v2026.12.21.3';
+const VERSION        = 'v2026.12.21.4';
+const CACHE_VERSION  = 'zevsafe-v2026.12.21.4';
 const APP_VERSION    = 'v81';
-const CONTENT_HASH   = '06244463';
+const CONTENT_HASH   = '33fca051';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -334,19 +334,31 @@ async function cacheFirst(request, cacheName) {
     try {
         const networkResponse = await fetch(request);
         if (networkResponse && networkResponse.status === 200) {
-            const cache = await caches.open(cacheName);
-            // CRITICAL FIX FOR CHROME: If response was redirected, wrapping it in new Response prevents:
-            // "TypeError: Failed to execute 'put' on 'Cache': Cannot cache a redirected response"
-            const responseToCache = networkResponse.redirected
-                ? new Response(networkResponse.body, {
-                      status: networkResponse.status,
-                      statusText: networkResponse.statusText,
-                      headers: networkResponse.headers
-                  })
-                : networkResponse.clone();
-            cache.put(request, responseToCache).catch(err => {
-                console.warn('[ZevSafe SW] Cache put failed:', err);
-            });
+            let isSameOriginResponse = true;
+            if (networkResponse.url) {
+                try {
+                    isSameOriginResponse = new URL(networkResponse.url).origin === self.location.origin;
+                } catch {
+                    isSameOriginResponse = false;
+                }
+            } else if (networkResponse.redirected) {
+                isSameOriginResponse = false;
+            }
+            if (isSameOriginResponse && (!networkResponse.type || networkResponse.type === 'basic' || networkResponse.type === 'default')) {
+                const cache = await caches.open(cacheName);
+                // CRITICAL FIX FOR CHROME: If response was redirected, wrapping it in new Response prevents:
+                // "TypeError: Failed to execute 'put' on 'Cache': Cannot cache a redirected response"
+                const responseToCache = networkResponse.redirected
+                    ? new Response(networkResponse.body, {
+                          status: networkResponse.status,
+                          statusText: networkResponse.statusText,
+                          headers: networkResponse.headers
+                      })
+                    : networkResponse.clone();
+                cache.put(request, responseToCache).catch(err => {
+                    console.warn('[ZevSafe SW] Cache put failed:', err);
+                });
+            }
         }
         return networkResponse;
     } catch {
@@ -456,6 +468,34 @@ function handleStreamDownload(url) {
 
 const activeMediaStreams = new Map();
 const pendingMediaRanges = new Map();
+const ALLOWED_MEDIA_MIME_RE = /^(video|audio)\/[a-z0-9][a-z0-9.+-]*$/i;
+
+function sanitizeMediaMimeType(rawMime) {
+    if (typeof rawMime !== 'string') return 'application/octet-stream';
+    const base = rawMime.split(';')[0].trim().toLowerCase();
+    return ALLOWED_MEDIA_MIME_RE.test(base) ? base : 'application/octet-stream';
+}
+
+function isTrustedAppShellClient(source) {
+    if (!source || typeof source.url !== 'string') return false;
+    try {
+        const srcUrl = new URL(source.url);
+        if (srcUrl.origin !== self.location.origin) return false;
+        return srcUrl.pathname === '/' || srcUrl.pathname === '/index.html';
+    } catch {
+        return false;
+    }
+}
+
+function generateSecureRequestId() {
+    const randBytes = new Uint8Array(12);
+    self.crypto.getRandomValues(randBytes);
+    let randHex = '';
+    for (let i = 0; i < randBytes.length; i++) {
+        randHex += randBytes[i].toString(16).padStart(2, '0');
+    }
+    return 'req_' + Date.now() + '_' + randHex;
+}
 
 /**
  * Handles synthetic GET and HEAD /_stream_media requests with HTTP 206 Partial Content.
@@ -493,7 +533,7 @@ async function handleStreamMedia(request, url) {
     }
 
     const totalSize = session.fileSize || 0;
-    const mimeType = session.mimeType || 'video/mp4';
+    const mimeType = sanitizeMediaMimeType(session.mimeType);
 
     // Handle HTTP HEAD request from video players probing seekability and duration
     if (request.method === 'HEAD') {
@@ -511,7 +551,7 @@ async function handleStreamMedia(request, url) {
     const rangeHeader = request.headers.get('Range');
     let start = 0;
     let end = totalSize > 0 ? totalSize - 1 : 0;
-    const DEFAULT_SLICE = 2 * 1024 * 1024; // 2 MB slice bounds memory and provides instant seek (< 30ms)
+    const MAX_MEDIA_SLICE = 2 * 1024 * 1024; // 2 MB slice bounds memory and provides instant seek (< 30ms)
 
     if (rangeHeader) {
         const matches = rangeHeader.match(/bytes=(\d+)-(\d*)/);
@@ -528,11 +568,11 @@ async function handleStreamMedia(request, url) {
         if (matches[2]) {
             end = parseInt(matches[2], 10);
         } else {
-            end = Math.min(start + DEFAULT_SLICE - 1, totalSize - 1);
+            end = Math.min(start + MAX_MEDIA_SLICE - 1, totalSize - 1);
         }
     } else {
         // No Range header provided: serve initial slice
-        end = Math.min(DEFAULT_SLICE - 1, totalSize - 1);
+        end = Math.min(MAX_MEDIA_SLICE - 1, totalSize - 1);
     }
 
     if (start >= totalSize || start < 0 || end < start) {
@@ -545,11 +585,11 @@ async function handleStreamMedia(request, url) {
         });
     }
 
-    end = Math.min(end, totalSize - 1);
+    end = Math.min(end, start + MAX_MEDIA_SLICE - 1, totalSize - 1);
 
     try {
         const rangeData = await new Promise((resolve, reject) => {
-            const requestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            const requestId = generateSecureRequestId();
             const timer = setTimeout(() => {
                 pendingMediaRanges.delete(requestId);
                 reject(new Error('Media range request timed out'));
@@ -608,9 +648,24 @@ self.addEventListener('message', event => {
     if (!data) return;
 
     if (data.type === 'SKIP_WAITING') {
+        if (event.source && typeof event.source.url === 'string') {
+            try {
+                if (new URL(event.source.url).origin !== self.location.origin) return;
+            } catch {
+                return;
+            }
+        }
         console.log('[ZevSafe SW] Received SKIP_WAITING. Activating new SW now.');
         self.skipWaiting();
-    } else if (data.type === 'REGISTER_DOWNLOAD' || data.type === 'REGISTER_STREAM') {
+        return;
+    }
+
+    // Security: restrict stream/download registration & lifecycle to same-origin app shell (/ or /index.html)
+    if (!isTrustedAppShellClient(event.source)) {
+        return;
+    }
+
+    if (data.type === 'REGISTER_DOWNLOAD' || data.type === 'REGISTER_STREAM') {
         const downloadId = data.downloadId || data.id;
         const filename = data.filename || 'download.zsafe';
         const expectedSize = data.expectedSize || data.size || 0;
@@ -627,6 +682,8 @@ self.addEventListener('message', event => {
             // Auto-cleanup after 60s if fetch never arrives
             setTimeout(() => {
                 if (pendingDownloads.has(downloadId)) {
+                    const entry = pendingDownloads.get(downloadId);
+                    try { entry.port.close(); } catch (_) {}
                     pendingDownloads.delete(downloadId);
                 }
             }, 60000);
@@ -634,7 +691,7 @@ self.addEventListener('message', event => {
     } else if (data.type === 'REGISTER_MEDIA_STREAM') {
         const streamId = data.streamId || data.id;
         const fileSize = data.fileSize || data.size || 0;
-        const mimeType = data.mimeType || 'video/mp4';
+        const mimeType = sanitizeMediaMimeType(data.mimeType);
         const filename = data.filename || 'media';
         const port = event.ports && event.ports[0];
         if (streamId && port) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.21.4] - 2026-12-21
+
+- Security hardening across core ZevSafe, Service Worker, and VeraCrypt (.hc)
+
 ## [v2026.12.21.3] - 2026-12-21
 
 - Update SEO metadata and structured data for VeraCrypt (.hc) page
@@ -23,6 +27,12 @@
 - Add Father-of-Main release, version-sync, and safe-rollback system
 
 ## Version 8.30.0 (WEB-VERSION-81) — November 25, 2026 [FINAL PRODUCTION RELEASE]
+
+- `Security` & `Fix` (`app.js`, `index.html`, `sw.js`, `js/`, `veracrypt/`, `tools/`): **Security Hardening Audit Pass — Core, Service Worker & VeraCrypt** (December 21, 2026).
+  - **Core App, Crypto & CLI (`app.js`, `index.html`, `js/argon2id.js`, `js/stream-crypto.js`, `js/stream-unpacker.js`, `js/worker-bridge.js`, `js/stream-saver.js`, `js/qr-engine.js`, `js/image-viewer.js`, `js/media-player.js`, `tools/encrypt.ps1`, `tools/decrypt.ps1`):** Fixed V1/V2 unlock `keyfileBytes` `ReferenceError`, added decompression byte caps (`decompressDeflateRaw` 512 MB cap; `decrypt.ps1` 2 GB/entry & 10 GB total), removed `'unsafe-inline'` from `index.html` meta CSP, defaulted Paper-Safe plaintext password embedding to unchecked, tightened Argon2id & V2 PBKDF2 parameter bounds, expanded `.fill(0)` zeroization across `lockVaultSession`/`deriveKey`/`decryptV2Vault`/`worker-bridge`/`argon2id`, blocked `.svg`/`.svgz`/HTML/XHTML Open-in-Tab, escaped QR SVG/HTML outputs, streamlined Tier 2 `StreamSaver` zero-copy cleanup, replaced `Math.random()` IDs with `crypto.getRandomValues()`, skipped `ReparsePoint` symlinks in `encrypt.ps1`, and used constant-time MAC comparison in `decrypt.ps1`.
+  - **VeraCrypt Hardening (`js/veracrypt/`, `veracrypt/`, `test/veracrypt/`):** Capped `MAX_PIM = 100000` and create size at `512 MB`, required password or keyfile on create, removed misleading keyfile reorder buttons, added `state.busy` guards, zeroized detached buffers, stripped bidi overrides & guarded Windows device names, capped NTFS `$ATTRIBUTE_LIST` (16 MiB) / `readFile` (512 MiB) / INDX depth (`64`) / blocks (`16384`), eliminated 2x NTFS reads, validated `indexBufferSize`/`indexBlockSize` and WASM `fatfs.js` bounds, added header-overlap check in `save()`, short-circuited unsupported-primary PBKDF2, and allowed 15-char exFAT labels. Expanded VeraCrypt suites to 54/54 tests.
+  - **Service Worker (`sw.js`):** Allowlisted `video/*`/`audio/*` MIME types on `REGISTER_MEDIA_STREAM`, restricted stream/download messages to same-origin app shell clients (`/` or `/index.html`), clamped explicit `Range` requests to `2 MiB`, switched `requestId` to `crypto.getRandomValues()`, and verified same-origin URL before dynamic/redirected caching.
+  - **Deferred Item:** `C1` (Duress Decoy container format redesign) remains explicitly deferred as separate design work.
 
 - `New` & `Security` (`version.json`, `sw.js`, `tools/build-sw.js`, `tools/shared-whitelist.js`, `_headers`, `scripts/lib/release-common.ps1`, `scripts/release.ps1`, `scripts/release.cmd`, `scripts/rollback.ps1`, `scripts/rollback.cmd`, `scripts/history.ps1`, `scripts/history.cmd`, `scripts/setup-hooks.cmd`, `.githooks/pre-push`, `.agents/rules/father-of-main-release.md`): **Father-of-Main Release Governance, Version-Sync & Safe-Rollback System** (December 13, 2026).
   - **Root Version Manifest & Cloudflare Edge Headers (`version.json`, `tools/shared-whitelist.js`, `_headers`):** Seeded root `version.json` (`tag`, `branch`, `commit` base `HEAD` SHA, `releasedAt`, `summary`) at baseline `v8.30.0`, added `version.json` to `ROOT_FILES` in `tools/shared-whitelist.js` so `tools/build-dist.js` deploys it to Cloudflare Pages (`dist/`), and added explicit `Cache-Control: no-cache, no-store, must-revalidate` headers for `/version.json` in `_headers`.

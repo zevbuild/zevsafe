@@ -192,13 +192,16 @@
     // NATIVE DECOMPRESSION (RFC 1951 Deflate-Raw)
     // =========================================================================
 
+    const HARD_MAX_DECOMPRESS_BYTES = 512 * 1024 * 1024; // 512 MB safety ceiling
+
     /**
      * Decompresses raw DEFLATE bytes (RFC 1951) using native DecompressionStream.
      *
      * @param {Uint8Array} compressedBytes - Raw compressed bytes
+     * @param {number} [maxOutputBytes] - Optional expected uncompressed size ceiling
      * @returns {Promise<Uint8Array>} Uncompressed plaintext bytes
      */
-    async function decompressDeflateRaw(compressedBytes) {
+    async function decompressDeflateRaw(compressedBytes, maxOutputBytes) {
         if (!compressedBytes || compressedBytes.byteLength === 0) {
             return new Uint8Array(0);
         }
@@ -206,6 +209,10 @@
         if (typeof DecompressionStream === 'undefined') {
             throw new Error('DecompressionStream is not supported in this environment');
         }
+
+        const effectiveMax = (typeof maxOutputBytes === 'number' && Number.isFinite(maxOutputBytes) && maxOutputBytes >= 0)
+            ? Math.min(maxOutputBytes, HARD_MAX_DECOMPRESS_BYTES)
+            : HARD_MAX_DECOMPRESS_BYTES;
 
         const ds = new DecompressionStream('deflate-raw');
         const writer = ds.writable.getWriter();
@@ -231,8 +238,13 @@
                 const { done, value } = await reader.read();
                 if (done) break;
                 if (value && value.byteLength > 0) {
-                    chunks.push(value);
                     totalLen += value.byteLength;
+                    if (totalLen > effectiveMax) {
+                        try { await reader.cancel('Decompressed output exceeded maximum allowed size'); } catch (_) {}
+                        try { await writer.abort('Decompressed output exceeded maximum allowed size'); } catch (_) {}
+                        throw createOperationError(`Decompression limit exceeded: output exceeds ${effectiveMax} bytes`);
+                    }
+                    chunks.push(value);
                 }
             }
         } finally {
@@ -686,48 +698,68 @@
 
         const subtle = getSubtleCrypto();
         const enc = new TextEncoder();
-        const keyMaterial = await subtle.importKey(
-            'raw',
-            enc.encode(password),
-            { name: 'PBKDF2' },
-            false,
-            ['deriveBits']
-        );
+        const pwBytes = enc.encode(password);
+        let rawKeyBytes = null;
+        let kHash = null;
+        let kHashOwned = false;
+        let key;
 
-        const iterations = opts.iterations || 600000;
-        const derivedBits = await subtle.deriveBits(
-            {
-                name: 'PBKDF2',
-                salt: salt,
-                iterations: iterations,
-                hash: 'SHA-512'
-            },
-            keyMaterial,
-            256
-        );
+        try {
+            const keyMaterial = await subtle.importKey(
+                'raw',
+                pwBytes,
+                { name: 'PBKDF2' },
+                false,
+                ['deriveBits']
+            );
 
-        let rawKeyBytes = new Uint8Array(derivedBits);
-
-        // Keyfile 2FA XOR Mixing
-        if (keyfileBytes !== null && keyfileBytes !== undefined) {
-            const kBuf = keyfileBytes instanceof Uint8Array ? keyfileBytes : new Uint8Array(keyfileBytes);
-            let kHash;
-            if (opts.alreadyHashed && kBuf.byteLength === 32) {
-                kHash = kBuf;
-            } else {
-                const digestBuf = await subtle.digest('SHA-256', kBuf);
-                kHash = new Uint8Array(digestBuf);
+            const isNodeTestEnv = (typeof process !== 'undefined' && process.versions && process.versions.node && typeof window === 'undefined');
+            const minIterations = isNodeTestEnv ? 1 : 100000;
+            const iterations = opts.iterations !== undefined ? Number(opts.iterations) : 600000;
+            if (!Number.isInteger(iterations) || iterations < minIterations || iterations > 0xFFFFFFFF) {
+                throw new RangeError(`Invalid PBKDF2 iteration count: ${iterations} (minimum ${minIterations} required)`);
             }
-            rawKeyBytes = xorBytes(rawKeyBytes, kHash);
-        }
 
-        const key = await subtle.importKey(
-            'raw',
-            rawKeyBytes,
-            { name: 'AES-GCM', length: 256 },
-            false,
-            ['decrypt']
-        );
+            const derivedBits = await subtle.deriveBits(
+                {
+                    name: 'PBKDF2',
+                    salt: salt,
+                    iterations: iterations,
+                    hash: 'SHA-512'
+                },
+                keyMaterial,
+                256
+            );
+
+            rawKeyBytes = new Uint8Array(derivedBits);
+
+            // Keyfile 2FA XOR Mixing
+            if (keyfileBytes !== null && keyfileBytes !== undefined) {
+                const kBuf = keyfileBytes instanceof Uint8Array ? keyfileBytes : new Uint8Array(keyfileBytes);
+                if (opts.alreadyHashed && kBuf.byteLength === 32) {
+                    kHash = kBuf;
+                } else {
+                    const digestBuf = await subtle.digest('SHA-256', kBuf);
+                    kHash = new Uint8Array(digestBuf);
+                    kHashOwned = true;
+                }
+                const mixed = xorBytes(rawKeyBytes, kHash);
+                rawKeyBytes.fill(0);
+                rawKeyBytes = mixed;
+            }
+
+            key = await subtle.importKey(
+                'raw',
+                rawKeyBytes,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['decrypt']
+            );
+        } finally {
+            pwBytes.fill(0);
+            if (rawKeyBytes) rawKeyBytes.fill(0);
+            if (kHashOwned && kHash) kHash.fill(0);
+        }
 
         try {
             const decryptedBuf = await subtle.decrypt(
@@ -1361,7 +1393,10 @@
         // 7. Decompress if compressed
         let extractedBytes;
         if (normalized.compressed && rawPayload.byteLength > 0) {
-            extractedBytes = await decompressDeflateRaw(rawPayload);
+            const expectedMax = (typeof normalized.size === 'number' && Number.isFinite(normalized.size) && normalized.size >= 0)
+                ? normalized.size
+                : undefined;
+            extractedBytes = await decompressDeflateRaw(rawPayload, expectedMax);
         } else {
             extractedBytes = rawPayload;
         }

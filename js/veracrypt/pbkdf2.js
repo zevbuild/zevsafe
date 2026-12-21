@@ -40,7 +40,7 @@
     const MAX_PASSWORD_BYTES = 128;
     const SALT_SIZE = 64;
     const DERIVED_KEY_BITS = 512; // 64 bytes (32B AES key + 32B XTS tweak key)
-    const MAX_SAFE_PIM = Math.floor((Number.MAX_SAFE_INTEGER - 15000) / 1000);
+    const MAX_PIM = 100000; // 100,015,000 rounds (strictly <= 0xFFFFFFFF WebIDL uint32 limit)
 
     function getSubtle() {
         if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle) {
@@ -78,8 +78,14 @@
         if (value === 0) {
             return DEFAULT_ITERATIONS;
         }
-        if (value < 0 || !Number.isSafeInteger(value) || value > MAX_SAFE_PIM) {
+        if (value < 0 || !Number.isSafeInteger(value)) {
             throw new RangeError('PIM must be a positive integer (or blank/0 for default 500,000 iterations).');
+        }
+        if (value > MAX_PIM) {
+            throw new RangeError(
+                'PIM exceeds maximum supported value of ' + MAX_PIM.toLocaleString('en-US') +
+                ' (' + (15000 + MAX_PIM * 1000).toLocaleString('en-US') + ' PBKDF2-HMAC-SHA-512 rounds).'
+            );
         }
         return 15000 + value * 1000;
     }
@@ -161,6 +167,7 @@
 
     return {
         DEFAULT_ITERATIONS: DEFAULT_ITERATIONS,
+        MAX_PIM: MAX_PIM,
         getIterations: getIterations,
         deriveHeaderKeys: deriveHeaderKeys
     };

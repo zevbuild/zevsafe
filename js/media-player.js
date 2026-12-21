@@ -510,7 +510,10 @@
 
         try {
             if (loaderText) loaderText.textContent = `Streaming ${item.name} via on-demand HTTP 206…`;
-            activeMediaStreamId = 'stream_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            const streamRand = new Uint8Array(12);
+            crypto.getRandomValues(streamRand);
+            const streamRandHex = Array.from(streamRand, b => b.toString(16).padStart(2, '0')).join('');
+            activeMediaStreamId = 'stream_' + Date.now() + '_' + streamRandHex;
             activeMediaChannel = new MessageChannel();
             activeMediaChunkCache = (typeof StreamUnpacker !== 'undefined' && typeof StreamUnpacker.createBoundedChunkCache === 'function')
                 ? StreamUnpacker.createBoundedChunkCache(6)
@@ -2304,9 +2307,14 @@
         const onOpenTab = () => {
             if (isSuperceded()) return;
             if (currentImageBlobUrl) {
-                const isSvg = (currentImageFilename || '').toLowerCase().endsWith('.svg');
-                if (isSvg) {
-                    showToast('Opening SVG in a new tab is restricted for security. Please save to inspect.', 'info');
+                const lowerName = (currentImageFilename || '').toLowerCase();
+                const blobType = (currentImageBlob && currentImageBlob.type ? currentImageBlob.type : '').toLowerCase().split(';')[0].trim();
+                const isBlocked = /\.(svgz?|html?|xhtml)$/.test(lowerName) ||
+                    blobType === 'image/svg+xml' ||
+                    blobType === 'text/html' ||
+                    blobType === 'application/xhtml+xml';
+                if (isBlocked) {
+                    showToast('Opening SVG/HTML in a new tab is restricted for security. Please save to inspect.', 'info');
                     return;
                 }
                 window.open(currentImageBlobUrl, '_blank', 'noopener,noreferrer');

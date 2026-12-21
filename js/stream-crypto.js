@@ -243,11 +243,26 @@
         let keyfileHash = null;
 
         try {
+            const m = (options.m !== undefined && options.m !== null) ? options.m : 65536;
+            const t = (options.t !== undefined && options.t !== null) ? options.t : 3;
+            const p = (options.p !== undefined && options.p !== null) ? options.p : 4;
+            const hashLen = (options.hashLen !== undefined && options.hashLen !== null) ? options.hashLen : 32;
+
+            if (!Number.isInteger(p) || p < 1 || p > 16) {
+                throw new RangeError(`Argon2id parallelism p (${p}) must be an integer between 1 and 16`);
+            }
+            if (!Number.isInteger(m) || m < 8 * p || m > 512 * 1024) {
+                throw new RangeError(`Argon2id memory m (${m} KiB) must be an integer between ${8 * p} and ${512 * 1024} KiB`);
+            }
+            if (!Number.isInteger(t) || t < 1 || t > 20) {
+                throw new RangeError(`Argon2id iterations t (${t}) must be an integer between 1 and 20`);
+            }
+
             rawKeyBytes = await argon2idEngine.hash(passwordBytes, salt, {
-                m: options.m || 65536,
-                t: options.t || 3,
-                p: options.p || 4,
-                hashLen: options.hashLen || 32,
+                m: m,
+                t: t,
+                p: p,
+                hashLen: hashLen,
                 key: options.key || null,
                 ad: options.ad || null,
                 onProgress: options.onProgress || null

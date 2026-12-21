@@ -190,10 +190,15 @@ async function main() {
         assert.strictEqual(PBKDF2.getIterations(10), 25000);
         assert.strictEqual(PBKDF2.getIterations('485'), 500000);
         assert.strictEqual(PBKDF2.getIterations(1000), 1015000);
+        assert.strictEqual(PBKDF2.MAX_PIM, 100000);
+        assert.strictEqual(PBKDF2.getIterations(100000), 100015000);
+        assert.ok(PBKDF2.getIterations(100000) <= 0xFFFFFFFF);
 
         for (const bad of [-1, '-5', 1.5, '1.5', NaN, Infinity, 'abc', {}]) {
             assert.throws(() => PBKDF2.getIterations(bad), RangeError, 'Should reject PIM=' + String(bad));
         }
+        assert.throws(() => PBKDF2.getIterations(100001), /maximum supported value/i);
+        assert.throws(() => PBKDF2.getIterations(9999999), /maximum supported value/i);
     });
 
     await test('2.2: deriveHeaderKeys matches OpenSSL pbkdf2Sync (PIM=1 -> 16,000 rounds)', async () => {

@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.21.3",
+  "tag": "v2026.12.21.4",
   "branch": "main",
-  "commit": "d804b81844d485d70a064e655736f71cf93fe39c",
-  "releasedAt": "2026-12-21T15:01:11Z",
-  "summary": "Update SEO metadata and structured data for VeraCrypt (.hc) page"
+  "commit": "e9549655cdde20c063ea38eca02cc9b3ffb11a83",
+  "releasedAt": "2026-12-21T15:17:20Z",
+  "summary": "Security hardening across core ZevSafe, Service Worker, and VeraCrypt (.hc)"
 }

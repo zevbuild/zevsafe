@@ -724,9 +724,17 @@
                             <span class="cl-tag">AES-256-XTS</span>
                             <span class="cl-tag">fatfs-wasm</span>
                             <span class="cl-tag">Isolated CSP</span>
+                            <span class="cl-tag">Security Hardening</span>
                         </div>
                     </header>
                     <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Security Hardening Audit Pass — Core, Service Worker &amp; VeraCrypt (<code>app.js</code>, <code>index.html</code>, <code>sw.js</code>, <code>js/</code>, <code>veracrypt/</code>, <code>tools/</code> — December 21, 2026):</strong>
+                                Fixed V1/V2 unlock <code>keyfileBytes</code> <code>ReferenceError</code>, added decompression caps (512 MB in <code>decompressDeflateRaw</code>; 2 GB/entry &amp; 10 GB total in <code>decrypt.ps1</code>), removed <code>'unsafe-inline'</code> from <code>index.html</code> meta CSP, defaulted Paper-Safe plaintext password embedding unchecked, bounded Argon2id/V2 PBKDF2 parameters, expanded <code>.fill(0)</code> zeroization, blocked <code>.svg</code>/<code>.svgz</code>/HTML/XHTML Open-in-Tab, escaped QR SVG/HTML outputs, used CSPRNG IDs via <code>crypto.getRandomValues()</code>, skipped symlinks in <code>encrypt.ps1</code>, and switched <code>decrypt.ps1</code> MAC check to constant-time. Hardened <code>sw.js</code> (safe media MIME allowlist, same-origin app shell message check, 2 MiB <code>Range</code> clamp, CSPRNG <code>requestId</code>, same-origin redirect cache guard) and VeraCrypt modules (<code>MAX_PIM = 100000</code>, <code>512 MB</code> create cap, NTFS/WASM OOM &amp; INDX depth caps, header-overlap guard, <code>state.busy</code> guards, bidi/device-name sanitization; 54/54 VeraCrypt tests). Note: <code>C1</code> (Duress Decoy container format redesign) remains deferred as separate design work.
+                            </div>
+                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">SEO</span>
                             <div>

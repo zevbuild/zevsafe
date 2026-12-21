@@ -309,11 +309,9 @@
             throw new TypeError('Salt must be at least 8 bytes');
         }
 
-        const pwdBytes = typeof password === 'string'
-            ? new TextEncoder().encode(password)
-            : (password instanceof Uint8Array ? password : new Uint8Array(password));
-
-        const saltBytes = salt instanceof Uint8Array ? salt : new Uint8Array(salt);
+        const MAX_MEMORY_KIB = 512 * 1024; // 512 MiB cap
+        const MAX_ITERATIONS = 20;
+        const MAX_LANES = 16;
 
         const m = (options.m !== undefined && options.m !== null) ? options.m : DEFAULT_MEMORY_KIB;
         const t = (options.t !== undefined && options.t !== null) ? options.t : DEFAULT_ITERATIONS;
@@ -323,67 +321,92 @@
         const ad = options.ad || null;
         const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
 
-        if (m < 8 * p) {
+        if (!Number.isInteger(p) || p < 1 || p > MAX_LANES) {
+            throw new RangeError(`Parallelism p (${p}) must be between 1 and ${MAX_LANES} (safe browser cap; RFC 9106 range: between 1 and 16,777,215)`);
+        }
+        if (!Number.isInteger(m) || m < 8 * p) {
             throw new RangeError(`Memory size m (${m} KiB) must be at least 8 * p (${8 * p} KiB)`);
         }
-        if (t < 1) {
+        if (m > MAX_MEMORY_KIB) {
+            throw new RangeError(`Memory size m (${m} KiB) must not exceed ${MAX_MEMORY_KIB} KiB (512 MiB)`);
+        }
+        if (!Number.isInteger(t) || t < 1) {
             throw new RangeError(`Iterations t (${t}) must be at least 1`);
         }
-        if (p < 1 || p > 0xFFFFFF) {
-            throw new RangeError(`Parallelism p (${p}) must be between 1 and 16,777,215`);
+        if (t > MAX_ITERATIONS) {
+            throw new RangeError(`Iterations t (${t}) must not exceed ${MAX_ITERATIONS}`);
         }
 
         const v = ARGON2_VERSION_13;
         const y = ARGON2_TYPE_ID;
 
-        // 1. Initial Hash H0
-        const pwdLen = pwdBytes.length;
-        const saltLen = saltBytes.length;
-        const keyLen = key ? key.length : 0;
-        const adLen = ad ? ad.length : 0;
+        const pwdBytes = typeof password === 'string'
+            ? new TextEncoder().encode(password)
+            : (password instanceof Uint8Array
+                ? password.slice()
+                : (ArrayBuffer.isView(password)
+                    ? new Uint8Array(password.buffer, password.byteOffset, password.byteLength).slice()
+                    : new Uint8Array(password).slice()));
 
-        const h0InputLen = 4 * 6 + 4 + pwdLen + 4 + saltLen + 4 + keyLen + 4 + adLen;
-        const h0Buf = new Uint8Array(h0InputLen);
-        const h0View = new DataView(h0Buf.buffer);
-        let off = 0;
+        const saltBytes = salt instanceof Uint8Array ? salt : new Uint8Array(salt);
 
-        h0View.setUint32(off, p, true); off += 4;
-        h0View.setUint32(off, hashLen, true); off += 4;
-        h0View.setUint32(off, m, true); off += 4;
-        h0View.setUint32(off, t, true); off += 4;
-        h0View.setUint32(off, v, true); off += 4;
-        h0View.setUint32(off, y, true); off += 4;
-
-        h0View.setUint32(off, pwdLen, true); off += 4;
-        if (pwdLen > 0) { h0Buf.set(pwdBytes, off); off += pwdLen; }
-
-        h0View.setUint32(off, saltLen, true); off += 4;
-        if (saltLen > 0) { h0Buf.set(saltBytes, off); off += saltLen; }
-
-        h0View.setUint32(off, keyLen, true); off += 4;
-        if (keyLen > 0) { h0Buf.set(key, off); off += keyLen; }
-
-        h0View.setUint32(off, adLen, true); off += 4;
-        if (adLen > 0) { h0Buf.set(ad, off); off += adLen; }
-
-        const H0 = blake2b(64, null, h0Buf);
-
-        // 2. Memory Allocation
-        const mPrime = 4 * p * Math.floor(m / (4 * p));
-        const q = mPrime / p; // blocks per lane
-        const slLen = q / 4;  // blocks per slice per lane
-
-        // Flat memory matrix: mPrime blocks of 1024 bytes (128 BigUint64 words each)
-        const B = new BigUint64Array(mPrime * 128);
-
-        function getBlock(lane, col) {
-            const start = (lane * q + col) * 128;
-            return B.subarray(start, start + 128);
-        }
+        let h0Buf = null;
+        let H0 = null;
+        let B = null;
+        let blockInitBuf = null;
+        let blockBytes = null;
+        let C = null;
+        let cBytes = null;
 
         try {
+            // 1. Initial Hash H0
+            const pwdLen = pwdBytes.length;
+            const saltLen = saltBytes.length;
+            const keyLen = key ? key.length : 0;
+            const adLen = ad ? ad.length : 0;
+
+            const h0InputLen = 4 * 6 + 4 + pwdLen + 4 + saltLen + 4 + keyLen + 4 + adLen;
+            h0Buf = new Uint8Array(h0InputLen);
+            const h0View = new DataView(h0Buf.buffer);
+            let off = 0;
+
+            h0View.setUint32(off, p, true); off += 4;
+            h0View.setUint32(off, hashLen, true); off += 4;
+            h0View.setUint32(off, m, true); off += 4;
+            h0View.setUint32(off, t, true); off += 4;
+            h0View.setUint32(off, v, true); off += 4;
+            h0View.setUint32(off, y, true); off += 4;
+
+            h0View.setUint32(off, pwdLen, true); off += 4;
+            if (pwdLen > 0) { h0Buf.set(pwdBytes, off); off += pwdLen; }
+
+            h0View.setUint32(off, saltLen, true); off += 4;
+            if (saltLen > 0) { h0Buf.set(saltBytes, off); off += saltLen; }
+
+            h0View.setUint32(off, keyLen, true); off += 4;
+            if (keyLen > 0) { h0Buf.set(key, off); off += keyLen; }
+
+            h0View.setUint32(off, adLen, true); off += 4;
+            if (adLen > 0) { h0Buf.set(ad, off); off += adLen; }
+
+            H0 = blake2b(64, null, h0Buf);
+            h0Buf.fill(0);
+
+            // 2. Memory Allocation
+            const mPrime = 4 * p * Math.floor(m / (4 * p));
+            const q = mPrime / p; // blocks per lane
+            const slLen = q / 4;  // blocks per slice per lane
+
+            // Flat memory matrix: mPrime blocks of 1024 bytes (128 BigUint64 words each)
+            B = new BigUint64Array(mPrime * 128);
+
+            const getBlock = function (lane, col) {
+                const start = (lane * q + col) * 128;
+                return B.subarray(start, start + 128);
+            };
+
             // 3. First two blocks of each lane (j = 0, 1)
-            const blockInitBuf = new Uint8Array(64 + 8);
+            blockInitBuf = new Uint8Array(64 + 8);
             blockInitBuf.set(H0, 0);
             const blockInitView = new DataView(blockInitBuf.buffer);
 
@@ -391,12 +414,16 @@
                 for (let j = 0; j < 2; j++) {
                     blockInitView.setUint32(64, j, true);
                     blockInitView.setUint32(68, l, true);
-                    const blockBytes = Hprime(1024, blockInitBuf);
+                    blockBytes = Hprime(1024, blockInitBuf);
                     const blockWords = new BigUint64Array(blockBytes.buffer);
                     const target = getBlock(l, j);
                     target.set(blockWords);
+                    blockBytes.fill(0);
+                    blockBytes = null;
                 }
             }
+            blockInitBuf.fill(0);
+            H0.fill(0);
 
             // 4. Memory-filling loop
             const totalSteps = t * 4 * p;
@@ -501,20 +528,26 @@
             }
 
             // 5. Final XOR sum of last blocks
-            const C = new BigUint64Array(128);
+            C = new BigUint64Array(128);
             for (let l = 0; l < p; l++) {
                 const lastBlock = getBlock(l, q - 1);
                 for (let k = 0; k < 128; k++) C[k] ^= lastBlock[k];
             }
 
-            const cBytes = new Uint8Array(C.buffer);
+            cBytes = new Uint8Array(C.buffer);
             const tag = Hprime(hashLen, cBytes);
 
-            C.fill(0n);
             return tag;
         } finally {
             // Strict memory zeroization
-            B.fill(0n);
+            pwdBytes.fill(0);
+            if (h0Buf) h0Buf.fill(0);
+            if (H0) H0.fill(0);
+            if (blockInitBuf) blockInitBuf.fill(0);
+            if (blockBytes) blockBytes.fill(0);
+            if (cBytes) cBytes.fill(0);
+            if (C) C.fill(0n);
+            if (B) B.fill(0n);
             _R.fill(0n);
             _Z.fill(0n);
             _row.fill(0n);

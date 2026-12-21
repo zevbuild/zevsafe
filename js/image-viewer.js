@@ -227,9 +227,14 @@
 
         imageOpenTabBtn?.addEventListener('click', () => {
             if (currentImageBlobUrl) {
-                const isSvg = (currentImageFilename || '').toLowerCase().endsWith('.svg');
-                if (isSvg) {
-                    showToast('Opening SVG in a new tab is restricted for security. Please save to inspect.', 'info');
+                const lowerName = (currentImageFilename || '').toLowerCase();
+                const blobType = (currentImageBlob && currentImageBlob.type ? currentImageBlob.type : '').toLowerCase().split(';')[0].trim();
+                const isBlocked = /\.(svgz?|html?|xhtml)$/.test(lowerName) ||
+                    blobType === 'image/svg+xml' ||
+                    blobType === 'text/html' ||
+                    blobType === 'application/xhtml+xml';
+                if (isBlocked) {
+                    showToast('Opening SVG/HTML in a new tab is restricted for security. Please save to inspect.', 'info');
                     return;
                 }
                 window.open(currentImageBlobUrl, '_blank', 'noopener,noreferrer');
