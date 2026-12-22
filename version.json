@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.22.4",
+  "tag": "v2026.12.22.5",
   "branch": "main",
-  "commit": "f5c94435802d0281282c3a6df616a808f3e7d9eb",
-  "releasedAt": "2026-12-22T14:26:07Z",
-  "summary": "Sync changelog, project memory, and ignore local .zsafe fixtures"
+  "commit": "7111fdc95728fb560293c7ef16f7491c88553ba2",
+  "releasedAt": "2026-12-22T14:39:05Z",
+  "summary": "Use Father-of-Main date format for Service Worker APP_VERSION"
 }

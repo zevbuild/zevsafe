@@ -781,7 +781,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.4</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.5</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -822,13 +822,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.22.4 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.4">
+            <!-- ── RELEASE v2026.12.22.5 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.5">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.22.4 — Sync changelog, project memory, and ignore local .zsafe fixtures</h2>
+                            <h2 class="cl-version-title">v2026.12.22.5 — Use Father-of-Main date format for Service Worker APP_VERSION</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 22, 2026</span>
                         </div>
@@ -840,7 +840,38 @@
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>
+                                <strong>v2026.12.22.5:</strong> Use Father-of-Main date format for Service Worker APP_VERSION
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.22.4 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.22.4">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.22.4 — Sync changelog, project memory, and ignore local .zsafe fixtures</h2>
+                            <span class="cl-badge cl-badge--date">December 22, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
                                 <strong>v2026.12.22.4:</strong> Sync changelog, project memory, and ignore local .zsafe fixtures
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--fix">PWA</span>
+                            <div>
+                                <strong>Date-Based SW Version:</strong> Switched Service Worker <code>APP_VERSION</code> from legacy <code>v81</code> to the Father-of-Main date format (<code>vYYYY.MM.DD.N</code>), synced automatically by <code>tools/build-sw.js</code> and <code>release.cmd</code>.
                             </div>
                         </li>
                     </ul>

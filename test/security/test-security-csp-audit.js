@@ -241,8 +241,8 @@ runTest('5.1: sw.js has no legacy baseline regression comments', () => {
     assert.strictEqual(swContent.includes('Baseline regression assertion preservation'), false);
 });
 
-runTest('5.2: sw.js defines valid APP_VERSION matching /v\\d+/ pattern', () => {
-    assert.match(swContent, /const APP_VERSION\s*=\s*'v\d+';/);
+runTest('5.2: sw.js defines valid APP_VERSION matching Father-of-Main date tag or /v\\d+/', () => {
+    assert.match(swContent, /const APP_VERSION\s*=\s*'(?:v\d{4}\.\d{2}\.\d{2}\.\d+|v\d+)';/);
 });
 
 runTest('5.3: sw.js SHELL_ASSETS includes ./js/init.js', () => {

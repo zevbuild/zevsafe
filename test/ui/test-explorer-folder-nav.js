@@ -1068,8 +1068,8 @@ const catalogFiles = [
     const swPath = path.resolve(__dirname, '../..', 'sw.js');
     const swContent = fs.readFileSync(swPath, 'utf8');
 
-    const appVerMatch = swContent.match(/APP_VERSION\s*=\s*'v(\d+)';/);
-    assert.ok(appVerMatch && parseInt(appVerMatch[1], 10) >= 62, 'Service Worker bumped to >= v62');
+    const appVerMatch = swContent.match(/APP_VERSION\s*=\s*'(v\d{4}\.\d{2}\.\d{2}\.\d+|v(\d+))';/);
+    assert.ok(appVerMatch && (appVerMatch[2] ? parseInt(appVerMatch[2], 10) >= 62 : true), 'Service Worker bumped to >= v62 or Father-of-Main date tag');
     const precacheExpected = [
         './knowledge/',
         './knowledge/index.html',
@@ -1297,8 +1297,8 @@ const catalogFiles = [
     // Verify sw.js includes usb-backup-kit.js and APP_VERSION >= 'v59'
     const swContent = fs.readFileSync(path.resolve(__dirname, '../../sw.js'), 'utf8');
     assert.strictEqual(swContent.includes("'./js/usb-backup-kit.js'"), true, 'sw.js precaches js/usb-backup-kit.js');
-    const verMatch1 = swContent.match(/APP_VERSION\s*=\s*'v(\d+)';/);
-    assert.ok(verMatch1 && parseInt(verMatch1[1], 10) >= 62, 'sw.js bumped to APP_VERSION >= v62');
+    const verMatch1 = swContent.match(/APP_VERSION\s*=\s*'(v\d{4}\.\d{2}\.\d{2}\.\d+|v(\d+))';/);
+    assert.ok(verMatch1 && (verMatch1[2] ? parseInt(verMatch1[2], 10) >= 62 : true), 'sw.js bumped to APP_VERSION >= v62 or Father-of-Main date tag');
 
     console.log('  ✓ 37. Phase 13 1-Click USB Air-Gap Backup Kit, pure-JS PKZIP engine & multi-OS offline launchers verified');
 
@@ -1412,8 +1412,8 @@ const catalogFiles = [
     // Verify sw.js includes qr-engine.js and APP_VERSION >= 'v61'
     const swCurrent = fs.readFileSync(swPath, 'utf8');
     assert.strictEqual(swCurrent.includes("'./js/qr-engine.js'"), true, 'sw.js precaches ./js/qr-engine.js');
-    const verMatch2 = swCurrent.match(/APP_VERSION\s*=\s*'v(\d+)';/);
-    assert.ok(verMatch2 && parseInt(verMatch2[1], 10) >= 62, 'sw.js has APP_VERSION >= v62');
+    const verMatch2 = swCurrent.match(/APP_VERSION\s*=\s*'(v\d{4}\.\d{2}\.\d{2}\.\d+|v(\d+))';/);
+    assert.ok(verMatch2 && (verMatch2[2] ? parseInt(verMatch2[2], 10) >= 62 : true), 'sw.js has APP_VERSION >= v62 or Father-of-Main date tag');
 
     // Verify usb-backup-kit.js includes qr-engine.js
     const usbContent = fs.readFileSync(path.resolve(__dirname, '../../js/usb-backup-kit.js'), 'utf8');
@@ -1434,8 +1434,8 @@ const catalogFiles = [
 
     const swForRoadmap = fs.readFileSync(swPath, 'utf8');
     assert.strictEqual(swForRoadmap.includes("'./change-log/'"), true, 'sw.js precaches ./change-log/');
-    const verMatch3 = swForRoadmap.match(/APP_VERSION\s*=\s*'v(\d+)';/);
-    assert.ok(verMatch3 && parseInt(verMatch3[1], 10) >= 62, 'sw.js has APP_VERSION >= v62');
+    const verMatch3 = swForRoadmap.match(/APP_VERSION\s*=\s*'(v\d{4}\.\d{2}\.\d{2}\.\d+|v(\d+))';/);
+    assert.ok(verMatch3 && (verMatch3[2] ? parseInt(verMatch3[2], 10) >= 62 : true), 'sw.js has APP_VERSION >= v62 or Father-of-Main date tag');
 
     console.log('  ✔ 41. Final Production Release & Strategic Portal Architecture verified');
 

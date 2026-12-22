@@ -38,20 +38,25 @@ function main() {
 
     const swRaw = fs.readFileSync(SW_PATH, 'utf8');
 
-    // 1. Determine current APP_VERSION
-    const versionMatch = swRaw.match(/const\s+APP_VERSION\s*=\s*['"](v\d+)['"];/);
+    // 1. Determine current APP_VERSION (prefer Father-of-Main VERSION tag if present)
+    const releaseVersionMatch = swRaw.match(/const\s+VERSION\s*=\s*['"](v\d{4}\.\d{2}\.\d{2}\.\d+)['"];/);
+    const versionMatch = swRaw.match(/const\s+APP_VERSION\s*=\s*['"](v\d{4}\.\d{2}\.\d{2}\.\d+|v\d+)['"];/);
     if (!versionMatch) {
         console.error('Error: Could not extract APP_VERSION from sw.js');
         process.exit(1);
     }
 
     let currentVersion = versionMatch[1];
-    let nextVersion = currentVersion;
+    let nextVersion = releaseVersionMatch ? releaseVersionMatch[1] : currentVersion;
 
     if (isBump) {
-        const num = parseInt(currentVersion.replace('v', ''), 10);
-        nextVersion = `v${num + 1}`;
-        console.log(`🔄 Version bump requested: ${currentVersion} -> ${nextVersion}`);
+        if (releaseVersionMatch) {
+            console.log(`ℹ️  Father-of-Main date versioning active (${nextVersion}). Use .\\scripts\\release.cmd to bump.`);
+        } else {
+            const num = parseInt(currentVersion.replace('v', ''), 10);
+            nextVersion = `v${num + 1}`;
+            console.log(`🔄 Version bump requested: ${currentVersion} -> ${nextVersion}`);
+        }
     }
 
     // 2. Compute shell assets and section routes
@@ -152,8 +157,8 @@ function main() {
     console.log(`   Assets:       ${shellAssets.length} items precached`);
     console.log(`   Routes:       ${sectionRoutes.length} section routes`);
 
-    // 6. If --bump, synchronize index.html WEB-VERSION tag
-    if (isBump && fs.existsSync(INDEX_PATH)) {
+    // 6. If --bump on legacy numeric version, synchronize index.html WEB-VERSION tag
+    if (isBump && !releaseVersionMatch && fs.existsSync(INDEX_PATH)) {
         const nextNum = nextVersion.replace('v', '');
         let indexHtml = fs.readFileSync(INDEX_PATH, 'utf8');
         const oldTagMatch = indexHtml.match(/WEB-VERSION-(\d+)/);

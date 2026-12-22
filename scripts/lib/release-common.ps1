@@ -414,6 +414,7 @@ function Sync-ServiceWorkerVersion {
     $updated = $swContent
 
     $hasVersionConst = $updated -match '(?m)^\s*const\s+VERSION\s*='
+    $hasAppVersionConst = $updated -match '(?m)^\s*const\s+APP_VERSION\s*='
     $hasCacheVersionConst = $updated -match '(?m)^\s*const\s+CACHE_VERSION\s*='
 
     if ($hasVersionConst) {
@@ -425,6 +426,14 @@ function Sync-ServiceWorkerVersion {
     }
     else {
         Write-Host '[sync] Warning: const VERSION not found in sw.js; leaving VERSION unchanged.' -ForegroundColor Yellow
+    }
+
+    if ($hasAppVersionConst) {
+        $updated = [regex]::Replace(
+            $updated,
+            '(?m)^(\s*const\s+APP_VERSION\s*=\s*)[''"][^''"]*[''"](;.*)$',
+            "`${1}'$Tag'`${2}"
+        )
     }
 
     if ($hasCacheVersionConst) {
@@ -440,7 +449,7 @@ function Sync-ServiceWorkerVersion {
 
     if ($updated -ne $swContent) {
         Write-Utf8NoBom -Path $swPath -Content $updated
-        Write-Host "[sync] Updated sw.js -> VERSION='$Tag', CACHE_VERSION='$cacheVersion'" -ForegroundColor Green
+        Write-Host "[sync] Updated sw.js -> VERSION='$Tag', APP_VERSION='$Tag', CACHE_VERSION='$cacheVersion'" -ForegroundColor Green
     }
 
     $buildSwPath = Join-Path $RepoRoot 'tools\build-sw.js'
@@ -555,8 +564,8 @@ function Sync-PortalVersionReferences {
     }
     $safeDisplayDate = ConvertTo-HtmlEncodedText -Value $displayDate
 
-    # Read internal SW APP_VERSION (never modified here) for README/PROJECT_MEMORY labels
-    $swAppVersion = 'v81'
+    # Read SW APP_VERSION (synced to Father-of-Main tag) for README/PROJECT_MEMORY labels
+    $swAppVersion = $Tag
     $swPath = Join-Path $RepoRoot 'sw.js'
     if ([System.IO.File]::Exists($swPath)) {
         $swText = Read-Utf8Text -Path $swPath

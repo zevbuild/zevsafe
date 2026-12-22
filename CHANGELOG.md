@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.22.5] - 2026-12-22
+
+- Use Father-of-Main date format for Service Worker APP_VERSION
+
 ## [v2026.12.22.4] - 2026-12-22
 
 - Sync changelog, project memory, and ignore local .zsafe fixtures
+- `PWA` & `Fix` (`tools/build-sw.js`, `scripts/lib/release-common.ps1`, `sw.js`, `test/security/test-security-csp-audit.js`, `test/security/test-challenger-remediation.js`, `.agents/rules/father-of-main-release.md`): Switched `sw.js` `APP_VERSION` from legacy `v81` to the Father-of-Main date tag (`vYYYY.MM.DD.N`), automatically synced alongside `VERSION` and `CACHE_VERSION` by `release.cmd`, `rollback.cmd`, and `tools/build-sw.js`.
 
 ## [v2026.12.22.3] - 2026-12-22
 

@@ -507,7 +507,7 @@ async function runAdversarialVerification() {
     }
 
     // Version sync verification
-    check(/APP_VERSION\s*=\s*'(v59|v60|v72|v\d+)'/.test(swSrc), 'sw.js has APP_VERSION');
+    check(/APP_VERSION\s*=\s*'(v\d{4}\.\d{2}\.\d{2}\.\d+|v59|v60|v72|v\d+)'/.test(swSrc), 'sw.js has APP_VERSION');
 
     const indexSrc = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
     check(/(WEB-VERSION-59|WEB-VERSION-60|WEB-VERSION-\d+)/.test(indexSrc), 'index.html contains WEB-VERSION');
