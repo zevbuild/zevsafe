@@ -4,8 +4,9 @@
 .DESCRIPTION
     Validates branch sync with origin/main, runs pre-release audit gates,
     computes sequential vYYYY.MM.DD.N tag, synchronizes version.json, sw.js,
-    and CHANGELOG.md, creates release commit + annotated tag, and pushes
-    origin main <tag> atomically.
+    CHANGELOG.md, index.html, veracrypt/index.html, change-log/index.html,
+    README.md, and PROJECT_MEMORY.md, creates release commit + annotated tag,
+    and pushes origin main <tag> atomically.
 #>
 
 [CmdletBinding()]
@@ -105,7 +106,7 @@ function Main {
     Write-Host "  Summary       : $summary"
     Write-Host "  Uncommitted   : $($statusLines.Count) item(s)"
     Write-Host "  Local Ahead   : $($syncInfo.Ahead) commit(s)"
-    Write-Host '  Files Synced  : version.json, sw.js (if present), CHANGELOG.md'
+    Write-Host '  Files Synced  : version.json, sw.js (if present), CHANGELOG.md, index.html, veracrypt/index.html, change-log/index.html, README.md, PROJECT_MEMORY.md'
     Write-Host "  Commit Msg    : [$nextTag] $summary"
     Write-Host "  Push Target   : origin main $nextTag"
     Write-Host '---------------------------------------------------------------' -ForegroundColor DarkCyan
@@ -125,11 +126,12 @@ function Main {
         }
     }
 
-    # 9. Synchronize version.json, sw.js, and CHANGELOG.md
+    # 9. Synchronize version.json, sw.js, CHANGELOG.md, and portal/doc version references
     Write-Host ''
     Update-VersionJson -RepoRoot $repoRoot -Tag $nextTag -Branch 'main' -Commit $baseHeadSha -Summary $summary
-    $null = Sync-ServiceWorkerVersion -RepoRoot $repoRoot -Tag $nextTag
     Prepend-ChangelogEntry -RepoRoot $repoRoot -Tag $nextTag -Summary $summary -Date $releaseDate
+    Sync-PortalVersionReferences -RepoRoot $repoRoot -Tag $nextTag -Summary $summary -Date $releaseDate
+    $null = Sync-ServiceWorkerVersion -RepoRoot $repoRoot -Tag $nextTag
 
     # 10. Post-mutation SW & dist completeness verification
     Write-Host ''

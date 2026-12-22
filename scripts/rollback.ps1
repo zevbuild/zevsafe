@@ -313,11 +313,12 @@ function Main {
         }
     }
 
-    # 10. Regenerate version.json, sync sw.js + build-sw.js, prepend CHANGELOG.md
+    # 10. Regenerate version.json, sync sw.js + build-sw.js, prepend CHANGELOG.md, sync portal/doc version references
     Write-Host ''
     Update-VersionJson -RepoRoot $repoRoot -Tag $nextTag -Branch 'main' -Commit $baseHeadSha -Summary $fullSummary
-    $null = Sync-ServiceWorkerVersion -RepoRoot $repoRoot -Tag $nextTag
     Prepend-ChangelogEntry -RepoRoot $repoRoot -Tag $nextTag -Summary $fullSummary -Date $rollbackDate
+    Sync-PortalVersionReferences -RepoRoot $repoRoot -Tag $nextTag -Summary $fullSummary -Date $rollbackDate
+    $null = Sync-ServiceWorkerVersion -RepoRoot $repoRoot -Tag $nextTag
 
     # 11. Run audit gate unless -SkipAudit
     Write-Host ''

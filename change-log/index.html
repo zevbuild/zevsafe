@@ -765,7 +765,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.21.1</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.2</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -791,6 +791,7 @@
             </div>
             <div class="cl-filter-chips" role="group" aria-label="Filter by version">
                 <button type="button" class="cl-chip active" data-filter="all">All Releases</button>
+                <button type="button" class="cl-chip" data-filter="v2026">v2026 (Latest)</button>
                 <button type="button" class="cl-chip" data-filter="v8">v8.x (Camouflage &amp; Knowledge)</button>
                 <button type="button" class="cl-chip" data-filter="v6">v6.x (Current)</button>
                 <button type="button" class="cl-chip" data-filter="v5">v5.x (Streaming)</button>
@@ -804,14 +805,200 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
+            <!-- ── RELEASE v2026.12.22.2 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.2">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.22.2 — Automate Father-of-Main version sync across portal and docs</h2>
+                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <span class="cl-badge cl-badge--date">December 22, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.22.2:</strong> Automate Father-of-Main version sync across portal and docs
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.22.1 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.22.1">
+                <div class="cl-marker">🧭</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.22.1</h2>
+                            <span class="cl-badge cl-badge--date">December 22, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Virtual Explorer</span>
+                            <span class="cl-tag">SW Update Banner</span>
+                            <span class="cl-tag">UI Bug Fixes</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>VeraCrypt Virtual Explorer, SW Update Banner &amp; Ecosystem UI Bug-Fix Pass (<code>veracrypt/vc-explorer-bridge.js</code>, <code>js/document-viewer.js</code>, <code>js/text-editor.js</code>, <code>js/media-player.js</code>, <code>js/nav-shell.js</code>, <code>css/media-player.css</code>, <code>styles.css</code>, <code>404.html</code>, section pages):</strong>
+                                Added full in-container previews inside <code>/veracrypt/</code> reusing ZevSafe's lazy-loaded Media Player, Image Lightbox, Document/PDF Viewer, and Text Editor with search, category filter tabs, List/Grid toggle, bounded lazy photo thumbnails, <code>+ New Note</code> (FAT/exFAT write-back; read-only gated on NTFS), XSS-safe Markdown rendering, tracked Blob URL cleanup, <code>#vc-toast-container</code>, and <code>#vc-update-banner</code> (<code>SKIP_WAITING</code>). Hardened <code>nav-shell.js</code> (focus-trap, blur-on-close, <code>focusin</code> + iOS bounce clamping), fixed VeraCrypt busy/reset/contrast bugs (<code>VC-C1..C2</code>, <code>VC-H1..H5</code>, <code>VC-M1..M4</code>, <code>VC-M7</code>), and fixed core/subpage UI issues (<code>ECO-C1..C5</code>, <code>ECO-H1..H6</code>, <code>ECO-M1..M4</code>, <code>404.html</code> root-relative paths). Added <code>./veracrypt/vc-explorer-bridge.js</code> to SW precache and <code>test/veracrypt/test-veracrypt-explorer.js</code> (10/10 passing).
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── RELEASE v2026.12.21.6 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.6">
+                <div class="cl-marker">🔧</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.6</h2>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">VeraCrypt (.hc)</span>
+                            <span class="cl-tag">Bug Fix</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--fix">Fix</span>
+                            <div>
+                                <strong>VeraCrypt Post-Unlock Blank File List Fix (<code>veracrypt/veracrypt.js</code>):</strong>
+                                Fixed a regression where unlocking or creating a <code>.hc</code> container rendered an empty file table with missing breadcrumbs because <code>enterSession()</code> called <code>renderDirectory('/')</code> while <code>state.busy</code> was still <code>true</code>. Passed <code>force = true</code> from <code>enterSession()</code> so files appear immediately on desktop and Android while keeping user clicks guarded during async operations.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── RELEASE v2026.12.21.5 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.5">
+                <div class="cl-marker">📱</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.5</h2>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Responsive Shell</span>
+                            <span class="cl-tag">37 App Pages</span>
+                            <span class="cl-tag">280px → 4K</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--ui">UI</span>
+                            <div>
+                                <strong>Universal Cross-Device Responsive Shell &amp; 37-Page Upgrade (<code>css/responsive-shell.css</code>, <code>js/nav-shell.js</code>, <code>styles.css</code>, <code>css/media-player.css</code>, <code>veracrypt/</code>, <code>blog/</code>, <code>knowledge/</code>, <code>change-log/</code>, <code>device-power/</code>, <code>how-to-use-zevsafe/</code>, <code>security-audit/</code>, <code>404.html</code>, <code>index.html</code>):</strong>
+                                Added a zero-dependency, CSP-clean shared responsive shell (<code>.zs-header</code> with auto-hide, <code>.zs-drawer</code> with focus trap/Escape/scroll-lock, <code>.zs-theme-btn</code>, wrapped <code>.zs-footer</code>, <code>.zs-table-scroll</code>, <code>.zs-stack-table</code>, and <code>.zs-modal-sheet</code>) across all 37 app HTML pages from 280px legacy/foldables to 4K/TV. Added full device breakpoints (<code>&lt;= 300px</code>/<code>360px</code>, <code>&lt;= 560px</code> stacked mobile cards, <code>&lt;= 640px</code> <code>100dvh</code> safe-area sheets, short landscape phones, <code>&gt;= 1920px</code>/<code>2560px</code> readable caps, <code>&gt;= 44px</code> touch targets, <code>16px</code> iOS zoom guard, <code>backdrop-filter: none</code> on touch, <code>prefers-reduced-motion</code>, and <code>forced-colors</code>). Removed external font links from <code>404.html</code>, cleaned inline styles from <code>blog/index.html</code> &amp; <code>knowledge/index.html</code>, precached <code>responsive-shell.css</code> &amp; <code>nav-shell.js</code>, and added <code>test/ui/test-responsive-ecosystem.js</code> (56/56 passing).
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── RELEASE v2026.12.21.4 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.4">
+                <div class="cl-marker">🛡️</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.4</h2>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Security Hardening</span>
+                            <span class="cl-tag">Service Worker</span>
+                            <span class="cl-tag">VeraCrypt (.hc)</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Security Hardening Audit Pass — Core, Service Worker &amp; VeraCrypt (<code>app.js</code>, <code>index.html</code>, <code>sw.js</code>, <code>js/</code>, <code>veracrypt/</code>, <code>tools/</code>):</strong>
+                                Fixed V1/V2 unlock <code>keyfileBytes</code> <code>ReferenceError</code>, added decompression caps (512 MB in <code>decompressDeflateRaw</code>; 2 GB/entry &amp; 10 GB total in <code>decrypt.ps1</code>), removed <code>'unsafe-inline'</code> from <code>index.html</code> meta CSP, defaulted Paper-Safe plaintext password embedding unchecked, bounded Argon2id/V2 PBKDF2 parameters, expanded <code>.fill(0)</code> zeroization, blocked <code>.svg</code>/<code>.svgz</code>/HTML/XHTML Open-in-Tab, escaped QR SVG/HTML outputs, used CSPRNG IDs via <code>crypto.getRandomValues()</code>, skipped symlinks in <code>encrypt.ps1</code>, and switched <code>decrypt.ps1</code> MAC check to constant-time. Hardened <code>sw.js</code> (safe media MIME allowlist, same-origin app shell message check, 2 MiB <code>Range</code> clamp, CSPRNG <code>requestId</code>, same-origin redirect cache guard) and VeraCrypt modules (<code>MAX_PIM = 100000</code>, <code>512 MB</code> create cap, NTFS/WASM OOM &amp; INDX depth caps, header-overlap guard, <code>state.busy</code> guards, bidi/device-name sanitization; 54/54 VeraCrypt tests). Note: <code>C1</code> (Duress Decoy container format redesign) remains deferred as separate design work.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── RELEASE v2026.12.21.3 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.3">
+                <div class="cl-marker">🔎</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.3</h2>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">SEO</span>
+                            <span class="cl-tag">Structured Data</span>
+                            <span class="cl-tag">VeraCrypt (.hc)</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">SEO</span>
+                            <div>
+                                <strong>VeraCrypt &amp; Root SEO / Structured Data Refresh (<code>index.html</code>, <code>veracrypt/index.html</code>, <code>sitemap.xml</code>):</strong>
+                                Updated <code>softwareVersion</code>, added VeraCrypt (<code>.hc</code>) NTFS/FAT32/exFAT keywords and <code>featureList</code> entries, added <code>FAQPage</code> JSON-LD and updated OG/Twitter/robots metadata on <code>/veracrypt/</code> (fixing keyfile wording to commutative), and raised <code>/veracrypt/</code> in <code>sitemap.xml</code> to priority <code>0.9</code> (<code>weekly</code>, <code>lastmod 2026-12-21</code>).
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- ── RELEASE v2026.12.21.2 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.2">
+                <div class="cl-marker">📚</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.21.2</h2>
+                            <span class="cl-badge cl-badge--date">December 21, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Documentation</span>
+                            <span class="cl-tag">VeraCrypt (.hc)</span>
+                            <span class="cl-tag">Read-Only NTFS</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Docs</span>
+                            <div>
+                                <strong>Documentation Sync for VeraCrypt (<code>.hc</code>) &amp; Read-Only NTFS (<code>PROJECT_MEMORY.md</code>, <code>CHANGELOG.md</code>, <code>change-log/index.html</code>, <code>README.md</code>):</strong>
+                                Synchronized project memory, changelog, web changelog portal, and README badges/feature tables for the offline VeraCrypt (<code>.hc</code>) tool and pure-JS read-only NTFS reader.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
             <!-- ── RELEASE v2026.12.21.1 ── -->
-            <article class="cl-card cl-card--latest" data-version="v8">
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.21.1">
                 <div class="cl-marker">🔐</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.21.1 — Offline VeraCrypt (.hc) &amp; Read-Only NTFS</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <h2 class="cl-version-title">v2026.12.21.1</h2>
                             <span class="cl-badge cl-badge--date">December 21, 2026</span>
                         </div>
                         <div class="cl-tags">
@@ -820,47 +1007,9 @@
                             <span class="cl-tag">AES-256-XTS</span>
                             <span class="cl-tag">fatfs-wasm</span>
                             <span class="cl-tag">Isolated CSP</span>
-                            <span class="cl-tag">Security Hardening</span>
-                            <span class="cl-tag">Responsive Shell</span>
-                            <span class="cl-tag">Virtual Explorer</span>
                         </div>
                     </header>
                     <ul class="cl-bullets">
-                        <li>
-                            <span class="cl-bullet cl-bullet--new">New</span>
-                            <div>
-                                <strong>VeraCrypt Virtual Explorer, SW Update Banner &amp; Ecosystem UI Bug-Fix Pass (<code>veracrypt/vc-explorer-bridge.js</code>, <code>js/document-viewer.js</code>, <code>js/text-editor.js</code>, <code>js/media-player.js</code>, <code>js/nav-shell.js</code>, <code>css/media-player.css</code>, <code>styles.css</code>, <code>404.html</code>, section pages — December 22, 2026):</strong>
-                                Added full in-container previews inside <code>/veracrypt/</code> reusing ZevSafe's lazy-loaded Media Player, Image Lightbox, Document/PDF Viewer, and Text Editor with search, category filter tabs, List/Grid toggle, bounded lazy photo thumbnails, <code>+ New Note</code> (FAT/exFAT write-back; read-only gated on NTFS), XSS-safe Markdown rendering, tracked Blob URL cleanup, <code>#vc-toast-container</code>, and <code>#vc-update-banner</code> (<code>SKIP_WAITING</code>). Hardened <code>nav-shell.js</code> (focus-trap, blur-on-close, <code>focusin</code> + iOS bounce clamping), fixed VeraCrypt busy/reset/contrast bugs (<code>VC-C1..C2</code>, <code>VC-H1..H5</code>, <code>VC-M1..M4</code>, <code>VC-M7</code>), and fixed core/subpage UI issues (<code>ECO-C1..C5</code>, <code>ECO-H1..H6</code>, <code>ECO-M1..M4</code>, <code>404.html</code> root-relative paths). Added <code>./veracrypt/vc-explorer-bridge.js</code> to SW precache and <code>test/veracrypt/test-veracrypt-explorer.js</code> (10/10 passing).
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-bullet cl-bullet--fix">Fix</span>
-                            <div>
-                                <strong>VeraCrypt Post-Unlock Blank File List Fix (<code>veracrypt/veracrypt.js</code>):</strong>
-                                Fixed a regression where unlocking or creating a <code>.hc</code> container rendered an empty file table with missing breadcrumbs because <code>enterSession()</code> called <code>renderDirectory('/')</code> while <code>state.busy</code> was still <code>true</code>. Passed <code>force = true</code> from <code>enterSession()</code> so files appear immediately on desktop and Android while keeping user clicks guarded during async operations.
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-bullet cl-bullet--ui">UI</span>
-                            <div>
-                                <strong>Universal Cross-Device Responsive Shell &amp; 37-Page Upgrade (<code>css/responsive-shell.css</code>, <code>js/nav-shell.js</code>, <code>styles.css</code>, <code>css/media-player.css</code>, <code>veracrypt/</code>, <code>blog/</code>, <code>knowledge/</code>, <code>change-log/</code>, <code>device-power/</code>, <code>how-to-use-zevsafe/</code>, <code>security-audit/</code>, <code>404.html</code>, <code>index.html</code> — December 21, 2026):</strong>
-                                Added a zero-dependency, CSP-clean shared responsive shell (<code>.zs-header</code> with auto-hide, <code>.zs-drawer</code> with focus trap/Escape/scroll-lock, <code>.zs-theme-btn</code>, wrapped <code>.zs-footer</code>, <code>.zs-table-scroll</code>, <code>.zs-stack-table</code>, and <code>.zs-modal-sheet</code>) across all 37 app HTML pages from 280px legacy/foldables to 4K/TV. Added full device breakpoints (<code>&lt;= 300px</code>/<code>360px</code>, <code>&lt;= 560px</code> stacked mobile cards, <code>&lt;= 640px</code> <code>100dvh</code> safe-area sheets, short landscape phones, <code>&gt;= 1920px</code>/<code>2560px</code> readable caps, <code>&gt;= 44px</code> touch targets, <code>16px</code> iOS zoom guard, <code>backdrop-filter: none</code> on touch, <code>prefers-reduced-motion</code>, and <code>forced-colors</code>). Removed external font links from <code>404.html</code>, cleaned inline styles from <code>blog/index.html</code> &amp; <code>knowledge/index.html</code>, precached <code>responsive-shell.css</code> &amp; <code>nav-shell.js</code>, and added <code>test/ui/test-responsive-ecosystem.js</code> (56/56 passing).
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-bullet cl-bullet--sec">Security</span>
-                            <div>
-                                <strong>Security Hardening Audit Pass — Core, Service Worker &amp; VeraCrypt (<code>app.js</code>, <code>index.html</code>, <code>sw.js</code>, <code>js/</code>, <code>veracrypt/</code>, <code>tools/</code> — December 21, 2026):</strong>
-                                Fixed V1/V2 unlock <code>keyfileBytes</code> <code>ReferenceError</code>, added decompression caps (512 MB in <code>decompressDeflateRaw</code>; 2 GB/entry &amp; 10 GB total in <code>decrypt.ps1</code>), removed <code>'unsafe-inline'</code> from <code>index.html</code> meta CSP, defaulted Paper-Safe plaintext password embedding unchecked, bounded Argon2id/V2 PBKDF2 parameters, expanded <code>.fill(0)</code> zeroization, blocked <code>.svg</code>/<code>.svgz</code>/HTML/XHTML Open-in-Tab, escaped QR SVG/HTML outputs, used CSPRNG IDs via <code>crypto.getRandomValues()</code>, skipped symlinks in <code>encrypt.ps1</code>, and switched <code>decrypt.ps1</code> MAC check to constant-time. Hardened <code>sw.js</code> (safe media MIME allowlist, same-origin app shell message check, 2 MiB <code>Range</code> clamp, CSPRNG <code>requestId</code>, same-origin redirect cache guard) and VeraCrypt modules (<code>MAX_PIM = 100000</code>, <code>512 MB</code> create cap, NTFS/WASM OOM &amp; INDX depth caps, header-overlap guard, <code>state.busy</code> guards, bidi/device-name sanitization; 54/54 VeraCrypt tests). Note: <code>C1</code> (Duress Decoy container format redesign) remains deferred as separate design work.
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-bullet cl-bullet--new">SEO</span>
-                            <div>
-                                <strong>VeraCrypt &amp; Root SEO / Structured Data Refresh (<code>index.html</code>, <code>veracrypt/index.html</code>, <code>sitemap.xml</code>):</strong>
-                                Updated <code>softwareVersion</code> to <code>2026.12.21.2</code>, added VeraCrypt (<code>.hc</code>) NTFS/FAT32/exFAT keywords and <code>featureList</code> entries, added <code>FAQPage</code> JSON-LD and updated OG/Twitter/robots metadata on <code>/veracrypt/</code> (fixing keyfile wording to commutative), and raised <code>/veracrypt/</code> in <code>sitemap.xml</code> to priority <code>0.9</code> (<code>weekly</code>, <code>lastmod 2026-12-21</code>).
-                            </div>
-                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">New</span>
                             <div>
@@ -2045,7 +2194,6 @@
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">Version 8.19.0 (WEB-VERSION-78)</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">November 7, 2026</span>
                         </div>
                         <div class="cl-tags">
@@ -3585,7 +3733,6 @@
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">Version 6.9.0 (WEB-VERSION-78)</h2>
-                            <span class="cl-badge cl-badge--latest">🟢 Latest Release</span>
                             <span class="cl-badge cl-badge--date">October 20, 2026</span>
                         </div>
                         <div class="cl-tags">

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Shared helper functions for ZevSafe Father-of-Main release, rollback, and history scripts.
 .DESCRIPTION
@@ -501,6 +501,245 @@ function Prepend-ChangelogEntry {
 
     Write-Utf8NoBom -Path $changelogPath -Content $newContent
     Write-Host "[sync] Prepended CHANGELOG.md entry for [$Tag]" -ForegroundColor Green
+}
+
+function ConvertTo-HtmlEncodedText {
+    param(
+        [AllowEmptyString()]
+        [string]$Value
+    )
+
+    if ($null -eq $Value) {
+        return ''
+    }
+
+    return [System.Net.WebUtility]::HtmlEncode($Value)
+}
+
+function Get-FileNewline {
+    param(
+        [AllowEmptyString()]
+        [string]$Content
+    )
+
+    if ($null -ne $Content -and $Content.Contains("`r`n")) {
+        return "`r`n"
+    }
+    return "`n"
+}
+
+function Sync-PortalVersionReferences {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$Tag,
+        [Parameter(Mandatory = $true)]
+        [string]$Summary,
+        [string]$Date = ''
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Date)) {
+        $Date = (Get-Date).ToString('yyyy-MM-dd')
+    }
+
+    $plainVersion = $Tag.TrimStart('v')
+    $shieldsTag = $Tag -replace '-', '--'
+    $safeSummary = ConvertTo-HtmlEncodedText -Value $Summary
+    $safeTag = ConvertTo-HtmlEncodedText -Value $Tag
+
+    $displayDate = $Date
+    $parsedDate = [datetime]::MinValue
+    if ([datetime]::TryParseExact($Date, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$parsedDate)) {
+        $displayDate = $parsedDate.ToString('MMMM d, yyyy', [System.Globalization.CultureInfo]::InvariantCulture)
+    }
+    $safeDisplayDate = ConvertTo-HtmlEncodedText -Value $displayDate
+
+    # Read internal SW APP_VERSION (never modified here) for README/PROJECT_MEMORY labels
+    $swAppVersion = 'v81'
+    $swPath = Join-Path $RepoRoot 'sw.js'
+    if ([System.IO.File]::Exists($swPath)) {
+        $swText = Read-Utf8Text -Path $swPath
+        if ($swText -match '(?m)^\s*const\s+APP_VERSION\s*=\s*[''"]([^''"]+)[''"]\s*;') {
+            $swAppVersion = $Matches[1]
+        }
+    }
+
+    # 1. index.html
+    $indexPath = Join-Path $RepoRoot 'index.html'
+    if ([System.IO.File]::Exists($indexPath)) {
+        $text = Read-Utf8Text -Path $indexPath
+        $updated = $text
+
+        $updated = [regex]::Replace(
+            $updated,
+            '("softwareVersion"\s*:\s*")[^"]*(")',
+            "`${1}$plainVersion`${2}",
+            1
+        )
+        $updated = [regex]::Replace(
+            $updated,
+            '(title="View Release Changelog \()[^)]*(\)")',
+            "`${1}$safeTag`${2}",
+            1
+        )
+        $updated = [regex]::Replace(
+            $updated,
+            '(<span class="nav-badge-pill nav-badge-pill--muted">)[^<]*(</span>)',
+            "`${1}$safeTag`${2}",
+            1
+        )
+        $updated = [regex]::Replace(
+            $updated,
+            '(<a href="\./change-log/" class="mobile-nav-link">[\s\S]*?<span class="mn-badge">)[^<]*(</span>)',
+            "`${1}$safeTag`${2}",
+            1
+        )
+        $updated = [regex]::Replace(
+            $updated,
+            '(<a href="\./change-log/">Changelog \()[^)]*(\)</a>)',
+            "`${1}$safeTag`${2}",
+            1
+        )
+
+        if ($updated -ne $text) {
+            Write-Utf8NoBom -Path $indexPath -Content $updated
+            Write-Host "[sync] Updated index.html -> $Tag" -ForegroundColor Green
+        }
+    }
+
+    # 2. veracrypt/index.html
+    $vcIndexPath = Join-Path $RepoRoot 'veracrypt\index.html'
+    if ([System.IO.File]::Exists($vcIndexPath)) {
+        $text = Read-Utf8Text -Path $vcIndexPath
+        $updated = [regex]::Replace(
+            $text,
+            '("softwareVersion"\s*:\s*")[^"]*(")',
+            "`${1}$plainVersion`${2}",
+            1
+        )
+        if ($updated -ne $text) {
+            Write-Utf8NoBom -Path $vcIndexPath -Content $updated
+            Write-Host "[sync] Updated veracrypt/index.html -> $Tag" -ForegroundColor Green
+        }
+    }
+
+    # 3. README.md
+    $readmePath = Join-Path $RepoRoot 'README.md'
+    if ([System.IO.File]::Exists($readmePath)) {
+        $text = Read-Utf8Text -Path $readmePath
+        $updated = $text
+
+        $updated = [regex]::Replace(
+            $updated,
+            '\[!\[Release:[^\]]*\]\(https://img\.shields\.io/badge/Release-[^)]*\)\]\(CHANGELOG\.md\)',
+            "[![Release: $Tag](https://img.shields.io/badge/Release-$shieldsTag-06b6d4?style=for-the-badge)](CHANGELOG.md)",
+            1
+        )
+        $updated = [regex]::Replace(
+            $updated,
+            '(?m)^(> [^\r\n]*?\*\*Current release \u2014 `)[^`]+(`\s*\(SW internal `)[^`]+(`\):\*\*)',
+            "`${1}$Tag`${2}$swAppVersion`${3}",
+            1
+        )
+
+        if ($updated -ne $text) {
+            Write-Utf8NoBom -Path $readmePath -Content $updated
+            Write-Host "[sync] Updated README.md -> $Tag" -ForegroundColor Green
+        }
+    }
+
+    # 4. PROJECT_MEMORY.md
+    $memoryPath = Join-Path $RepoRoot 'PROJECT_MEMORY.md'
+    if ([System.IO.File]::Exists($memoryPath)) {
+        $text = Read-Utf8Text -Path $memoryPath
+        $emDash = [char]0x2014
+        $updated = [regex]::Replace(
+            $text,
+            '(?m)^> \*\*Web Portal Version:\*\* `[^`]+`[^\r\n]*\r?$',
+            "> **Web Portal Version:** ``$Tag`` (Service Worker internal ``$swAppVersion``) $emDash **PRODUCTION RELEASE**  ",
+            1
+        )
+        if ($updated -ne $text) {
+            Write-Utf8NoBom -Path $memoryPath -Content $updated
+            Write-Host "[sync] Updated PROJECT_MEMORY.md -> $Tag" -ForegroundColor Green
+        }
+    }
+
+    # 5. change-log/index.html
+    $clPath = Join-Path $RepoRoot 'change-log\index.html'
+    if ([System.IO.File]::Exists($clPath)) {
+        $text = Read-Utf8Text -Path $clPath
+        $newline = Get-FileNewline -Content $text
+        $updated = $text
+
+        # Update hero stat Latest Version
+        $updated = [regex]::Replace(
+            $updated,
+            '(<span class="cl-stat-val cl-stat-val--teal">)[^<]*(</span>)',
+            "`${1}$safeTag`${2}",
+            1
+        )
+
+        # Skip card prepend if this release tag card already exists (idempotent)
+        $escapedTagAttr = [regex]::Escape("data-release-tag=`"$Tag`"")
+        if ($updated -notmatch $escapedTagAttr) {
+            # Demote existing cl-card--latest cards and remove their "Latest Release" badge
+            $updated = $updated -replace 'class="cl-card cl-card--latest"', 'class="cl-card"'
+            $updated = [regex]::Replace(
+                $updated,
+                '[ \t]*<span class="cl-badge cl-badge--latest">[^<]*Latest Release</span>\r?\n?',
+                ''
+            )
+
+            $boxRule = ([string][char]0x2500) + ([string][char]0x2500)
+            $emDash = [char]0x2014
+            $rocketEmoji = [char]::ConvertFromUtf32(0x1F680)
+            $cardLines = @(
+                "",
+                "            <!-- $boxRule RELEASE $safeTag $boxRule -->",
+                "            <article class=`"cl-card cl-card--latest`" data-version=`"v2026`" data-release-tag=`"$safeTag`">",
+                "                <div class=`"cl-marker`">$rocketEmoji</div>",
+                "                <div class=`"cl-content`">",
+                "                    <header class=`"cl-card-header`">",
+                "                        <div class=`"cl-card-title-group`">",
+                "                            <h2 class=`"cl-version-title`">$safeTag $emDash $safeSummary</h2>",
+                "                            <span class=`"cl-badge cl-badge--latest`">Latest Release</span>",
+                "                            <span class=`"cl-badge cl-badge--date`">$safeDisplayDate</span>",
+                "                        </div>",
+                "                        <div class=`"cl-tags`">",
+                "                            <span class=`"cl-tag`">Release</span>",
+                "                        </div>",
+                "                    </header>",
+                "                    <ul class=`"cl-bullets`">",
+                "                        <li>",
+                "                            <span class=`"cl-bullet cl-bullet--new`">Release</span>",
+                "                            <div>",
+                "                                <strong>${safeTag}:</strong> $safeSummary",
+                "                            </div>",
+                "                        </li>",
+                "                    </ul>",
+                "                </div>",
+                "            </article>"
+            )
+            $cardBlock = ($cardLines -join $newline) + $newline
+
+            $mainAnchor = '<main id="main-content" tabindex="-1" class="cl-timeline">'
+            $anchorIdx = $updated.IndexOf($mainAnchor, [System.StringComparison]::Ordinal)
+            if ($anchorIdx -ge 0) {
+                $insertPos = $anchorIdx + $mainAnchor.Length
+                $updated = $updated.Insert($insertPos, $newline + $cardBlock)
+            }
+            else {
+                Write-Host '[sync] Warning: cl-timeline anchor not found in change-log/index.html; card not prepended.' -ForegroundColor Yellow
+            }
+        }
+
+        if ($updated -ne $text) {
+            Write-Utf8NoBom -Path $clPath -Content $updated
+            Write-Host "[sync] Updated change-log/index.html -> $Tag" -ForegroundColor Green
+        }
+    }
 }
 
 function Confirm-ReleaseAction {

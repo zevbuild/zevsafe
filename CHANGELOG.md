@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.22.2] - 2026-12-22
+
+- Automate Father-of-Main version sync across portal and docs
+
 ## [v2026.12.22.1] - 2026-12-22
 
 - Add full Virtual Explorer to VeraCrypt (.hc) and fix audited UI bugs
