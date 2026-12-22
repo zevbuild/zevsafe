@@ -127,6 +127,30 @@
 
         const newBlob = new Blob([updatedText], { type: 'text/plain;charset=utf-8' });
 
+        // 0. Host-specific save hook (e.g. VeraCrypt Virtual Explorer FAT/exFAT write-back)
+        if (typeof global.onZevSaveEditedFile === 'function') {
+            try {
+                await global.onZevSaveEditedFile(currentEditingPath, updatedText, newBlob);
+            } catch (err) {
+                showToast(`Failed to save "${currentEditingPath.split('/').pop()}": ${err && err.message ? err.message : err}`, 'error');
+                return;
+            }
+            if (docViewer && typeof docViewer.setTextContent === 'function') {
+                docViewer.setTextContent(updatedText, newBlob);
+            }
+            _hasUnsavedChanges = false;
+            const lines = updatedText.split('\n');
+            if (meta) meta.textContent = `${lines.length} lines · ${formatBytes(newBlob.size)} · (Edited)`;
+            if (saveBtn) {
+                const orig = saveBtn.textContent;
+                saveBtn.textContent = '✅ Saved';
+                setTimeout(() => { if (saveBtn) saveBtn.textContent = orig; }, 1500);
+            }
+            const currentTextFilename = state.currentTextFilename || currentEditingPath.split('/').pop();
+            showToast(`Changes saved to "${currentTextFilename}"`, 'success');
+            return;
+        }
+
         // 1. Push update back into document-viewer state
         if (docViewer && typeof docViewer.setTextContent === 'function') {
             docViewer.setTextContent(updatedText, newBlob);
@@ -193,6 +217,40 @@
     // ─── Create new text note ─────────────────────────────────────────────────
 
     async function createNewTextFile() {
+        // Host-specific create hook (e.g. VeraCrypt Virtual Explorer FAT/exFAT write-back)
+        if (typeof global.onZevCreateNewFile === 'function') {
+            const inputName = prompt('Enter filename for new text note:', 'note.txt');
+            if (!inputName) return;
+            let filename = inputName.trim();
+            if (!filename) return;
+            filename = filename.replace(/[\/\\]/g, '');
+            if (!filename) return;
+            if (!filename.includes('.')) filename += '.txt';
+
+            const explorerDir = global.explorerCurrentDir || '';
+            const prefix = explorerDir ? (explorerDir.replace(/\/+$/, '') + '/') : '';
+            const newPath = prefix + filename;
+
+            const emptyBlob = new Blob([''], { type: 'text/plain;charset=utf-8' });
+            let createdPath = newPath;
+            try {
+                const hookResult = await global.onZevCreateNewFile(filename, '', emptyBlob);
+                if (typeof hookResult === 'string' && hookResult) createdPath = hookResult;
+                if (hookResult === false) return;
+            } catch (err) {
+                showToast(`Failed to create "${filename}": ${err && err.message ? err.message : err}`, 'error');
+                return;
+            }
+
+            showToast(`Created note "${filename}". Opening editor...`, 'success');
+            const docViewer = global.ZevDocViewer;
+            if (docViewer && typeof docViewer.openTextViewerByPath === 'function') {
+                await docViewer.openTextViewerByPath(createdPath);
+            }
+            if (!_isEditingText) toggleTextEditMode();
+            return;
+        }
+
         const v3Vault            = getV3Vault();
         const decryptedZip       = getDecryptedZip();
         const decryptedFolderName = global.currentDecryptedFolderName || '';

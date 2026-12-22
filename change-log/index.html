@@ -141,6 +141,12 @@
             color: transparent;
             line-height: 1.15;
         }
+        html.light-theme .cl-hero h1 {
+            background: linear-gradient(135deg, #0f172a 20%, #4c1d95 70%, #0f766e 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
         .cl-hero p {
             font-size: 1.05rem;
@@ -203,7 +209,7 @@
         /* Filter & Search Bar */
         .cl-toolbar {
             position: sticky;
-            top: 1rem;
+            top: calc(var(--zs-header-h, 64px) + 0.75rem);
             z-index: 100;
             background: rgba(10, 12, 32, 0.85);
             backdrop-filter: blur(20px);
@@ -616,6 +622,16 @@
             box-shadow: 0 12px 40px -4px rgba(109,40,217,0.65);
         }
 
+        /* Universal Cross-Device Responsive Hardening (base rules before media queries) */
+        .cl-shell {
+            padding-left: max(1.25rem, env(safe-area-inset-left));
+            padding-right: max(1.25rem, env(safe-area-inset-right));
+            overflow-x: clip;
+        }
+        .cl-content, .cl-card-header, .cl-bullet { min-width: 0; overflow-wrap: break-word; }
+        .cl-content code, .cl-bullet code { overflow-wrap: anywhere; }
+        .cl-content pre, .cl-content table { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
         /* Mobile Adjustments */
         @media (max-width: 640px) {
             .cl-shell { padding: 0 max(1rem, env(safe-area-inset-left)) 4rem max(1rem, env(safe-area-inset-right)); gap: 2rem; }
@@ -625,21 +641,11 @@
             .cl-marker { width: 42px; height: 42px; font-size: 1.1rem; }
             .cl-content { padding: 1.25rem 1.2rem; }
             .cl-version-title { font-size: 1.2rem; }
-            .cl-toolbar { top: 0.5rem; padding: 0.6rem 0.85rem; }
+            .cl-toolbar { top: calc(var(--zs-header-h, 60px) + 0.5rem); padding: 0.6rem 0.85rem; }
             .cl-search-box { min-width: 100%; }
             .cl-search-input { font-size: 16px; }
             .cl-filter-chips { width: 100%; justify-content: flex-start; }
         }
-
-        /* Universal Cross-Device Responsive Hardening */
-        .cl-shell {
-            padding-left: max(1.25rem, env(safe-area-inset-left));
-            padding-right: max(1.25rem, env(safe-area-inset-right));
-            overflow-x: clip;
-        }
-        .cl-content, .cl-card-header, .cl-bullet { min-width: 0; overflow-wrap: break-word; }
-        .cl-content code, .cl-bullet code { overflow-wrap: anywhere; }
-        .cl-content pre, .cl-content table { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
         @media (max-width: 820px) {
             .cl-stat-card, .cl-toolbar, .cl-content { backdrop-filter: none; -webkit-backdrop-filter: none; }
         }
@@ -816,9 +822,17 @@
                             <span class="cl-tag">Isolated CSP</span>
                             <span class="cl-tag">Security Hardening</span>
                             <span class="cl-tag">Responsive Shell</span>
+                            <span class="cl-tag">Virtual Explorer</span>
                         </div>
                     </header>
                     <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>VeraCrypt Virtual Explorer, SW Update Banner &amp; Ecosystem UI Bug-Fix Pass (<code>veracrypt/vc-explorer-bridge.js</code>, <code>js/document-viewer.js</code>, <code>js/text-editor.js</code>, <code>js/media-player.js</code>, <code>js/nav-shell.js</code>, <code>css/media-player.css</code>, <code>styles.css</code>, <code>404.html</code>, section pages — December 22, 2026):</strong>
+                                Added full in-container previews inside <code>/veracrypt/</code> reusing ZevSafe's lazy-loaded Media Player, Image Lightbox, Document/PDF Viewer, and Text Editor with search, category filter tabs, List/Grid toggle, bounded lazy photo thumbnails, <code>+ New Note</code> (FAT/exFAT write-back; read-only gated on NTFS), XSS-safe Markdown rendering, tracked Blob URL cleanup, <code>#vc-toast-container</code>, and <code>#vc-update-banner</code> (<code>SKIP_WAITING</code>). Hardened <code>nav-shell.js</code> (focus-trap, blur-on-close, <code>focusin</code> + iOS bounce clamping), fixed VeraCrypt busy/reset/contrast bugs (<code>VC-C1..C2</code>, <code>VC-H1..H5</code>, <code>VC-M1..M4</code>, <code>VC-M7</code>), and fixed core/subpage UI issues (<code>ECO-C1..C5</code>, <code>ECO-H1..H6</code>, <code>ECO-M1..M4</code>, <code>404.html</code> root-relative paths). Added <code>./veracrypt/vc-explorer-bridge.js</code> to SW precache and <code>test/veracrypt/test-veracrypt-explorer.js</code> (10/10 passing).
+                            </div>
+                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--fix">Fix</span>
                             <div>

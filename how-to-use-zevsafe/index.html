@@ -189,6 +189,12 @@
             color: transparent;
             line-height: 1.15;
         }
+        html.light-theme .guide-hero h1 {
+            background: linear-gradient(135deg, #0f172a 20%, #4c1d95 70%, #0f766e 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
         .guide-hero p {
             font-size: 1.05rem;
@@ -223,7 +229,7 @@
         }
 
         .guide-nav-btn:hover {
-            color: #fff;
+            color: var(--text);
             background: rgba(139, 92, 246, 0.15);
             border-color: rgba(139, 92, 246, 0.4);
             transform: translateY(-1px);
@@ -238,7 +244,7 @@
         .guide-nav-btn--tech:hover {
             background: rgba(20, 184, 166, 0.18);
             border-color: rgba(20, 184, 166, 0.6);
-            color: #fff;
+            color: var(--text);
         }
 
         /* Section Headings */
@@ -257,7 +263,7 @@
             font-size: 1.35rem;
             font-weight: 800;
             letter-spacing: -0.02em;
-            color: #fff;
+            color: var(--text);
         }
 
         .guide-section-label::after {
@@ -343,7 +349,7 @@
             font-size: 1rem;
             font-weight: 700;
             margin-bottom: 0.4rem;
-            color: #fff;
+            color: var(--text);
             display: flex;
             align-items: center;
             gap: 0.5rem;
@@ -406,7 +412,7 @@
         .feature-box h4 {
             font-size: 0.95rem;
             font-weight: 700;
-            color: #fff;
+            color: var(--text);
         }
 
         .feature-box p {
@@ -510,7 +516,7 @@
         }
 
         .crypto-table td:first-child { color: var(--text-2); width: 35%; font-weight: 500; }
-        .crypto-table td:nth-child(2) { color: #fff; font-weight: 600; }
+        .crypto-table td:nth-child(2) { color: var(--text); font-weight: 600; }
         .crypto-table td:last-child { color: var(--text-2); font-size: 0.82rem; }
         .crypto-table tr:last-child td { border-bottom: none; }
 
@@ -566,7 +572,7 @@
             width: 100%;
             background: none;
             border: none;
-            color: #fff;
+            color: var(--text);
             font-family: var(--font-body);
             font-size: 0.92rem;
             font-weight: 600;
@@ -623,7 +629,7 @@
             font-size: 1.8rem;
             font-weight: 900;
             letter-spacing: -0.03em;
-            color: #fff;
+            color: var(--text);
         }
 
         .cta-block p { color: var(--text-2); font-size: 0.92rem; max-width: 440px; line-height: 1.68; }
@@ -649,6 +655,27 @@
             box-shadow: 0 12px 40px -4px rgba(109,40,217,0.65);
         }
 
+        /* Light Theme Overrides */
+        html.light-theme .guide-nav-btn {
+            background: rgba(15, 23, 42, 0.04);
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #334155;
+        }
+        html.light-theme .guide-nav-btn--tech {
+            background: rgba(13, 148, 136, 0.1);
+            border-color: rgba(13, 148, 136, 0.35);
+            color: #0f766e;
+        }
+        html.light-theme .badge-pill--optional { background: rgba(15, 23, 42, 0.08); }
+        html.light-theme .badge-pill--recommended { color: #047857; }
+        html.light-theme .tip-title--green { color: #047857; }
+        html.light-theme .tip-title--red { color: #be123c; }
+        html.light-theme .tip-title--yellow { color: #b45309; }
+        html.light-theme .cta-block {
+            background: linear-gradient(135deg, rgba(109, 40, 217, 0.1), rgba(13, 148, 136, 0.1));
+            border-color: rgba(109, 40, 217, 0.25);
+        }
+
         /* Universal Cross-Device Responsive Hardening */
         .guide-shell {
             padding-left: max(1.25rem, env(safe-area-inset-left));
@@ -660,7 +687,6 @@
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
         }
-        .crypto-table { display: block; width: 100%; }
         .guide-shell code, .guide-shell p, .guide-shell li, .guide-shell h1, .guide-shell h2, .guide-shell h3 {
             overflow-wrap: break-word;
         }
@@ -669,8 +695,9 @@
             .guide-shell [class*="card"], .guide-nav-bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
         }
         @media (max-width: 640px) {
-            .guide-shell { gap: 2.25rem; padding-bottom: 4rem; }
+            .guide-shell { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); gap: 2.25rem; padding-bottom: 4rem; }
             .guide-nav-bar { flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+            .crypto-table { display: block; width: 100%; }
         }
         @media (max-width: 360px) {
             .guide-shell { padding-left: 0.7rem; padding-right: 0.7rem; }

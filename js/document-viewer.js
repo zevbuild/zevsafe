@@ -29,7 +29,10 @@
         if (_textEditorLoadingPromise) return _textEditorLoadingPromise;
         _textEditorLoadingPromise = new Promise((resolve, reject) => {
             const script  = document.createElement('script');
-            script.src    = './js/text-editor.js';
+            const base    = (typeof global.ZEV_ASSET_BASE === 'string' && global.ZEV_ASSET_BASE)
+                ? global.ZEV_ASSET_BASE.replace(/\/?$/, '/')
+                : './';
+            script.src    = base + 'js/text-editor.js';
             script.async  = true;
             script.onload = () => {
                 if (global.ZevTextEditor && typeof global.ZevTextEditor.initUI === 'function') {
@@ -182,9 +185,14 @@
         if (copyBtn) { copyBtn.classList.remove('d-none'); copyBtn.style.display = 'inline-flex'; }
         if (openTabBtn) { openTabBtn.classList.add('d-none'); openTabBtn.style.display = 'none'; }
         if (editBtn) {
-            editBtn.classList.remove('d-none');
-            editBtn.style.display = 'inline-flex';
-            editBtn.textContent = '✏️ Edit';
+            if (global.ZEV_READONLY_SESSION === true) {
+                editBtn.classList.add('d-none');
+                editBtn.style.display = 'none';
+            } else {
+                editBtn.classList.remove('d-none');
+                editBtn.style.display = 'inline-flex';
+                editBtn.textContent = '✏️ Edit';
+            }
         }
         if (saveBtn) { saveBtn.classList.add('d-none'); saveBtn.style.display = 'none'; }
 
@@ -521,6 +529,7 @@
 
         // ✏️ Edit button: lazy-load text-editor.js on first click, then toggle
         textEditBtn?.addEventListener('click', async () => {
+            if (global.ZEV_READONLY_SESSION === true) return;
             try {
                 await ensureTextEditorLoaded();
                 if (global.ZevTextEditor && typeof global.ZevTextEditor.toggleTextEditMode === 'function') {

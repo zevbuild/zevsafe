@@ -23,8 +23,14 @@
     --teal-glow:   rgba(20, 184, 166, 0.3);
 
     --text:        #f1f5f9;
+    --text-1:      #f1f5f9;
     --text-2:      #94a3b8;
     --text-3:      #7c8ba1; /* Dark theme: 5.70:1 contrast against #08091a (Exceeds WCAG 2.1 AA) */
+    --text-primary:   #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted:     #94a3b8;
+    --bg-card:        #0e1024;
+    --bg-card-hover:  rgba(255, 255, 255, 0.06);
 
     --danger:      #f43f5e;
     --warn:        #f59e0b;
@@ -100,6 +106,8 @@ body {
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-body);
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -2278,7 +2286,7 @@ body {
         background: radial-gradient(circle at 15% 0%, rgba(109, 40, 217, 0.16) 0%, transparent 45%),
                     radial-gradient(circle at 85% 100%, rgba(20, 184, 166, 0.12) 0%, transparent 45%),
                     var(--bg) !important; /* Retained: overrides desktop fixed background image on mobile */
-        background-attachment: fixed !important; /* Retained: prevents mobile repaint on scrolling */
+        background-attachment: scroll !important;
     }
 
     /* 3. Strip heavy backdrop-filters that cause mobile scroll stutter */
@@ -2286,10 +2294,7 @@ body {
     .card-inner,
     .navbar,
     .telemetry-hud,
-    .hero-tech-line,
-    .cta-block,
-    .cl-toolbar,
-    .sa-toc {
+    .hero-tech-line {
         backdrop-filter: none !important; /* Retained: eliminates expensive mobile GPU blur convolution */
         -webkit-backdrop-filter: none !important; /* Retained: eliminates WebKit mobile GPU blur convolution */
         background: rgba(13, 17, 28, 0.94) !important; /* Retained: provides high contrast solid surface in lieu of blur */
@@ -2431,8 +2436,14 @@ body {
     --border:      rgba(15, 23, 42, 0.08);
     --border-hover:rgba(15, 23, 42, 0.16);
     --text:        #0f172a;
+    --text-1:      #0f172a;
     --text-2:      #475569;
     --text-3:      #475569; /* Light theme: 7.24:1 contrast against #f8fafc (Exceeds WCAG 2.1 AAA) */
+    --text-primary:   #0f172a;
+    --text-secondary: #475569;
+    --text-muted:     #475569;
+    --bg-card:        #ffffff;
+    --bg-card-hover:  rgba(15, 23, 42, 0.05);
     --shadow-card: 0 12px 32px -4px rgba(15, 23, 42, 0.08);
 
     /* Phase 7 WCAG AA Contrast Calibrated Tokens (>= 4.5:1 against #f8fafc & #ffffff) */
@@ -2948,13 +2959,21 @@ body {
 /* ── Light theme contrast overrides for dark-surface modals & panels ── */
 .light-theme .explorer-modal,
 .light-theme .media-modal-container,
+.light-theme .text-modal-container,
 .light-theme .progress-panel-inner,
 .light-theme #vault-health-modal .pw-modal {
     --text: #f1f5f9;
+    --text-1: #f1f5f9;
     --text-2: #94a3b8;
     --text-3: #7c8ba1; /* Contrast 5.70:1 against #08091a (Exceeds WCAG 2.1 AA) */
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #94a3b8;
+    --bg-card: #0e1024;
+    --bg-card-hover: rgba(255, 255, 255, 0.06);
     --border: rgba(255, 255, 255, 0.09);
     --border-hover: rgba(255, 255, 255, 0.18);
+    background: #08091a;
     color: #f1f5f9;
 }
 
@@ -3068,7 +3087,7 @@ body {
 }
 
 .light-theme .text-code-textarea {
-    color: #0f172a;
+    color: #f8fafc;
     background: transparent;
 }
 
@@ -3862,7 +3881,7 @@ body {
     left: auto;
     max-width: 380px;
     width: calc(100% - 32px);
-    z-index: 9999;
+    z-index: 1500;
     padding: 0;
     transform: translateY(140%);
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -6884,7 +6903,7 @@ body {
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 9999;
+    z-index: 1500;
     width: 90%;
     max-width: 580px;
     background: rgba(13, 17, 28, 0.94);
@@ -8054,6 +8073,9 @@ body {
 .modal-card-inset-subtle { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--radius-md); padding: 0.65rem 0.85rem; }
 .modal-heading { margin: 0; font-size: 1.15rem; }
 .modal-heading--light { margin: 0; font-size: 1.15rem; color: #f1f5f9; }
+.light-theme .modal-heading--light { color: #0f172a; }
+.light-theme #vault-health-modal .modal-heading--light { color: #f1f5f9; }
+.health-scan-progress-outer { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin-top: 0.5rem; }
 .modal-section-desc { color: var(--text-secondary); font-size: 0.82rem; }
 .modal-section-title { font-weight: 600; color: var(--text-primary); margin-bottom: 0.3rem; }
 .style-btn-apply-scanned-qr { margin-top: 8px; width: 100%; justify-content: center; }
@@ -8108,6 +8130,9 @@ body {
 .style-salvage-rate { font-size: 1.35rem; font-weight: 700; color: #f59e0b; }
 .style-scanned-banner-hint { color: #cbd5e1; font-size: 0.74rem; margin-top: 3px; }
 .style-scanned-banner-vault { color: #fff; }
+.light-theme .style-paper-safe-scanned-banner { color: #065f46; background: rgba(16, 185, 129, 0.14); border-color: rgba(5, 150, 105, 0.4); }
+.light-theme .style-scanned-banner-vault { color: #064e3b; }
+.light-theme .style-scanned-banner-hint { color: #334155; }
 .style-usb-backup-percent { color: var(--text-muted); font-family: var(--font-mono); }
 .style-usb-backup-progress-card { display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-md); padding: 0.85rem; }
 .style-usb-backup-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #06b6d4); transition: width 0.15s ease; }
@@ -9072,13 +9097,18 @@ html {
     }
 
     .light-theme .pw-modal,
-    .light-theme .explorer-modal,
-    .light-theme .text-modal-container,
     .light-theme .mobile-nav-panel,
     .light-theme .audio-dock,
     .light-theme .toast-item,
     .light-theme .pwa-install-banner {
         background: #ffffff;
+    }
+
+    .light-theme .explorer-modal,
+    .light-theme .text-modal-container,
+    .light-theme #vault-health-modal .pw-modal {
+        background: #08091a;
+        color: #f1f5f9;
     }
 
     .light-theme .vault-card,
@@ -9188,4 +9218,10 @@ html {
     .card-glow {
         display: none;
     }
+}
+
+/* Sticky footer flex layout compatibility for VeraCrypt shell */
+.vc-app-shell {
+    flex: 1 0 auto;
+    padding-bottom: 1rem;
 }

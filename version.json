@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.21.6",
+  "tag": "v2026.12.22.1",
   "branch": "main",
-  "commit": "6a069546c2b0405d8fffc6ec3be5c92256c6aceb",
-  "releasedAt": "2026-12-21T16:33:06Z",
-  "summary": "Fix blank file list after unlocking VeraCrypt (.hc) containers"
+  "commit": "f717f31b837c0215ba9ddcf853e5ea161e422c2a",
+  "releasedAt": "2026-12-22T13:30:38Z",
+  "summary": "Add full Virtual Explorer to VeraCrypt (.hc) and fix audited UI bugs"
 }

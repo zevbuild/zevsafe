@@ -899,7 +899,7 @@
                 const timeStr = Math.floor(video.currentTime);
                 const snapName = `${baseName}_frame_${timeStr}s.png`;
 
-                if (global.currentV3Vault && global.currentV3Vault.editedFiles) {
+                if (global.ZEV_READONLY_SESSION !== true && global.currentV3Vault && global.currentV3Vault.editedFiles) {
                     global.currentV3Vault.editedFiles.set(`snapshots/${snapName}`, blob);
                 }
 

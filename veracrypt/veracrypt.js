@@ -17,6 +17,8 @@
     const MAX_CREATE_MB = 512;
     const WARN_SIZE_MB = 128;
     const HIGH_WARN_SIZE_MB = 512;
+    const THUMB_MAX_FILE_BYTES = 3 * 1024 * 1024; // 3 MB per thumbnail
+    const THUMB_MAX_PER_FOLDER = 24;
     const WINDOWS_RESERVED_NAME_RE = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i;
     const BIDI_CHARS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
@@ -31,9 +33,23 @@
         session: null,
         containerFilename: 'vault.hc',
         currentDir: '/',
+        currentEntries: [],
+        viewMode: 'list', // 'list' | 'grid'
+        activeFilter: 'all',
+        searchQuery: '',
         pendingDelete: null, // { path, name, isDir }
-        lastExportedUrls: []
+        lastExportedUrls: [],
+        thumbUrls: new Set(),
+        thumbObserver: null,
+        thumbLoadedCount: 0,
+        swWaitingWorker: null,
+        swReloading: false
     };
+
+    // ── Bridge Reference ────────────────────────────────
+    function getBridge() {
+        return window.ZevVeraCryptExplorer || null;
+    }
 
     // ── DOM References ──────────────────────────────────
     const el = {};
@@ -56,11 +72,15 @@
             'vc-session', 'session-filename', 'meta-size', 'meta-fs', 'meta-readonly', 'meta-backup', 'meta-dirty',
             'btn-session-export-img', 'btn-save-hc', 'btn-lock-hc',
             'session-progress', 'session-progress-label', 'session-progress-pct', 'session-progress-bar',
-            'vc-browser', 'readonly-notice', 'readonly-notice-text', 'vc-breadcrumbs', 'btn-dir-up', 'btn-new-folder', 'btn-add-files', 'browser-upload-input',
+            'vc-browser', 'readonly-notice', 'readonly-notice-text', 'vc-breadcrumbs',
+            'btn-dir-up', 'btn-vc-new-note', 'btn-new-folder', 'btn-add-files', 'browser-upload-input',
+            'vc-search-input', 'btn-vc-search-clear', 'btn-vc-view-list', 'btn-vc-view-grid', 'vc-filter-tabs',
+            'vc-count-all', 'vc-count-video', 'vc-count-audio', 'vc-count-photo', 'vc-count-doc', 'vc-count-code', 'vc-count-other',
             'new-folder-bar', 'new-folder-name', 'btn-confirm-new-folder', 'btn-cancel-new-folder',
             'delete-confirm-bar', 'delete-confirm-text', 'btn-confirm-delete', 'btn-cancel-delete',
-            'vc-table-wrap', 'vc-file-list', 'vc-empty-dir',
-            'vc-fallback', 'fallback-desc', 'fallback-mount-error', 'btn-export-img'
+            'vc-table-wrap', 'vc-file-table', 'vc-file-list', 'vc-file-grid', 'vc-empty-dir',
+            'vc-fallback', 'fallback-desc', 'fallback-mount-error', 'btn-export-img',
+            'vc-update-banner', 'btn-vc-update-now', 'btn-vc-update-dismiss'
         ];
         for (let i = 0; i < ids.length; i++) {
             el[ids[i]] = document.getElementById(ids[i]);
@@ -90,11 +110,21 @@
         }, 20);
     }
 
+    function scrollElementIntoView(node) {
+        if (!node || typeof node.scrollIntoView !== 'function') return;
+        try {
+            node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (_) {
+            try { node.scrollIntoView(false); } catch (__) {}
+        }
+    }
+
     function showError(title, message) {
         if (el['vc-error-title']) el['vc-error-title'].textContent = title || 'Operation Failed';
         if (el['vc-error-text']) el['vc-error-text'].textContent = message || 'An unexpected error occurred.';
         setHidden(el['vc-error'], false);
         setHidden(el['vc-notice'], true);
+        scrollElementIntoView(el['vc-error']);
         announce((title || 'Error') + ': ' + (message || ''), true);
     }
 
@@ -180,7 +210,7 @@
         link.click();
         document.body.removeChild(link);
         window.setTimeout(function () {
-            URL.revokeObjectURL(url);
+            try { URL.revokeObjectURL(url); } catch (_) {}
             const idx = state.lastExportedUrls.indexOf(url);
             if (idx !== -1) state.lastExportedUrls.splice(idx, 1);
         }, 15000);
@@ -190,6 +220,49 @@
         return new Promise(function (resolve) {
             window.setTimeout(resolve, 25);
         });
+    }
+
+    function closeInlineBars() {
+        state.pendingDelete = null;
+        if (el['new-folder-name']) el['new-folder-name'].value = '';
+        setHidden(el['new-folder-bar'], true);
+        setHidden(el['delete-confirm-bar'], true);
+    }
+
+    // ── Thumbnail Lifecycle (bounded & cleaned on change) ─
+    function revokeAllThumbnails() {
+        if (state.thumbObserver) {
+            try { state.thumbObserver.disconnect(); } catch (_) {}
+            state.thumbObserver = null;
+        }
+        state.thumbUrls.forEach(function (url) {
+            try { URL.revokeObjectURL(url); } catch (_) {}
+        });
+        state.thumbUrls.clear();
+        state.thumbLoadedCount = 0;
+    }
+
+    function getCategoryMeta(name, isDir) {
+        if (isDir) {
+            return { key: 'folder', filterKey: 'folder', icon: '📁', label: 'Folder', action: 'Open', previewable: false };
+        }
+        const bridge = getBridge();
+        const cat = bridge ? bridge.getFileCategory(name) : 'other';
+        if (cat === 'video') return { key: 'video', filterKey: 'video', icon: '🎬', label: 'Video', action: 'Play', previewable: true };
+        if (cat === 'audio') return { key: 'audio', filterKey: 'audio', icon: '🎵', label: 'Audio', action: 'Play', previewable: true };
+        if (cat === 'photo') return { key: 'photo', filterKey: 'photo', icon: '🖼️', label: 'Photo', action: 'View', previewable: true };
+        if (bridge && bridge.isPdfFile(name)) return { key: 'doc', filterKey: 'doc', icon: '📕', label: 'PDF', action: 'Read', previewable: true };
+        if (cat === 'code') {
+            return { key: 'code', filterKey: 'code', icon: '💻', label: 'Code', action: bridge && bridge.isTextOrCodeFile(name) ? 'Read' : 'Download', previewable: !!(bridge && bridge.isTextOrCodeFile(name)) };
+        }
+        if (cat === 'doc') {
+            const isText = !!(bridge && bridge.isTextOrCodeFile(name));
+            return { key: 'doc', filterKey: 'doc', icon: '📄', label: 'Doc', action: isText ? 'Read' : 'Download', previewable: isText };
+        }
+        if (cat === 'archive') {
+            return { key: 'archive', filterKey: 'other', icon: '🗜️', label: 'Archive', action: 'Download', previewable: false };
+        }
+        return { key: 'other', filterKey: 'other', icon: '📦', label: 'File', action: 'Download', previewable: false };
     }
 
     // ── Progress Helpers ────────────────────────────────
@@ -242,25 +315,31 @@
 
     function setBusy(busy, label) {
         state.busy = !!busy;
-        const submit = el['btn-vc-submit'];
-        if (submit) submit.disabled = !!busy;
-        if (el['btn-save-hc']) el['btn-save-hc'].disabled = !!busy;
-        if (el['btn-lock-hc']) el['btn-lock-hc'].disabled = !!busy;
-        if (el['btn-export-img']) el['btn-export-img'].disabled = !!busy;
-        if (el['btn-session-export-img']) el['btn-session-export-img'].disabled = !!busy;
-        if (el['btn-add-files']) el['btn-add-files'].disabled = !!busy;
-        if (el['btn-new-folder']) el['btn-new-folder'].disabled = !!busy;
-        if (el['btn-confirm-new-folder']) el['btn-confirm-new-folder'].disabled = !!busy;
-        if (el['btn-confirm-delete']) el['btn-confirm-delete'].disabled = !!busy;
+        const idsToDisable = [
+            'btn-vc-submit', 'tab-open', 'tab-create',
+            'btn-browse-hc', 'btn-clear-hc', 'btn-add-keyfiles',
+            'btn-save-hc', 'btn-lock-hc', 'btn-export-img', 'btn-session-export-img',
+            'btn-add-files', 'btn-new-folder', 'btn-vc-new-note',
+            'btn-confirm-new-folder', 'btn-confirm-delete',
+            'btn-vc-view-list', 'btn-vc-view-grid'
+        ];
+        for (let i = 0; i < idsToDisable.length; i++) {
+            const node = el[idsToDisable[i]];
+            if (node) node.disabled = !!busy;
+        }
         if (el['btn-dir-up']) el['btn-dir-up'].disabled = !!busy || normalizeDir(state.currentDir) === '/';
+        if (el['vc-filter-tabs']) {
+            const filterBtns = el['vc-filter-tabs'].querySelectorAll('.vc-filter-tab');
+            for (let i = 0; i < filterBtns.length; i++) {
+                filterBtns[i].disabled = !!busy;
+            }
+        }
         if (el['btn-vc-submit-label'] && label) {
             el['btn-vc-submit-label'].textContent = label;
         } else if (!busy) {
             syncSubmitLabel();
         }
     }
-
-    // Theme & mobile navigation drawer are managed by ../js/nav-shell.js
 
     // ── Tabs & Mode ─────────────────────────────────────
     function syncSubmitLabel() {
@@ -269,6 +348,7 @@
     }
 
     function setMode(mode) {
+        if (state.busy) return;
         state.mode = mode === 'create' ? 'create' : 'open';
         const isOpen = state.mode === 'open';
 
@@ -288,6 +368,7 @@
 
     // ── Open File Selection ─────────────────────────────
     function setOpenFile(file) {
+        if (state.busy) return;
         state.openFile = file || null;
         if (!file) {
             setHidden(el['open-selected-file'], true);
@@ -353,6 +434,18 @@
         setHidden(el['password-error-hint'], !isOver);
     }
 
+    function resetPasswordVisibility() {
+        if (!el['vc-password']) return;
+        el['vc-password'].type = 'password';
+        if (el['btn-toggle-password']) {
+            el['btn-toggle-password'].setAttribute('aria-pressed', 'false');
+            el['btn-toggle-password'].setAttribute('aria-label', 'Show password');
+        }
+        if (el['password-toggle-icon']) {
+            el['password-toggle-icon'].textContent = '👁️';
+        }
+    }
+
     function togglePasswordVisibility() {
         const input = el['vc-password'];
         const btn = el['btn-toggle-password'];
@@ -407,24 +500,36 @@
         renderKeyfileList();
     }
 
+    // [VC-C2] Atomic keyfile loading: always clear input & refresh list
     async function addKeyfilesFromList(fileList) {
         if (state.busy || !fileList || !fileList.length) return;
-        for (let i = 0; i < fileList.length; i++) {
-            const file = fileList[i];
-            const truncated = file.size > KEYFILE_MAX_READ;
-            const slice = truncated ? file.slice(0, KEYFILE_MAX_READ) : file;
-            const ab = await slice.arrayBuffer();
-            const bytes = new Uint8Array(ab);
-            state.keyfiles.push({
-                id: state.nextKeyfileId++,
-                name: file.name,
-                size: file.size,
-                truncated: truncated,
-                bytes: bytes
-            });
+        const files = Array.prototype.slice.call(fileList);
+        const staged = [];
+        try {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const truncated = file.size > KEYFILE_MAX_READ;
+                const slice = truncated ? file.slice(0, KEYFILE_MAX_READ) : file;
+                const ab = await slice.arrayBuffer();
+                staged.push({
+                    id: state.nextKeyfileId++,
+                    name: file.name,
+                    size: file.size,
+                    truncated: truncated,
+                    bytes: new Uint8Array(ab)
+                });
+            }
+            for (let i = 0; i < staged.length; i++) {
+                state.keyfiles.push(staged[i]);
+            }
+            staged.length = 0;
+        } finally {
+            for (let i = 0; i < staged.length; i++) {
+                wipeKeyfileEntry(staged[i]);
+            }
+            if (el['keyfile-input']) el['keyfile-input'].value = '';
+            renderKeyfileList();
         }
-        if (el['keyfile-input']) el['keyfile-input'].value = '';
-        renderKeyfileList();
     }
 
     function removeKeyfile(index) {
@@ -556,6 +661,7 @@
 
             state.containerFilename = sanitizeDownloadFilename(state.openFile.name, false);
             el['vc-password'].value = '';
+            resetPasswordVisibility();
             updatePasswordCounter();
             enterSession(session);
         } catch (err) {
@@ -605,6 +711,7 @@
 
             state.containerFilename = filename;
             el['vc-password'].value = '';
+            resetPasswordVisibility();
             updatePasswordCounter();
             enterSession(session);
             if (pim !== null && pim >= 1 && pim <= 484) {
@@ -621,16 +728,38 @@
         }
     }
 
-    // ── Session View & File Browser ─────────────────────
+    // ── Session View & Virtual Explorer ─────────────────
     function enterSession(session) {
         state.session = session;
         state.currentDir = '/';
-        state.pendingDelete = null;
+        state.currentEntries = [];
+        state.activeFilter = 'all';
+        state.searchQuery = '';
+        if (el['vc-search-input']) el['vc-search-input'].value = '';
+        setHidden(el['btn-vc-search-clear'], true);
+        syncFilterTabUI();
+        syncViewModeUI();
+        closeInlineBars();
+
+        const bridge = getBridge();
+        if (bridge && typeof bridge.setCallbacks === 'function') {
+            bridge.setCallbacks({
+                onSessionMutated: function (_path, action) {
+                    syncSessionMeta();
+                    renderDirectory(state.currentDir, true);
+                    const msg = action === 'create'
+                        ? 'Note created in container. Click "Save & Download .hc" to persist changes.'
+                        : 'File saved in container. Click "Save & Download .hc" to persist changes.';
+                    showNotice(msg);
+                },
+                onDownloadFallback: function (fullPath, name) {
+                    handleDownloadFile(fullPath, name);
+                }
+            });
+        }
 
         setHidden(el['vc-workspace'], true);
         setHidden(el['vc-session'], false);
-        setHidden(el['new-folder-bar'], true);
-        setHidden(el['delete-confirm-bar'], true);
         hideProgress('session');
 
         el['session-filename'].textContent = state.containerFilename;
@@ -644,18 +773,14 @@
 
             setHidden(el['btn-save-hc'], readOnly);
             setHidden(el['btn-new-folder'], readOnly);
+            setHidden(el['btn-vc-new-note'], readOnly);
             setHidden(el['btn-add-files'], readOnly);
             setHidden(el['btn-session-export-img'], !readOnly);
             setHidden(el['readonly-notice'], !readOnly);
             if (readOnly && el['readonly-notice-text']) {
                 const fsLabel = String(session.fsType || 'NTFS').toUpperCase();
                 el['readonly-notice-text'].textContent =
-                    fsLabel + ' containers are read-only in the browser. You can browse folders and download files directly, or export the decrypted .img file. (Compressed and EFS-encrypted files cannot be read.)';
-            }
-            if (el['vc-empty-dir']) {
-                el['vc-empty-dir'].textContent = readOnly
-                    ? 'This folder is empty.'
-                    : 'This folder is empty. Click Add File(s), drag files here, or create a folder.';
+                    fsLabel + ' containers are read-only in the browser. Preview, play, read, and download files directly, or export the decrypted .img file. (Compressed and EFS-encrypted files cannot be read.)';
             }
 
             renderDirectory('/', true);
@@ -663,6 +788,7 @@
             setHidden(el['vc-browser'], true);
             setHidden(el['vc-fallback'], false);
             setHidden(el['btn-save-hc'], readOnly);
+            setHidden(el['btn-vc-new-note'], true);
             setHidden(el['btn-session-export-img'], true);
             setHidden(el['readonly-notice'], true);
             const fsLabel = (session.fsType || 'Unknown').toUpperCase();
@@ -735,7 +861,7 @@
             nav.appendChild(btn);
         }
 
-        el['btn-dir-up'].disabled = norm === '/';
+        el['btn-dir-up'].disabled = state.busy || norm === '/';
     }
 
     function isDirectoryEntry(entry) {
@@ -746,6 +872,385 @@
         return false;
     }
 
+    function syncFilterTabUI() {
+        if (!el['vc-filter-tabs']) return;
+        const tabs = el['vc-filter-tabs'].querySelectorAll('.vc-filter-tab');
+        for (let i = 0; i < tabs.length; i++) {
+            const key = tabs[i].getAttribute('data-filter');
+            const active = key === state.activeFilter;
+            tabs[i].classList.toggle('is-active', active);
+            tabs[i].setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+    }
+
+    function syncViewModeUI() {
+        const isGrid = state.viewMode === 'grid';
+        if (el['btn-vc-view-list']) {
+            el['btn-vc-view-list'].classList.toggle('is-active', !isGrid);
+            el['btn-vc-view-list'].setAttribute('aria-pressed', !isGrid ? 'true' : 'false');
+        }
+        if (el['btn-vc-view-grid']) {
+            el['btn-vc-view-grid'].classList.toggle('is-active', isGrid);
+            el['btn-vc-view-grid'].setAttribute('aria-pressed', isGrid ? 'true' : 'false');
+        }
+    }
+
+    function updateFilterCounts(entries) {
+        const counts = { all: 0, video: 0, audio: 0, photo: 0, doc: 0, code: 0, other: 0 };
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            const isDir = isDirectoryEntry(e);
+            counts.all++;
+            if (isDir) continue;
+            const meta = getCategoryMeta(e.name, false);
+            if (counts[meta.filterKey] !== undefined) {
+                counts[meta.filterKey]++;
+            } else {
+                counts.other++;
+            }
+        }
+        const keys = Object.keys(counts);
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            if (el['vc-count-' + k]) el['vc-count-' + k].textContent = String(counts[k]);
+        }
+    }
+
+    function getFilteredEntries(entries) {
+        const q = (state.searchQuery || '').trim().toLowerCase();
+        const filter = state.activeFilter;
+
+        return entries.filter(function (entry) {
+            const name = String(entry.name || '');
+            const isDir = isDirectoryEntry(entry);
+            if (q && name.toLowerCase().indexOf(q) === -1) return false;
+            if (filter === 'all') return true;
+            if (isDir) return false;
+            const meta = getCategoryMeta(name, false);
+            return meta.filterKey === filter;
+        });
+    }
+
+    function handlePreviewOrOpen(entry, fullPath, name, isDir) {
+        if (state.busy || !state.session) return;
+        if (isDir) {
+            renderDirectory(fullPath);
+            return;
+        }
+        const bridge = getBridge();
+        if (bridge && typeof bridge.openEntry === 'function') {
+            bridge.openEntry({
+                name: name,
+                path: fullPath,
+                size: entry.size || 0
+            });
+            return;
+        }
+        handleDownloadFile(fullPath, name);
+    }
+
+    function loadThumbnailInto(imgEl, fullPath, name, size) {
+        if (!state.session || state.thumbLoadedCount >= THUMB_MAX_PER_FOLDER) return;
+        if (size <= 0 || size > THUMB_MAX_FILE_BYTES) return;
+        if (/\.svg$/i.test(name)) return;
+
+        state.thumbLoadedCount++;
+        const bridge = getBridge();
+        if (!bridge) return;
+        let bytes = null;
+        try {
+            bytes = state.session.readFile(fullPath);
+            const blob = new Blob([bytes], { type: bridge.getMediaMimeType(name) });
+            const url = URL.createObjectURL(blob);
+            state.thumbUrls.add(url);
+            imgEl.onload = function () {
+                imgEl.classList.add('is-loaded');
+            };
+            imgEl.onerror = function () {
+                state.thumbUrls.delete(url);
+                try { URL.revokeObjectURL(url); } catch (_) {}
+                imgEl.classList.add('is-hidden');
+            };
+            imgEl.src = url;
+        } catch (_) {
+            // Leave icon placeholder on error
+        } finally {
+            if (bytes && typeof bytes.fill === 'function') bytes.fill(0);
+            bytes = null;
+        }
+    }
+
+    function renderEntries() {
+        const s = state.session;
+        if (!s || !s.isBrowsable) return;
+
+        revokeAllThumbnails();
+        const tbody = el['vc-file-list'];
+        const grid = el['vc-file-grid'];
+        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+        if (grid) {
+            while (grid.firstChild) grid.removeChild(grid.firstChild);
+        }
+
+        const filtered = getFilteredEntries(state.currentEntries);
+        const isGrid = state.viewMode === 'grid';
+
+        setHidden(el['vc-file-table'], isGrid || filtered.length === 0);
+        setHidden(grid, !isGrid || filtered.length === 0);
+
+        if (filtered.length === 0) {
+            const hasFilter = state.activeFilter !== 'all' || (state.searchQuery || '').trim().length > 0;
+            if (el['vc-empty-dir']) {
+                if (hasFilter && state.currentEntries.length > 0) {
+                    el['vc-empty-dir'].textContent = 'No items match your current search or filter.';
+                } else if (s.isReadOnly) {
+                    el['vc-empty-dir'].textContent = 'This folder is empty.';
+                } else {
+                    el['vc-empty-dir'].textContent = 'This folder is empty. Click Add File(s), + New Note, drag files here, or create a folder.';
+                }
+            }
+            setHidden(el['vc-empty-dir'], false);
+            return;
+        }
+
+        setHidden(el['vc-empty-dir'], true);
+
+        if (isGrid && grid && typeof IntersectionObserver === 'function') {
+            state.thumbObserver = new IntersectionObserver(function (obsEntries) {
+                for (let i = 0; i < obsEntries.length; i++) {
+                    if (!obsEntries[i].isIntersecting) continue;
+                    const img = obsEntries[i].target;
+                    state.thumbObserver.unobserve(img);
+                    loadThumbnailInto(
+                        img,
+                        img.getAttribute('data-vc-path'),
+                        img.getAttribute('data-vc-name'),
+                        Number(img.getAttribute('data-vc-size')) || 0
+                    );
+                }
+            }, { rootMargin: '120px' });
+        }
+
+        for (let i = 0; i < filtered.length; i++) {
+            const entry = filtered[i];
+            const name = String(entry.name || '');
+            const isDir = isDirectoryEntry(entry);
+            const fullPath = entry.path ? normalizeDir(entry.path) : joinPath(state.currentDir, name);
+            const meta = getCategoryMeta(name, isDir);
+
+            if (!isGrid) {
+                renderTableRow(tbody, entry, name, isDir, fullPath, meta, s.isReadOnly);
+            } else if (grid) {
+                renderGridCard(grid, entry, name, isDir, fullPath, meta, s.isReadOnly);
+            }
+        }
+    }
+
+    function renderTableRow(tbody, entry, name, isDir, fullPath, meta, readOnly) {
+        const tr = document.createElement('tr');
+        tr.className = 'vc-row vc-row--' + meta.key;
+
+        const tdName = document.createElement('td');
+        tdName.className = 'vc-cell-name';
+        tdName.setAttribute('data-label', 'Name');
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'vc-entry-name';
+
+        const iconSpan = document.createElement('span');
+        iconSpan.setAttribute('aria-hidden', 'true');
+        iconSpan.textContent = meta.icon;
+        nameWrap.appendChild(iconSpan);
+
+        if (isDir || meta.previewable) {
+            const openLink = document.createElement('button');
+            openLink.type = 'button';
+            openLink.className = 'vc-entry-link';
+            openLink.textContent = name;
+            openLink.addEventListener('click', (function (ent, p, n, d) {
+                return function () { handlePreviewOrOpen(ent, p, n, d); };
+            })(entry, fullPath, name, isDir));
+            nameWrap.appendChild(openLink);
+        } else {
+            const textSpan = document.createElement('span');
+            textSpan.className = 'vc-entry-text';
+            textSpan.textContent = name;
+            nameWrap.appendChild(textSpan);
+        }
+
+        if (!isDir) {
+            const catBadge = document.createElement('span');
+            catBadge.className = 'vc-cat-badge vc-cat-badge--' + meta.key;
+            catBadge.textContent = meta.label;
+            nameWrap.appendChild(catBadge);
+        }
+        tdName.appendChild(nameWrap);
+
+        const tdSize = document.createElement('td');
+        tdSize.className = 'vc-col-size';
+        tdSize.setAttribute('data-label', 'Size');
+        tdSize.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'vc-col-actions';
+        tdActions.setAttribute('data-label', 'Actions');
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'vc-row-actions';
+
+        if (isDir) {
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
+            openBtn.textContent = 'Open';
+            openBtn.addEventListener('click', (function (p) {
+                return function () { renderDirectory(p); };
+            })(fullPath));
+            actionsWrap.appendChild(openBtn);
+        } else {
+            if (meta.previewable) {
+                const viewBtn = document.createElement('button');
+                viewBtn.type = 'button';
+                viewBtn.className = 'vc-btn vc-btn--primary vc-btn--xs';
+                viewBtn.textContent = meta.action;
+                viewBtn.addEventListener('click', (function (ent, p, n) {
+                    return function () { handlePreviewOrOpen(ent, p, n, false); };
+                })(entry, fullPath, name));
+                actionsWrap.appendChild(viewBtn);
+            }
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
+            dlBtn.textContent = 'Download';
+            dlBtn.addEventListener('click', (function (p, n) {
+                return function () { handleDownloadFile(p, n); };
+            })(fullPath, name));
+            actionsWrap.appendChild(dlBtn);
+        }
+
+        if (!readOnly) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', (function (p, n, d) {
+                return function () { promptDelete(p, n, d); };
+            })(fullPath, name, isDir));
+            actionsWrap.appendChild(delBtn);
+        }
+
+        tdActions.appendChild(actionsWrap);
+        tr.appendChild(tdName);
+        tr.appendChild(tdSize);
+        tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+    }
+
+    function renderGridCard(grid, entry, name, isDir, fullPath, meta, readOnly) {
+        const card = document.createElement('div');
+        card.className = 'vc-grid-card vc-grid-card--' + meta.key;
+        card.setAttribute('role', 'listitem');
+
+        const thumbBtn = document.createElement('button');
+        thumbBtn.type = 'button';
+        thumbBtn.className = 'vc-grid-thumb';
+        thumbBtn.setAttribute('aria-label', (isDir ? 'Open folder ' : meta.action + ' ') + name);
+
+        const iconEl = document.createElement('span');
+        iconEl.className = 'vc-grid-icon';
+        iconEl.setAttribute('aria-hidden', 'true');
+        iconEl.textContent = meta.icon;
+        thumbBtn.appendChild(iconEl);
+
+        if (!isDir && meta.key === 'photo' && (Number(entry.size) || 0) <= THUMB_MAX_FILE_BYTES && !/\.svg$/i.test(name)) {
+            const img = document.createElement('img');
+            img.className = 'vc-grid-img';
+            img.alt = '';
+            img.decoding = 'async';
+            img.setAttribute('data-vc-path', fullPath);
+            img.setAttribute('data-vc-name', name);
+            img.setAttribute('data-vc-size', String(entry.size || 0));
+            thumbBtn.appendChild(img);
+            if (state.thumbObserver) {
+                state.thumbObserver.observe(img);
+            } else {
+                loadThumbnailInto(img, fullPath, name, Number(entry.size) || 0);
+            }
+        }
+
+        thumbBtn.addEventListener('click', (function (ent, p, n, d) {
+            return function () { handlePreviewOrOpen(ent, p, n, d); };
+        })(entry, fullPath, name, isDir));
+
+        const info = document.createElement('div');
+        info.className = 'vc-grid-info';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'vc-grid-name';
+        nameEl.textContent = name;
+        nameEl.title = name;
+
+        const subRow = document.createElement('div');
+        subRow.className = 'vc-grid-meta';
+        const sizeEl = document.createElement('span');
+        sizeEl.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
+        const catBadge = document.createElement('span');
+        catBadge.className = 'vc-cat-badge vc-cat-badge--' + meta.key;
+        catBadge.textContent = meta.label;
+        subRow.appendChild(sizeEl);
+        subRow.appendChild(catBadge);
+
+        info.appendChild(nameEl);
+        info.appendChild(subRow);
+
+        const actions = document.createElement('div');
+        actions.className = 'vc-grid-actions';
+
+        if (isDir) {
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
+            openBtn.textContent = 'Open';
+            openBtn.addEventListener('click', (function (p) {
+                return function () { renderDirectory(p); };
+            })(fullPath));
+            actions.appendChild(openBtn);
+        } else {
+            if (meta.previewable) {
+                const viewBtn = document.createElement('button');
+                viewBtn.type = 'button';
+                viewBtn.className = 'vc-btn vc-btn--primary vc-btn--xs';
+                viewBtn.textContent = meta.action;
+                viewBtn.addEventListener('click', (function (ent, p, n) {
+                    return function () { handlePreviewOrOpen(ent, p, n, false); };
+                })(entry, fullPath, name));
+                actions.appendChild(viewBtn);
+            }
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
+            dlBtn.textContent = 'Download';
+            dlBtn.addEventListener('click', (function (p, n) {
+                return function () { handleDownloadFile(p, n); };
+            })(fullPath, name));
+            actions.appendChild(dlBtn);
+        }
+
+        if (!readOnly) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', (function (p, n, d) {
+                return function () { promptDelete(p, n, d); };
+            })(fullPath, name, isDir));
+            actions.appendChild(delBtn);
+        }
+
+        card.appendChild(thumbBtn);
+        card.appendChild(info);
+        card.appendChild(actions);
+        grid.appendChild(card);
+    }
+
     function renderDirectory(dir, force) {
         if (state.busy && !force) return;
         const s = state.session;
@@ -753,19 +1258,24 @@
 
         const targetDir = normalizeDir(dir);
         state.currentDir = targetDir;
-        state.pendingDelete = null;
-        setHidden(el['delete-confirm-bar'], true);
+        closeInlineBars();
+        revokeAllThumbnails();
         renderBreadcrumbs(targetDir);
-
-        const tbody = el['vc-file-list'];
-        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
 
         let entries = [];
         try {
             entries = s.listFiles(targetDir) || [];
         } catch (err) {
+            // [VC-M4] Do not show "This folder is empty" when listing fails
+            state.currentEntries = [];
+            while (el['vc-file-list'].firstChild) el['vc-file-list'].removeChild(el['vc-file-list'].firstChild);
+            if (el['vc-file-grid']) {
+                while (el['vc-file-grid'].firstChild) el['vc-file-grid'].removeChild(el['vc-file-grid'].firstChild);
+            }
+            setHidden(el['vc-empty-dir'], true);
+            setHidden(el['vc-file-table'], true);
+            setHidden(el['vc-file-grid'], true);
             showError('Directory Error', formatActionableError(err, 'fs'));
-            setHidden(el['vc-empty-dir'], false);
             return;
         }
 
@@ -777,94 +1287,15 @@
             return String(a.name || '').localeCompare(String(b.name || ''));
         });
 
-        setHidden(el['vc-empty-dir'], entries.length > 0);
+        state.currentEntries = entries;
 
-        for (let i = 0; i < entries.length; i++) {
-            const entry = entries[i];
-            const name = String(entry.name || '');
-            const isDir = isDirectoryEntry(entry);
-            const fullPath = entry.path ? normalizeDir(entry.path) : joinPath(targetDir, name);
-
-            const tr = document.createElement('tr');
-
-            const tdName = document.createElement('td');
-            tdName.className = 'vc-cell-name';
-            tdName.setAttribute('data-label', 'Name');
-            const nameWrap = document.createElement('div');
-            nameWrap.className = 'vc-entry-name';
-
-            const iconSpan = document.createElement('span');
-            iconSpan.setAttribute('aria-hidden', 'true');
-            iconSpan.textContent = isDir ? '📁' : '📄';
-            nameWrap.appendChild(iconSpan);
-
-            if (isDir) {
-                const openLink = document.createElement('button');
-                openLink.type = 'button';
-                openLink.className = 'vc-entry-link';
-                openLink.textContent = name;
-                openLink.addEventListener('click', (function (p) {
-                    return function () { renderDirectory(p); };
-                })(fullPath));
-                nameWrap.appendChild(openLink);
-            } else {
-                const textSpan = document.createElement('span');
-                textSpan.className = 'vc-entry-text';
-                textSpan.textContent = name;
-                nameWrap.appendChild(textSpan);
-            }
-            tdName.appendChild(nameWrap);
-
-            const tdSize = document.createElement('td');
-            tdSize.className = 'vc-col-size';
-            tdSize.setAttribute('data-label', 'Size');
-            tdSize.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
-
-            const tdActions = document.createElement('td');
-            tdActions.className = 'vc-col-actions';
-            tdActions.setAttribute('data-label', 'Actions');
-            const actionsWrap = document.createElement('div');
-            actionsWrap.className = 'vc-row-actions';
-
-            if (isDir) {
-                const openBtn = document.createElement('button');
-                openBtn.type = 'button';
-                openBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-                openBtn.textContent = 'Open';
-                openBtn.addEventListener('click', (function (p) {
-                    return function () { renderDirectory(p); };
-                })(fullPath));
-                actionsWrap.appendChild(openBtn);
-            } else {
-                const dlBtn = document.createElement('button');
-                dlBtn.type = 'button';
-                dlBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-                dlBtn.textContent = 'Download';
-                dlBtn.addEventListener('click', (function (p, n) {
-                    return function () { handleDownloadFile(p, n); };
-                })(fullPath, name));
-                actionsWrap.appendChild(dlBtn);
-            }
-
-            if (!s.isReadOnly) {
-                const delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
-                delBtn.textContent = 'Delete';
-                delBtn.addEventListener('click', (function (p, n, d) {
-                    return function () { promptDelete(p, n, d); };
-                })(fullPath, name, isDir));
-                actionsWrap.appendChild(delBtn);
-            }
-
-            tdActions.appendChild(actionsWrap);
-
-            tr.appendChild(tdName);
-            tr.appendChild(tdSize);
-            tr.appendChild(tdActions);
-            tbody.appendChild(tr);
+        const bridge = getBridge();
+        if (bridge && typeof bridge.syncSessionContext === 'function') {
+            bridge.syncSessionContext(s, targetDir, entries);
         }
 
+        updateFilterCounts(entries);
+        renderEntries();
         syncSessionMeta();
     }
 
@@ -887,8 +1318,11 @@
         if (state.busy || !state.session || state.session.isReadOnly) return;
         state.pendingDelete = { path: fullPath, name: name, isDir: isDir };
         el['delete-confirm-text'].textContent = 'Delete ' + (isDir ? 'folder "' : 'file "') + name + '"?';
+        if (el['new-folder-name']) el['new-folder-name'].value = '';
         setHidden(el['new-folder-bar'], true);
         setHidden(el['delete-confirm-bar'], false);
+        scrollElementIntoView(el['delete-confirm-bar']);
+        if (el['btn-cancel-delete']) el['btn-cancel-delete'].focus();
     }
 
     function confirmDelete() {
@@ -899,7 +1333,7 @@
             state.session.deleteFile(pending.path);
             state.pendingDelete = null;
             setHidden(el['delete-confirm-bar'], true);
-            renderDirectory(state.currentDir);
+            renderDirectory(state.currentDir, true);
             showNotice('Deleted "' + pending.name + '". Remember to Save & Download .hc to persist changes.');
         } catch (err) {
             showError('Delete Failed', formatActionableError(err, 'fs'));
@@ -922,7 +1356,7 @@
             state.session.mkdir(joinPath(state.currentDir, name));
             el['new-folder-name'].value = '';
             setHidden(el['new-folder-bar'], true);
-            renderDirectory(state.currentDir);
+            renderDirectory(state.currentDir, true);
             showNotice('Created folder "' + name + '".');
         } catch (err) {
             showError('Create Folder Failed', formatActionableError(err, 'fs'));
@@ -932,9 +1366,7 @@
     async function handleAddFiles(fileList) {
         if (state.busy || !state.session || !state.session.isBrowsable || state.session.isReadOnly || !fileList || !fileList.length) return;
         clearError();
-        state.pendingDelete = null;
-        setHidden(el['new-folder-bar'], true);
-        setHidden(el['delete-confirm-bar'], true);
+        closeInlineBars();
         setBusy(true);
         updateProgress('session', 5, 'Adding file(s) to container…');
         await nextTick();
@@ -953,23 +1385,24 @@
                     bytes.fill(0);
                 }
             }
-            if (el['browser-upload-input']) el['browser-upload-input'].value = '';
             showNotice('Added ' + added + ' file(s). Click "Save & Download .hc" to keep your changes.');
         } catch (err) {
-            showError('Add File Failed', formatActionableError(err, 'fs'));
+            const baseMsg = formatActionableError(err, 'fs');
+            const detail = added > 0 ? (' (' + added + ' file(s) were added before the error.)') : '';
+            showError('Add File Failed', baseMsg + detail);
         } finally {
+            // [VC-H5] Always reset file input
+            if (el['browser-upload-input']) el['browser-upload-input'].value = '';
             hideProgress('session');
             setBusy(false);
-            renderDirectory(state.currentDir);
+            renderDirectory(state.currentDir, true);
         }
     }
 
     async function handleSaveContainer() {
         if (!state.session || state.session.isReadOnly || state.busy) return;
         clearError();
-        state.pendingDelete = null;
-        setHidden(el['new-folder-bar'], true);
-        setHidden(el['delete-confirm-bar'], true);
+        closeInlineBars();
         setBusy(true);
         updateProgress('session', 10, 'Re-encrypting container data area…');
         await nextTick();
@@ -1010,39 +1443,59 @@
         }
     }
 
-    function wipeAllSensitiveMemory(showLockedNotice) {
+    function wipeAllSensitiveMemory(showLockedNotice, revokeActiveDownloads) {
+        const bridge = getBridge();
+        if (bridge && typeof bridge.closeAllViewersAndCleanup === 'function') {
+            try { bridge.closeAllViewersAndCleanup(); } catch (_) {}
+        }
+
+        revokeAllThumbnails();
+
         if (state.session) {
             try { state.session.lock(); } catch (_) {}
             state.session = null;
         }
         if (el['vc-password']) el['vc-password'].value = '';
+        // [VC-M2] Reset password visibility toggle back to masked
+        resetPasswordVisibility();
         updatePasswordCounter();
         wipeAllKeyfiles();
         setOpenFile(null);
 
-        state.pendingDelete = null;
+        state.currentEntries = [];
+        state.activeFilter = 'all';
+        state.searchQuery = '';
+        if (el['vc-search-input']) el['vc-search-input'].value = '';
+        setHidden(el['btn-vc-search-clear'], true);
+        closeInlineBars();
         state.currentDir = '/';
+
         while (el['vc-file-list'] && el['vc-file-list'].firstChild) {
             el['vc-file-list'].removeChild(el['vc-file-list'].firstChild);
+        }
+        while (el['vc-file-grid'] && el['vc-file-grid'].firstChild) {
+            el['vc-file-grid'].removeChild(el['vc-file-grid'].firstChild);
         }
         while (el['vc-breadcrumbs'] && el['vc-breadcrumbs'].firstChild) {
             el['vc-breadcrumbs'].removeChild(el['vc-breadcrumbs'].firstChild);
         }
 
-        for (let i = 0; i < state.lastExportedUrls.length; i++) {
-            try { URL.revokeObjectURL(state.lastExportedUrls[i]); } catch (_) {}
+        // [VC-M1] Only synchronously revoke pending download URLs on pagehide (not manual Lock click)
+        if (revokeActiveDownloads) {
+            for (let i = 0; i < state.lastExportedUrls.length; i++) {
+                try { URL.revokeObjectURL(state.lastExportedUrls[i]); } catch (_) {}
+            }
+            state.lastExportedUrls = [];
         }
-        state.lastExportedUrls = [];
 
         setHidden(el['vc-session'], true);
         setHidden(el['vc-workspace'], false);
-        setHidden(el['new-folder-bar'], true);
-        setHidden(el['delete-confirm-bar'], true);
         setHidden(el['readonly-notice'], true);
         setHidden(el['meta-readonly'], true);
         setHidden(el['btn-session-export-img'], true);
         setHidden(el['btn-save-hc'], false);
         setHidden(el['btn-new-folder'], false);
+        setHidden(el['btn-vc-new-note'], false);
         setHidden(el['btn-add-files'], false);
         setHidden(el['fallback-mount-error'], true);
         hideProgress('form');
@@ -1084,18 +1537,22 @@
 
         el['btn-browse-hc'].addEventListener('click', function (e) {
             e.stopPropagation();
+            if (state.busy) return;
             el['open-file-input'].click();
         });
         el['open-dropzone'].addEventListener('click', function () {
+            if (state.busy) return;
             el['open-file-input'].click();
         });
         el['open-dropzone'].addEventListener('keydown', function (e) {
+            if (state.busy) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 el['open-file-input'].click();
             }
         });
         el['open-file-input'].addEventListener('change', function () {
+            if (state.busy) return;
             if (el['open-file-input'].files && el['open-file-input'].files[0]) {
                 setOpenFile(el['open-file-input'].files[0]);
             }
@@ -1103,12 +1560,15 @@
         el['btn-clear-hc'].addEventListener('click', function () { setOpenFile(null); });
         bindDropzone(el['open-dropzone'], function (files) {
             setOpenFile(files[0]);
+        }, function () {
+            return !state.busy;
         });
 
         // Create size presets & custom input
         const presets = document.querySelectorAll('.vc-preset');
         for (let i = 0; i < presets.length; i++) {
             presets[i].addEventListener('click', function () {
+                if (state.busy) return;
                 el['create-size-mb'].value = this.getAttribute('data-size-mb');
                 syncCreateSizeUI();
             });
@@ -1122,6 +1582,7 @@
         el['vc-pim'].addEventListener('input', updatePimPreview);
 
         el['btn-add-keyfiles'].addEventListener('click', function () {
+            if (state.busy) return;
             el['keyfile-input'].click();
         });
         el['keyfile-input'].addEventListener('change', function () {
@@ -1136,15 +1597,25 @@
         // Session actions
         el['btn-session-export-img'].addEventListener('click', handleExportDecryptedImage);
         el['btn-save-hc'].addEventListener('click', handleSaveContainer);
-        el['btn-lock-hc'].addEventListener('click', function () { wipeAllSensitiveMemory(true); });
+        el['btn-lock-hc'].addEventListener('click', function () { wipeAllSensitiveMemory(true, false); });
         el['btn-export-img'].addEventListener('click', handleExportDecryptedImage);
 
         // Browser toolbar
         el['btn-dir-up'].addEventListener('click', function () {
             renderDirectory(parentDir(state.currentDir));
         });
+        if (el['btn-vc-new-note']) {
+            el['btn-vc-new-note'].addEventListener('click', function () {
+                if (state.busy || !state.session || state.session.isReadOnly) return;
+                const bridge = getBridge();
+                if (bridge && typeof bridge.openNewNoteDialog === 'function') {
+                    bridge.openNewNoteDialog();
+                }
+            });
+        }
         el['btn-new-folder'].addEventListener('click', function () {
-            if (!state.session || state.session.isReadOnly) return;
+            if (state.busy || !state.session || state.session.isReadOnly) return;
+            state.pendingDelete = null;
             setHidden(el['delete-confirm-bar'], true);
             setHidden(el['new-folder-bar'], false);
             el['new-folder-name'].focus();
@@ -1170,7 +1641,61 @@
             setHidden(el['delete-confirm-bar'], true);
         });
 
+        // Search, category filters & view mode
+        if (el['vc-search-input']) {
+            el['vc-search-input'].addEventListener('input', function () {
+                state.searchQuery = el['vc-search-input'].value || '';
+                setHidden(el['btn-vc-search-clear'], !state.searchQuery.length);
+                renderEntries();
+            });
+        }
+        if (el['btn-vc-search-clear']) {
+            el['btn-vc-search-clear'].addEventListener('click', function () {
+                state.searchQuery = '';
+                el['vc-search-input'].value = '';
+                setHidden(el['btn-vc-search-clear'], true);
+                renderEntries();
+                el['vc-search-input'].focus();
+            });
+        }
+        if (el['vc-filter-tabs']) {
+            el['vc-filter-tabs'].addEventListener('click', function (e) {
+                if (state.busy) return;
+                const btn = e.target.closest('.vc-filter-tab');
+                if (!btn) return;
+                const key = btn.getAttribute('data-filter') || 'all';
+                state.activeFilter = key;
+                syncFilterTabUI();
+                renderEntries();
+            });
+        }
+        if (el['btn-vc-view-list']) {
+            el['btn-vc-view-list'].addEventListener('click', function () {
+                if (state.busy) return;
+                state.viewMode = 'list';
+                syncViewModeUI();
+                renderEntries();
+            });
+        }
+        if (el['btn-vc-view-grid']) {
+            el['btn-vc-view-grid'].addEventListener('click', function () {
+                if (state.busy) return;
+                state.viewMode = 'grid';
+                syncViewModeUI();
+                renderEntries();
+            });
+        }
+
+        // Global Escape cancels delete confirmation bar
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && el['delete-confirm-bar'] && !el['delete-confirm-bar'].classList.contains('is-hidden')) {
+                state.pendingDelete = null;
+                setHidden(el['delete-confirm-bar'], true);
+            }
+        });
+
         el['btn-add-files'].addEventListener('click', function () {
+            if (state.busy) return;
             el['browser-upload-input'].click();
         });
         el['browser-upload-input'].addEventListener('change', function () {
@@ -1179,8 +1704,30 @@
         bindDropzone(el['vc-table-wrap'], function (files) {
             handleAddFiles(files);
         }, function () {
-            return state.session && state.session.isBrowsable && !state.session.isReadOnly;
+            return !state.busy && state.session && state.session.isBrowsable && !state.session.isReadOnly;
         });
+
+        // SW Update Banner buttons
+        if (el['btn-vc-update-now']) {
+            el['btn-vc-update-now'].addEventListener('click', function () {
+                if (state.swWaitingWorker) {
+                    el['btn-vc-update-now'].disabled = true;
+                    el['btn-vc-update-now'].textContent = 'Updating…';
+                    try {
+                        state.swWaitingWorker.postMessage({ type: 'SKIP_WAITING' });
+                    } catch (_) {
+                        window.location.reload();
+                    }
+                } else {
+                    window.location.reload();
+                }
+            });
+        }
+        if (el['btn-vc-update-dismiss']) {
+            el['btn-vc-update-dismiss'].addEventListener('click', function () {
+                setHidden(el['vc-update-banner'], true);
+            });
+        }
 
         // Lifecycle safety: warn on unsaved changes & wipe RAM on unload
         window.addEventListener('beforeunload', function (e) {
@@ -1190,16 +1737,45 @@
             }
         });
         window.addEventListener('pagehide', function () {
-            wipeAllSensitiveMemory(false);
+            wipeAllSensitiveMemory(false, true);
         });
     }
 
-    function registerServiceWorker() {
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function () {
-                navigator.serviceWorker.register('../sw.js', { scope: '/' }).catch(function () {});
-            });
+    // ── Service Worker + Safe Update Banner ─────────────
+    function showUpdateBanner(waitingWorker) {
+        state.swWaitingWorker = waitingWorker || null;
+        if (el['btn-vc-update-now']) {
+            el['btn-vc-update-now'].disabled = false;
+            el['btn-vc-update-now'].textContent = 'Update Now';
         }
+        setHidden(el['vc-update-banner'], false);
+    }
+
+    function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (state.swReloading) return;
+            state.swReloading = true;
+            window.location.reload();
+        });
+
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('../sw.js', { scope: '/' }).then(function (reg) {
+                if (reg.waiting && navigator.serviceWorker.controller) {
+                    showUpdateBanner(reg.waiting);
+                }
+                reg.addEventListener('updatefound', function () {
+                    const installing = reg.installing;
+                    if (!installing) return;
+                    installing.addEventListener('statechange', function () {
+                        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                            showUpdateBanner(reg.waiting || installing);
+                        }
+                    });
+                });
+            }).catch(function () {});
+        });
     }
 
     function init() {

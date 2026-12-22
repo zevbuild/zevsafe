@@ -260,7 +260,7 @@
                     <!-- Open Panel -->
                     <div class="vc-panel" id="panel-open" role="tabpanel" aria-labelledby="tab-open">
                         <div class="vc-dropzone" id="open-dropzone" tabindex="0" role="button" aria-label="Drop a VeraCrypt .hc container file here or click to browse">
-                            <input type="file" id="open-file-input" class="vc-file-input-hidden" accept=".hc,.tc,.img,.bin">
+                            <input type="file" id="open-file-input" class="vc-file-input-hidden" accept=".hc,.tc,.img,.bin" tabindex="-1" aria-hidden="true">
                             <span class="vc-dropzone-icon" aria-hidden="true">🗄️</span>
                             <div class="vc-dropzone-title">Drop your <code>.hc</code> container here</div>
                             <p class="vc-dropzone-sub">or click to choose a local container file from disk</p>
@@ -374,7 +374,7 @@
                         <div class="vc-label-row">
                             <span class="vc-label">Keyfiles <span class="vc-optional">(Optional · 64-byte Pool)</span></span>
                             <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-add-keyfiles">+ Add Keyfile(s)</button>
-                            <input type="file" id="keyfile-input" class="vc-file-input-hidden" multiple>
+                            <input type="file" id="keyfile-input" class="vc-file-input-hidden" multiple tabindex="-1" aria-hidden="true">
                         </div>
                         <p class="vc-hint">The first 1 MiB of each keyfile is mixed into VeraCrypt's 64-byte pool (matching desktop VeraCrypt, combining keyfiles is commutative).</p>
                         <div class="vc-keyfile-empty" id="keyfile-empty">No keyfiles selected.</div>
@@ -444,10 +444,33 @@
                         <nav class="vc-breadcrumbs" id="vc-breadcrumbs" aria-label="Folder path"></nav>
                         <div class="vc-browser-buttons">
                             <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-dir-up" disabled>↑ Up</button>
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-vc-new-note">+ New Note</button>
                             <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-new-folder">+ New Folder</button>
                             <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-add-files">+ Add File(s)</button>
-                            <input type="file" id="browser-upload-input" class="vc-file-input-hidden" multiple>
+                            <input type="file" id="browser-upload-input" class="vc-file-input-hidden" multiple tabindex="-1" aria-hidden="true">
                         </div>
+                    </div>
+
+                    <!-- Search, Category Filters & View Mode Switcher -->
+                    <div class="vc-explorer-controls">
+                        <div class="vc-search-wrap">
+                            <input type="search" id="vc-search-input" class="vc-input vc-search-input" placeholder="Search files and folders…" aria-label="Search files and folders" autocomplete="off" spellcheck="false">
+                            <button type="button" class="vc-search-clear is-hidden" id="btn-vc-search-clear" aria-label="Clear search" title="Clear search">✕</button>
+                        </div>
+                        <div class="vc-view-switch" role="group" aria-label="View mode">
+                            <button type="button" class="vc-view-btn is-active" id="btn-vc-view-list" aria-pressed="true" title="List view">≡ List</button>
+                            <button type="button" class="vc-view-btn" id="btn-vc-view-grid" aria-pressed="false" title="Grid view">⊞ Grid</button>
+                        </div>
+                    </div>
+
+                    <div class="vc-filter-tabs" id="vc-filter-tabs" role="tablist" aria-label="Filter files by category">
+                        <button type="button" class="vc-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All <span class="vc-filter-count" id="vc-count-all">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="video" role="tab" aria-selected="false">🎬 Video <span class="vc-filter-count" id="vc-count-video">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="audio" role="tab" aria-selected="false">🎵 Audio <span class="vc-filter-count" id="vc-count-audio">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="photo" role="tab" aria-selected="false">🖼️ Photo <span class="vc-filter-count" id="vc-count-photo">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="doc" role="tab" aria-selected="false">📄 Docs <span class="vc-filter-count" id="vc-count-doc">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="code" role="tab" aria-selected="false">💻 Code <span class="vc-filter-count" id="vc-count-code">0</span></button>
+                        <button type="button" class="vc-filter-tab" data-filter="other" role="tab" aria-selected="false">📦 Other <span class="vc-filter-count" id="vc-count-other">0</span></button>
                     </div>
 
                     <!-- Inline New Folder Prompt -->
@@ -468,7 +491,7 @@
                     </div>
 
                     <div class="vc-table-wrap" id="vc-table-wrap">
-                        <table class="vc-table" aria-label="Container files and folders">
+                        <table class="vc-table" id="vc-file-table" aria-label="Container files and folders">
                             <thead>
                                 <tr>
                                     <th scope="col">Name</th>
@@ -478,6 +501,7 @@
                             </thead>
                             <tbody id="vc-file-list"></tbody>
                         </table>
+                        <div class="vc-grid is-hidden" id="vc-file-grid" role="list" aria-label="Container files and folders grid"></div>
                         <div class="vc-empty-dir is-hidden" id="vc-empty-dir">
                             This folder is empty. Click <strong>Add File(s)</strong>, drag files here, or create a folder.
                         </div>
@@ -557,6 +581,305 @@
         </div>
     </footer>
 
+    <!-- Dedicated In-Browser Media Player Modal (Pro Cinema Upgrade 5.0) -->
+    <div class="media-modal-overlay d-none" id="vault-media-modal" role="dialog" aria-modal="true" aria-labelledby="media-modal-title">
+        <div class="media-modal-container">
+            <header class="media-modal-header">
+                <div class="media-modal-info">
+                    <span class="media-type-badge" id="media-modal-badge">🎬 Video</span>
+                    <h3 class="media-modal-title" id="media-modal-title">Media Preview</h3>
+                    <span class="media-track-counter" id="media-modal-counter">1 of 1</span>
+                    <span class="media-forensic-specs d-none" id="media-forensic-specs" title="Video Resolution, Framerate &amp; Streaming Pipeline">1080p FHD · ⚡ Range Stream</span>
+                </div>
+                <div class="media-modal-actions">
+                    <button type="button" class="media-btn-action" id="btn-media-snapshot" aria-label="Snap Frame - Extract current video frame at full resolution" title="Extract current video frame at full resolution as PNG (S)">📸 Snap Frame</button>
+                    <button type="button" class="media-btn-action" id="btn-media-loop" aria-label="Loop: Off - Toggle loop mode" title="Toggle single-video loop / playlist auto-advance">🔁 Loop: Off</button>
+                    <button type="button" class="media-btn-action" id="btn-media-ambient" aria-label="Ambient: Off - Toggle ambient glow" title="Toggle immersive ambient backlight glow">✨ Ambient: Off</button>
+                    <button type="button" class="media-btn-action" id="btn-media-hotkeys" aria-label="Hotkeys - View keyboard shortcuts" title="View Keyboard Shortcuts Cheatsheet (?)">⌨️ Hotkeys</button>
+                    <button type="button" class="media-btn-action style-btn-media-dock" id="btn-media-dock" aria-label="Dock player" title="Minimize player to bottom dock">📥 Dock</button>
+                    <button type="button" class="media-btn-action" id="btn-media-open-tab" aria-label="Open in new tab" title="Open and play in new browser tab">↗️ New Tab</button>
+                    <button type="button" class="media-btn-action" id="btn-media-download" aria-label="Save media file to device" title="Save file to device">⬇️ Save</button>
+                    <button type="button" class="explorer-btn-close" id="btn-close-media-modal" title="Close Player (Esc)" aria-label="Close Player">✕</button>
+                </div>
+            </header>
+
+            <!-- Interactive Hotkeys Cheatsheet Overlay -->
+            <div class="media-hotkeys-modal d-none" id="media-hotkeys-modal" role="dialog" aria-modal="true" aria-labelledby="media-hotkeys-title">
+                <div class="media-hotkeys-card">
+                    <div class="media-hotkeys-header">
+                        <h4 id="media-hotkeys-title">⌨️ Keyboard Shortcuts &amp; Accessibility</h4>
+                        <button type="button" class="media-hotkeys-close" id="btn-close-hotkeys" aria-label="Close keyboard shortcuts" title="Close Cheatsheet (Esc / ?)">✕</button>
+                    </div>
+                    <div class="media-hotkeys-grid">
+                        <div class="media-hotkeys-col">
+                            <h5>Playback &amp; Navigation</h5>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Play / Pause</span><div><kbd>Space</kbd> / <kbd>K</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Seek ±10s</span><div><kbd>←</kbd> / <kbd>→</kbd> / <kbd>J</kbd> / <kbd>L</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Step Frame (1/30s)</span><div><kbd>,</kbd> / <kbd>.</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Speed Down / Up</span><div><kbd>&lt;</kbd> / <kbd>&gt;</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Next / Prev Track</span><div><kbd>Shift + ←/→</kbd></div></div>
+                        </div>
+                        <div class="media-hotkeys-col">
+                            <h5>Forensics &amp; Viewport</h5>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Theater Mode</span><div><kbd>T</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Fullscreen</span><div><kbd>F</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Picture-in-Picture</span><div><kbd>P</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Zoom In / Out</span><div><kbd>+</kbd> / <kbd>-</kbd> / <kbd>Wheel</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Reset Zoom (1:1)</span><div><kbd>0</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Rotate 90° Clockwise</span><div><kbd>R</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Capture Full-Res PNG</span><div><kbd>S</kbd></div></div>
+                        </div>
+                        <div class="media-hotkeys-col">
+                            <h5>Audio, Loop &amp; Bookmarks</h5>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Mute / Unmute</span><div><kbd>M</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">200% Audio Gain Boost</span><div><kbd>B</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Vocal Clarity EQ</span><div><kbd>V</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Set Loop A / B</span><div><kbd>[</kbd> / <kbd>]</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Clear A-B Loop</span><div><kbd>\</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Bookmark Timestamp</span><div><kbd>Shift + M</kbd></div></div>
+                            <div class="media-hotkey-row"><span class="media-hotkey-action">Close Player</span><div><kbd>Esc</kbd></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="media-modal-body" id="media-modal-body">
+                <div class="cinema-video-stage" id="cinema-video-stage" title="Click to Play/Pause • Double-click left/right to seek 10s • Mouse wheel to zoom">
+                    <canvas id="cinema-ambient-canvas" class="cinema-ambient-canvas" aria-hidden="true"></canvas>
+                    <video id="cinema-video" class="media-player-element d-none" playsinline webkit-playsinline preload="auto"></video>
+                    <audio id="cinema-audio" class="media-player-element d-none" controls preload="auto"></audio>
+
+                    <!-- Zoom HUD indicator -->
+                    <div class="cinema-zoom-badge d-none" id="cinema-zoom-badge" title="Zoom level">🔍 100%</div>
+
+                    <!-- Center Ripple Animation Indicator -->
+                    <div class="cinema-center-ripple" id="cinema-center-ripple" aria-hidden="true">▶</div>
+
+                    <!-- Double-tap gesture indicators -->
+                    <div class="cinema-gesture-badge cinema-gesture-badge--left" id="cinema-gesture-left" aria-hidden="true">⏪ 10s</div>
+                    <div class="cinema-gesture-badge cinema-gesture-badge--right" id="cinema-gesture-right" aria-hidden="true">10s ⏩</div>
+                </div>
+
+                <div class="style-media-loading-indicator" id="media-loading-indicator">
+                    <div class="status-dot u-style-d2lkdgg6"></div>
+                    <span id="media-loading-text">Extracting media on demand…</span>
+                </div>
+            </div>
+
+            <!-- Advanced Cinema Controls Bar -->
+            <div class="media-cinema-bar" id="media-cinema-bar">
+                <div class="media-timeline-wrap" id="media-timeline-wrap" role="slider" aria-label="Video scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" title="Click or drag to seek">
+                    <div class="media-timeline-track" id="media-timeline-track">
+                        <div class="media-timeline-buffer" id="media-timeline-buffer"></div>
+                        <div class="media-timeline-ab-range d-none" id="media-timeline-ab-range"></div>
+                        <div class="media-timeline-progress" id="media-timeline-progress"></div>
+                        <div class="media-timeline-thumb" id="media-timeline-thumb"></div>
+                        <div class="media-timeline-ab-marker media-timeline-ab-marker--a d-none" id="media-timeline-marker-a" title="Loop Point A">A</div>
+                        <div class="media-timeline-ab-marker media-timeline-ab-marker--b d-none" id="media-timeline-marker-b" title="Loop Point B">B</div>
+                        <div class="media-timeline-bookmarks-wrap" id="media-timeline-bookmarks-wrap"></div>
+                    </div>
+                    <div class="media-timeline-tooltip" id="media-timeline-tooltip">00:00</div>
+                </div>
+
+                <div class="media-cinema-primary">
+                    <div class="media-cinema-left">
+                        <button type="button" class="media-ctrl-btn media-ctrl-btn--primary" id="btn-media-play" aria-label="Play or pause video" title="Play/Pause (Space / K)">▶️ Play</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-prev" aria-label="Previous track" title="Previous media track (Shift+Left)">⏮️</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-rewind10" aria-label="10s - Rewind 10 seconds" title="Rewind 10s (Left Arrow / J)">⏪ 10s</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-forward10" aria-label="10s - Forward 10 seconds" title="Forward 10s (Right Arrow / L)">10s ⏩</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-next" aria-label="Next track" title="Next media track (Shift+Right)">⏭️</button>
+
+                        <div class="media-volume-wrap">
+                            <button type="button" class="media-ctrl-btn" id="btn-media-mute" aria-label="Mute or unmute audio" title="Mute/Unmute (M)">🔊</button>
+                            <input type="range" id="media-volume-slider" min="0" max="1" step="0.05" value="1" class="media-volume-range" aria-label="Volume">
+                        </div>
+
+                        <span class="media-time-badge" id="media-time-display" title="Click to toggle remaining time">00:00 / 00:00</span>
+                    </div>
+
+                    <div class="media-cinema-center">
+                        <button type="button" class="media-boost-badge" id="btn-media-audio-boost" aria-label="Boost 200% - Boost audio gain" title="WebAudio GainNode: Boost quiet recordings up to 200% (B)">⚡ Boost 200%</button>
+                        <button type="button" class="media-boost-badge media-eq-badge" id="btn-media-vocal-clarity" aria-label="Vocal - Toggle vocal clarity equalizer" title="Vocal Clarity Equalizer: Cuts low rumble and boosts speech frequencies (V)">🎙️ Vocal</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-bookmark" aria-label="Mark - Add timestamp bookmark" title="Add timestamp bookmark pin (Shift+M)">📌 Mark</button>
+                    </div>
+
+                    <div class="media-cinema-right">
+                        <div class="media-speed-wrap">
+                            <span class="media-speed-label">Speed:</span>
+                            <select id="media-speed-select" class="media-speed-select" aria-label="Playback Speed">
+                                <option value="0.25">0.25×</option>
+                                <option value="0.5">0.5×</option>
+                                <option value="0.75">0.75×</option>
+                                <option value="1" selected>1.0×</option>
+                                <option value="1.25">1.25×</option>
+                                <option value="1.5">1.5×</option>
+                                <option value="1.75">1.75×</option>
+                                <option value="2">2.0×</option>
+                                <option value="3">3.0×</option>
+                                <option value="4">4.0×</option>
+                            </select>
+                        </div>
+
+                        <button type="button" class="media-ctrl-btn" id="btn-media-fit" aria-label="Fit - Toggle aspect ratio" title="Toggle aspect ratio (Fit / Fill / 16:9 / 4:3)">↔️ Fit</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-pip" aria-label="PiP - Picture in picture mode" title="Picture-in-Picture (P)">📺 PiP</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-theater" aria-label="Theater - Toggle theater mode" title="Toggle Expansive Theater Mode (T)">🔲 Theater</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-fullscreen" aria-label="Fullscreen - Toggle fullscreen mode" title="Fullscreen (F)">⛶ Fullscreen</button>
+                        <button type="button" class="media-ctrl-btn media-ctrl-btn--tools" id="btn-toggle-tools" aria-label="Studio - Toggle forensic studio deck" title="Toggle Forensic Studio Deck">🎛️ Studio ▾</button>
+                    </div>
+                </div>
+
+                <div class="media-tools-bar" id="media-tools-bar">
+                    <div class="media-drawer-handle" aria-hidden="true"></div>
+                    <div class="media-drawer-header">
+                        <h4>🎛️ Forensic Studio Tools</h4>
+                        <button type="button" class="btn-drawer-close media-drawer-close" id="btn-close-tools-drawer" aria-label="Done - Close forensic studio deck" title="Close Forensic Studio (Done)">Done ✕</button>
+                    </div>
+
+                    <div class="media-tools-group">
+                        <span class="media-tools-step-badge">1</span>
+                        <span class="media-tools-label">Frame:</span>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-step-back" aria-label="Step back one frame" title="Step back 1 frame (,)">⯬ Step</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-step-fwd" aria-label="Step forward one frame" title="Step forward 1 frame (.)">Step ⯮</button>
+                    </div>
+
+                    <div class="media-tools-group">
+                        <span class="media-tools-step-badge">2</span>
+                        <span class="media-tools-label">Zoom:</span>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-zoom-in" aria-label="In - Zoom in" title="Zoom in video (Wheel Up / +)">🔍+ In</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-zoom-out" aria-label="Out - Zoom out" title="Zoom out video (Wheel Down / -)">🔍- Out</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-zoom-reset" aria-label="1:1 - Reset zoom" title="Reset zoom (0)">1:1</button>
+                    </div>
+
+                    <div class="media-tools-group">
+                        <span class="media-tools-step-badge">3</span>
+                        <span class="media-tools-label">A-B Loop:</span>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-ab-a" aria-label="[ A - Set loop point A" title="Set Point A at current time ([)">[ A</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-ab-b" aria-label="B ] - Set loop point B" title="Set Point B at current time (])">B ]</button>
+                        <button type="button" class="media-ctrl-btn style-btn-media-ab-clear" id="btn-media-ab-clear" aria-label="Clear - Clear loop points" title="Clear A-B Loop (\)">✕ Clear</button>
+                    </div>
+
+                    <div class="media-tools-group">
+                        <span class="media-tools-step-badge">4</span>
+                        <span class="media-tools-label">Transform:</span>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-rot-left" aria-label="90° - Rotate counter-clockwise" title="Rotate 90° counter-clockwise">↺ 90°</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-rot-right" aria-label="90° - Rotate clockwise" title="Rotate 90° clockwise (R)">↻ 90°</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-flip-h" aria-label="Flip H - Flip horizontal" title="Flip horizontal">⇄ Flip H</button>
+                        <button type="button" class="media-ctrl-btn" id="btn-media-flip-v" aria-label="Flip V - Flip vertical" title="Flip vertical">⇅ Flip V</button>
+                    </div>
+
+                    <div class="media-tools-group">
+                        <span class="media-tools-step-badge">5</span>
+                        <span class="media-tools-label">Filters:</span>
+                        <button type="button" class="media-ctrl-btn media-filter-btn" id="btn-filter-bright" aria-label="Brightness filter" title="Boost brightness (+35%) for dark footage">☀️ Brightness</button>
+                        <button type="button" class="media-ctrl-btn media-filter-btn" id="btn-filter-contrast" aria-label="Contrast filter" title="High contrast (+50%) for text/document clarity">🌓 Contrast</button>
+                        <button type="button" class="media-ctrl-btn media-filter-btn" id="btn-filter-invert" aria-label="Invert color filter" title="Negative forensic inversion">🔄 Invert</button>
+                        <button type="button" class="media-ctrl-btn media-filter-btn" id="btn-filter-cctv" aria-label="CCTV B&amp;W - Monochrome filter" title="Security camera monochrome B&amp;W">📹 CCTV B&amp;W</button>
+                        <button type="button" class="media-ctrl-btn style-btn-media-ab-clear" id="btn-filter-reset" aria-label="Reset video filters" title="Reset all transforms and filters">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dedicated In-Browser Image Lightbox Modal -->
+    <div class="media-modal-overlay image-modal-overlay d-none" id="vault-image-modal" role="dialog" aria-modal="true" aria-labelledby="image-modal-title">
+        <div class="media-modal-container image-modal-container">
+            <header class="media-modal-header">
+                <div class="media-modal-info">
+                    <span class="media-type-badge image-type-badge" id="image-modal-badge">🖼️ Photo</span>
+                    <h3 class="media-modal-title" id="image-modal-title">Image Preview</h3>
+                    <span class="media-track-counter" id="image-modal-counter">1 of 1</span>
+                    <span class="image-dim-badge" id="image-modal-dims">-- × --</span>
+                </div>
+                <div class="media-modal-actions">
+                    <button type="button" class="media-btn-action" id="btn-image-open-tab" aria-label="Open image in new tab" title="Open image in separate browser tab">↗️ New Tab</button>
+                    <button type="button" class="media-btn-action" id="btn-image-download" aria-label="Save image to device" title="Save image to device">⬇️ Save</button>
+                    <button type="button" class="explorer-btn-close" id="btn-close-image-modal" title="Close Image Viewer" aria-label="Close Image Viewer">✕</button>
+                </div>
+            </header>
+
+            <div class="image-modal-body" id="image-modal-body">
+                <div class="image-viewport" id="image-viewport">
+                    <img id="lightbox-image" class="lightbox-img" alt="Decrypted Container Image Preview" draggable="false">
+                </div>
+                <div class="style-image-loading-indicator" id="image-loading-indicator">
+                    <div class="status-dot u-style-d2lkdgg6"></div>
+                    <span id="image-loading-text">Extracting image on demand…</span>
+                </div>
+            </div>
+
+            <div class="media-cinema-bar image-controls-bar" id="image-controls-bar">
+                <div class="media-cinema-left">
+                    <button type="button" class="media-ctrl-btn" id="btn-image-prev" aria-label="Prev - Previous photo" title="Previous photo (Left Arrow)">⏮️ Prev</button>
+                    <button type="button" class="media-ctrl-btn" id="btn-image-next" aria-label="Next photo" title="Next photo (Right Arrow)">⏭️ Next</button>
+                </div>
+                <div class="media-cinema-center">
+                    <button type="button" class="media-ctrl-btn" id="btn-image-zoom-out" aria-label="Zoom out photo" title="Zoom out (−)">🔍−</button>
+                    <span class="image-zoom-badge" id="image-zoom-badge">100%</span>
+                    <button type="button" class="media-ctrl-btn" id="btn-image-zoom-in" aria-label="Zoom in photo" title="Zoom in (+)">🔍+</button>
+                    <button type="button" class="media-ctrl-btn" id="btn-image-zoom-reset" aria-label="1:1 Fit - Reset zoom" title="Reset zoom (0)">1:1 Fit</button>
+                    <button type="button" class="media-ctrl-btn" id="btn-image-rotate" aria-label="Rotate photo 90 degrees" title="Rotate 90 degrees">↻ 90°</button>
+                </div>
+                <div class="media-cinema-right">
+                    <button type="button" class="media-ctrl-btn" id="btn-image-fullscreen" aria-label="Toggle photo fullscreen" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dedicated In-Browser Text & Code Document Viewer Modal -->
+    <div class="media-modal-overlay text-modal-overlay d-none" id="vault-text-modal" role="dialog" aria-modal="true" aria-labelledby="text-modal-title">
+        <div class="media-modal-container text-modal-container">
+            <header class="media-modal-header">
+                <div class="media-modal-info">
+                    <span class="media-type-badge text-type-badge" id="text-modal-badge">📄 Document</span>
+                    <h3 class="media-modal-title" id="text-modal-title">Code &amp; Document Viewer</h3>
+                    <span class="media-track-counter" id="text-modal-meta">0 lines · 0 KB</span>
+                </div>
+                <div class="media-modal-actions">
+                    <button type="button" class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab">↗️ New Tab</button>
+                    <button type="button" class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview">📖 Markdown</button>
+                    <button type="button" class="media-btn-action" id="btn-text-edit" title="Edit document in browser">✏️ Edit</button>
+                    <button type="button" class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes to decrypted session">💾 Save</button>
+                    <button type="button" class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
+                    <button type="button" class="media-btn-action" id="btn-text-copy" title="Copy entire document to clipboard">📋 Copy</button>
+                    <button type="button" class="media-btn-action" id="btn-text-download" title="Save document to device">⬇️ Save</button>
+                    <button type="button" class="explorer-btn-close" id="btn-close-text-modal" title="Close Document Viewer" aria-label="Close Document Viewer">✕</button>
+                </div>
+            </header>
+
+            <div class="text-modal-body" id="text-modal-body">
+                <div class="style-image-loading-indicator" id="text-loading-indicator">
+                    <div class="status-dot u-style-d2lkdgg6"></div>
+                    <span>Extracting document on demand…</span>
+                </div>
+                <div class="text-editor-view" id="text-editor-view">
+                    <div class="text-line-numbers" id="text-line-numbers" aria-hidden="true"></div>
+                    <pre class="text-code-content" id="text-code-content" tabindex="0"></pre>
+                    <textarea class="text-code-content text-code-textarea d-none" id="text-code-textarea" spellcheck="false" placeholder="Type or edit document text here..."></textarea>
+                </div>
+                <iframe class="pdf-preview-frame d-none" id="pdf-preview-frame" title="PDF Document Preview"></iframe>
+                <div class="markdown-preview-body d-none" id="markdown-preview-body" tabindex="0"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Safe Offline PWA Update Banner -->
+    <div class="vc-update-banner is-hidden" id="vc-update-banner" role="region" aria-live="polite" aria-label="ZevSafe Update Available">
+        <div class="vc-update-banner-inner">
+            <span class="vc-update-icon" aria-hidden="true">🚀</span>
+            <div class="vc-update-text">
+                <strong>New Version Available</strong>
+                <span>Reload safely to apply the latest offline update.</span>
+            </div>
+            <button type="button" class="vc-btn vc-btn--primary vc-btn--sm" id="btn-vc-update-now">Update Now</button>
+            <button type="button" class="vc-btn vc-btn--ghost vc-btn--sm" id="btn-vc-update-dismiss" aria-label="Dismiss update banner">✕</button>
+        </div>
+    </div>
+
+    <!-- Accessible Toast Notification Container -->
+    <div class="vc-toast-container" id="vc-toast-container" aria-live="polite" aria-atomic="false"></div>
+
     <!-- Shared Navigation Shell & VeraCrypt Modules (strict load order, deferred) -->
     <script src="../js/nav-shell.js" defer></script>
     <script src="../js/veracrypt/aes256.js" defer></script>
@@ -568,6 +891,7 @@
     <script src="../js/veracrypt/fat-volume.js" defer></script>
     <script src="../js/veracrypt/ntfs-volume.js" defer></script>
     <script src="../js/veracrypt/volume.js" defer></script>
+    <script src="./vc-explorer-bridge.js" defer></script>
     <script src="./veracrypt.js" defer></script>
 </body>
 </html>

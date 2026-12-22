@@ -127,8 +127,10 @@ function computeShellAssets(rootDir) {
         }
         if (sub === 'veracrypt') {
             const vCss = path.join(rootDir, 'veracrypt', 'veracrypt.css');
+            const vBridge = path.join(rootDir, 'veracrypt', 'vc-explorer-bridge.js');
             const vJs = path.join(rootDir, 'veracrypt', 'veracrypt.js');
             if (fs.existsSync(vCss)) assets.push('./veracrypt/veracrypt.css');
+            if (fs.existsSync(vBridge)) assets.push('./veracrypt/vc-explorer-bridge.js');
             if (fs.existsSync(vJs)) assets.push('./veracrypt/veracrypt.js');
         }
     }

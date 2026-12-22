@@ -1,8 +1,17 @@
 # Changelog
 
+## [v2026.12.22.1] - 2026-12-22
+
+- Add full Virtual Explorer to VeraCrypt (.hc) and fix audited UI bugs
+
 ## [v2026.12.21.6] - 2026-12-21
 
 - Fix blank file list after unlocking VeraCrypt (.hc) containers
+- `New`, `UI` & `Fix` (`veracrypt/vc-explorer-bridge.js`, `veracrypt/index.html`, `veracrypt/veracrypt.js`, `veracrypt/veracrypt.css`, `js/document-viewer.js`, `js/text-editor.js`, `js/media-player.js`, `js/nav-shell.js`, `css/media-player.css`, `styles.css`, `index.html`, `404.html`, `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, `security-audit/index.html`, `tools/shared-whitelist.js`, `sw.js`, `dist/`, `test/veracrypt/test-veracrypt-explorer.js`): **VeraCrypt Virtual Explorer, SW Update Banner & Ecosystem UI Bug-Fix Pass** (December 22, 2026).
+  - **VeraCrypt Virtual Explorer (`veracrypt/vc-explorer-bridge.js`, `veracrypt/index.html`, `veracrypt/veracrypt.js`, `veracrypt/veracrypt.css`):** Added `ZevVeraCryptExplorer` bridge reusing ZevSafe's lazy-loaded Media Player, Image Lightbox, Document/PDF Viewer, and Text Editor (`#vault-media-modal`, `#vault-image-modal`, `#vault-text-modal`) with live search, category filter tabs with counts, List/Grid toggle, bounded lazy photo thumbnails (`<= 3 MB`, max `24`/folder, revoked on navigation/lock), `+ New Note` (FAT/exFAT write-back; read-only hidden on NTFS), XSS-safe `renderSafeMarkdown`, tracked Blob URL cleanup, `#vc-toast-container`, and `#vc-update-banner` (`SKIP_WAITING` + single reload). Fixed `VC-C1`, `VC-C2`, `VC-H1..H5`, and `VC-M1..M4`/`M7` contrast, busy-guard, input-reset, lock/mask, delete-confirm, and empty-state bugs.
+  - **Viewer Hooks & Nav-Shell Fixes (`js/document-viewer.js`, `js/text-editor.js`, `js/media-player.js`, `js/nav-shell.js`):** Added `ZEV_ASSET_BASE`-relative `text-editor.js` loading, `ZEV_READONLY_SESSION` edit/snapshot gating, `onZevSaveEditedFile`/`onZevCreateNewFile` hooks, drawer `Tab` focus-trap & `closeDrawer(false)` blur guards (`VC-H6`/`H7`), and `focusin` + iOS bounce `maxScroll` header clamping (`VC-M5`).
+  - **Ecosystem & Subpage UI Bug Fixes (`css/media-player.css`, `styles.css`, `index.html`, `404.html`, section pages):** Scoped floating media header/close buttons away from `#vault-text-modal` (`ECO-C2`/`C3`), enabled mobile `.media-cinema-primary` wrap (`ECO-C4`), lifted open `#media-tools-bar` stacking (`ECO-C5`), kept viewer/explorer/health modals dark in light theme (`ECO-C1`), fixed `#media-speed-select` touch zoom (`ECO-M4`), stacked `#health-scan-progress-wrap` vertically (`ECO-H6`), lowered banner/audio-dock `z-index` (`ECO-H5`), added missing CSS vars (`ECO-M1`), switched mobile background to `scroll` (`ECO-M2`), fixed `404.html` root-relative paths + `data-zs-root="/"` (`ECO-H3`), fixed sticky offsets (`ECO-H4`), `.light-theme` heading/card contrast (`ECO-H2`), and mobile cascade ordering (`ECO-M3`).
+  - **PWA & Test Coverage (`tools/shared-whitelist.js`, `test/veracrypt/test-veracrypt-explorer.js`):** Added `./veracrypt/vc-explorer-bridge.js` to `computeShellAssets()` and added `test/veracrypt/test-veracrypt-explorer.js` (10/10 passing).
 
 ## [v2026.12.21.5] - 2026-12-21
 

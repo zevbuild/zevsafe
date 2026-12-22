@@ -258,6 +258,9 @@
         function closeDrawer(restoreFocus) {
             if (!state.drawerOpen) return;
             state.drawerOpen = false;
+            if (!restoreFocus && drawer.contains(doc.activeElement) && typeof doc.activeElement.blur === 'function') {
+                doc.activeElement.blur();
+            }
             drawer.classList.remove('is-open');
             drawer.setAttribute('aria-hidden', 'true');
             if (doc.body) {
@@ -307,6 +310,11 @@
                 if (focusables.length === 0) return;
                 var first = focusables[0];
                 var last = focusables[focusables.length - 1];
+                if (!panel.contains(doc.activeElement)) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first).focus();
+                    return;
+                }
                 if (event.shiftKey && doc.activeElement === first) {
                     event.preventDefault();
                     last.focus();
@@ -329,12 +337,18 @@
         var header = doc.querySelector('.zs-header');
         if (!header) return;
 
+        header.addEventListener('focusin', function () {
+            header.classList.remove('zs-header--hidden');
+        });
+
         state.lastScrollY = win.scrollY || win.pageYOffset || 0;
 
         function update() {
             state.scrollTicking = false;
             var currentY = win.scrollY || win.pageYOffset || 0;
+            var maxScroll = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
             if (currentY < 0) currentY = 0;
+            if (currentY > maxScroll) currentY = maxScroll;
 
             if (state.drawerOpen || isReducedMotion() || currentY <= HIDE_SCROLL_THRESHOLD) {
                 header.classList.remove('zs-header--hidden');

@@ -995,6 +995,20 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 - **PWA Whitelist & Verification (`tools/shared-whitelist.js`, `test/ui/test-responsive-ecosystem.js`):**
   - Added `./css/responsive-shell.css` and `./js/nav-shell.js` to `computeShellAssets()`. Verified by `test/ui/test-responsive-ecosystem.js` (56/56 passing).
 
+### 3.50 VeraCrypt Virtual Explorer & Ecosystem UI Bug-Fix Pass (`veracrypt/vc-explorer-bridge.js`, `js/document-viewer.js`, `js/text-editor.js`, `js/media-player.js`, `js/nav-shell.js`, `css/media-player.css`, `styles.css`, `404.html`, section pages)
+- **Full Virtual Explorer inside `/veracrypt/` (`veracrypt/vc-explorer-bridge.js`, `veracrypt/index.html`, `veracrypt/veracrypt.js`, `veracrypt/veracrypt.css`):**
+  - Added `ZevVeraCryptExplorer` bridge (`ZEV_ASSET_BASE = '../'`) reusing ZevSafe's lazy-loaded Media Player, Image Lightbox, Document/PDF Viewer, and Text Editor (`#vault-media-modal`, `#vault-image-modal`, `#vault-text-modal`) strictly on demand.
+  - Added live search, category filter tabs with counts (`All`/`Video`/`Audio`/`Photo`/`Docs`/`Code`/`Other`), List/Grid view toggle, bounded lazy photo thumbnails (`IntersectionObserver`, `<= 3 MB`/file, max `24`/folder, revoked on navigation/lock), `+ New Note` (FAT/exFAT write-back; hidden on read-only NTFS), XSS-safe `renderSafeMarkdown`, tracked Blob URL cleanup, `#vc-toast-container`, and `#vc-update-banner` (`SKIP_WAITING` + single `controllerchange` reload).
+  - Fixed VeraCrypt UI issues: atomic `addKeyfilesFromList()` (`VC-C2`), busy guards across tabs/browse/keyfiles (`VC-H4`), upload input reset in `finally` with partial count (`VC-H5`), deferred download URL revoke on manual Lock (`VC-M1`), password masking reset on lock (`VC-M2`), delete confirm focus/scroll/Escape (`VC-M3`), empty-state error suppression (`VC-M4`), and light/forced-colors contrast fixes (`VC-C1`, `VC-H1..H3`, `VC-M7`).
+- **Viewer Hooks & Nav-Shell Hardening (`js/document-viewer.js`, `js/text-editor.js`, `js/media-player.js`, `js/nav-shell.js`):**
+  - Resolved `text-editor.js` relative to `global.ZEV_ASSET_BASE`, hid `#btn-text-edit` on `global.ZEV_READONLY_SESSION === true`, added `onZevSaveEditedFile`/`onZevCreateNewFile` hooks in `text-editor.js`, and skipped mutating `editedFiles` on frame snapshot in read-only sessions (`media-player.js`).
+  - Hardened `js/nav-shell.js` drawer Tab focus-trap edge case (`VC-H6`), `closeDrawer(false)` blur before `aria-hidden` (`VC-H7`), and `focusin` + iOS bounce `maxScroll` clamping on `.zs-header` (`VC-M5`).
+- **Ecosystem & Subpage UI Bug Fixes (`css/media-player.css`, `styles.css`, `index.html`, `404.html`, `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, `security-audit/index.html`):**
+  - Scoped floating media header & `.explorer-btn-close` rules to `#vault-media-modal`/`#vault-image-modal` (`ECO-C2`/`C3`), enabled wrapping on mobile `.media-cinema-primary` (`ECO-C4`), lifted open `#media-tools-bar` stacking context (`ECO-C5`), kept dark viewer/explorer/health modal surfaces explicitly dark in light theme (`ECO-C1`), set `#media-speed-select` touch font-size `max(16px, 1rem)` (`ECO-M4`), fixed Vault Health progress wrapper stacking (`ECO-H6`), lowered `.pwa-install-banner`/`.audio-dock` `z-index` to `1500` (`ECO-H5`), mapped missing CSS variables (`ECO-M1`), changed mobile `background-attachment` to `scroll` (`ECO-M2`), and converted `404.html` paths to root-relative `/` with `data-zs-root="/"` (`ECO-H3`).
+  - Fixed sticky toolbar/TOC offsets (`ECO-H4`), `.light-theme` heading/card contrast (`ECO-H2`), and mobile cascade ordering (`ECO-M3`) across `change-log/`, `device-power/`, `how-to-use-zevsafe/`, and `security-audit/`.
+- **PWA Whitelist & Verification (`tools/shared-whitelist.js`, `test/veracrypt/test-veracrypt-explorer.js`):**
+  - Added `./veracrypt/vc-explorer-bridge.js` to `computeShellAssets()`. Verified by `test/veracrypt/test-veracrypt-explorer.js` (10/10 passing).
+
 ---
 
 ## 4. Companion Android App Architecture (`app-zevsafe`) [Sunset Status]
@@ -1020,6 +1034,7 @@ node test/veracrypt/test-veracrypt-core.js         #  15 tests: VeraCrypt Keyfil
 node test/veracrypt/test-veracrypt-fat.js          #  16 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips
 node test/veracrypt/test-veracrypt-ntfs.js         #  13 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
 node test/ui/test-responsive-ecosystem.js          #  56 tests: Universal 37-Page Responsive Shell, CSS Ladder & CSP Hygiene
+node test/veracrypt/test-veracrypt-explorer.js     #  10 tests: VeraCrypt Virtual Explorer Bridge, Hooks, Markdown XSS & Hygiene
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

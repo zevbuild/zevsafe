@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.21.6';
-const CACHE_VERSION  = 'zevsafe-v2026.12.21.6';
+const VERSION        = 'v2026.12.22.1';
+const CACHE_VERSION  = 'zevsafe-v2026.12.22.1';
 const APP_VERSION    = 'v81';
-const CONTENT_HASH   = 'f3185773';
+const CONTENT_HASH   = '75093535';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -67,6 +67,7 @@ const SHELL_ASSETS = [
     './veracrypt/',
     './veracrypt/index.html',
     './veracrypt/veracrypt.css',
+    './veracrypt/vc-explorer-bridge.js',
     './veracrypt/veracrypt.js',
     './styles.css',
     './css/responsive-shell.css',
