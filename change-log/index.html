@@ -781,7 +781,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.3</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.4</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -822,13 +822,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.22.3 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.3">
+            <!-- ── RELEASE v2026.12.22.4 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.4">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.22.3 — Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt</h2>
+                            <h2 class="cl-version-title">v2026.12.22.4 — Sync changelog, project memory, and ignore local .zsafe fixtures</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 22, 2026</span>
                         </div>
@@ -840,7 +840,50 @@
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>
-                                <strong>v2026.12.22.3:</strong> Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt
+                                <strong>v2026.12.22.4:</strong> Sync changelog, project memory, and ignore local .zsafe fixtures
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.22.3 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.22.3">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.22.3 — Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt</h2>
+                            <span class="cl-badge cl-badge--date">December 22, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Universal SW Update Banner:</strong> Added <code>#zs-update-banner</code> in <code>js/nav-shell.js</code> &amp; <code>css/responsive-shell.css</code> so every subpage alerts users when a new offline version is ready to reload.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Strict <code>script-src 'self'</code> Subpage CSP:</strong> Extracted remaining inline scripts and handlers into <code>change-log.js</code>, <code>device-power.js</code>, <code>guide.js</code>, <code>security-audit.js</code>, and <code>blog.js</code>, and enforced strict CSP in <code>_headers</code> and meta tags (<code>20/20</code> checks passing).
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>USB Air-Gap VeraCrypt &amp; Live Version Pill:</strong> Bundled <code>veracrypt/*</code> and <code>js/veracrypt/*</code> (incl. <code>vendor/fatfs.wasm</code>) into <code>js/usb-backup-kit.js</code>, added a live <code>/version.json</code> status pill on <code>/change-log/</code>, and hardened <code>js/stream-saver.js</code> token generation to fail closed without WebCrypto.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--fix">Docs</span>
+                            <div>
+                                <strong>Local Test Fixture Hygiene:</strong> Added <code>*.zsafe</code> to <code>.gitignore</code> and documented local-only test vaults in <code>test/fixtures/README.md</code> (never committed or deployed).
                             </div>
                         </li>
                     </ul>

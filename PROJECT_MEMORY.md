@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.22.3` (Service Worker internal `v81`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.22.4` (Service Worker internal `v81`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1062,13 +1062,13 @@ node test/test-adversarial-challenger1.js          #  53 tests: Adversarial Flow
 node test/test-adversarial-challenger2.js          #  23 tests: Adversarial Path Traversal & DOM XSS
 node test/test-challenger-remediation.js           # 132 tests: Comprehensive Challenger Remediations
 node test/test-checklist-remediations.js           #   8 tests: Checklist Defense-in-Depth Remediations
-node test/test-security-csp-audit.js               #  18 tests: Strict CSP Directives & XSS Sanitization
+node test/test-security-csp-audit.js               #  20 tests: Strict CSP Directives & XSS Sanitization
 
 # === Mobile, Platform & Storage Engines ===
 node test/crypto/test-android-encryption.js               #  33 tests: Android OPFS & Multi-Tier StreamSaver
 node test/ui/test-paper-safe-qr.js                    #  21 tests: Paper-Safe Optical QR & Master Keycard
 node test/test-device-power.js                     #   5 tests: Device Hardware Power Profiler
-node test/test-explorer-folder-nav.js              #  41 tests: Decrypted Vault Explorer & Folder Tree
+node test/test-explorer-folder-nav.js              #  43 tests: Decrypted Vault Explorer & Folder Tree
 
 # === Video Player 5.0 Studio, Viewers & Media Security Lifecycle ===
 node test/test-video-player-pro.js                 #  45 tests: Video Player Pro Studio & Hotkeys
@@ -1089,7 +1089,9 @@ node test/test-phase7-a11y.js                     #  15 tests: WCAG 2.1 AA/AAA, 
 node test/pwa/test-milestone4-fixes.js             #  10 tests: Milestone 4 PWA, Storage Tiers & USB Air-Gap Kit
 node test/browser-verification-phase2.js           #   6 tests: Headless Chrome Phase 2 Media Player CDP
 node test/browser-verification-phase3.js           #  10 tests: Headless Chrome Phase 3 Strict CSP & 13 Modals
-# Note: Includes 4 VeraCrypt suites (52 tests) alongside ZevSafe core, security, UI, PWA & a11y suites.
+# Note: Includes 5 VeraCrypt suites (64 tests) alongside ZevSafe core, security, UI, PWA & a11y suites.
+# Local fixture (gitignored via `*.zsafe`, never committed or deployed):
+#   test/fixtures/test-of-zevsafe.zsafe (~43.7 MiB, password: `1234`, mixed folders/images/videos for upgrade testing).
 ```
 
 Ensure 100% of tests pass before committing any changes. Every production release via `.\scripts\release.cmd` also executes the automated `Invoke-PreReleaseAudit` gate (`node test/run-all.js --core`, `node test/security/test-security-csp-audit.js`, `node tools/build-sw.js --check`, `node tools/build-dist.js`, and `node test/pwa/test-dist-completeness.js`).
