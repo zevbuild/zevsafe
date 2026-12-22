@@ -59,12 +59,14 @@
         'index.html',
         'styles.css',
         'css/media-player.css',
+        'css/responsive-shell.css',
         'app.js',
         'sw.js',
         'manifest.json',
         'jszip.min.js',
         '404.html',
         'js/init.js',
+        'js/nav-shell.js',
         'js/a11y-manager.js',
         'js/argon2id.js',
         'js/stream-crypto.js',
@@ -117,7 +119,22 @@
         'knowledge/passwords-autolock/index.html',
         'knowledge/polyglot-camouflage/index.html',
         'knowledge/virtual-filesystem/index.html',
-        'knowledge/airgap-usb-backup/index.html'
+        'knowledge/airgap-usb-backup/index.html',
+        'veracrypt/index.html',
+        'veracrypt/veracrypt.css',
+        'veracrypt/veracrypt.js',
+        'veracrypt/vc-explorer-bridge.js',
+        'js/veracrypt/aes256.js',
+        'js/veracrypt/xts.js',
+        'js/veracrypt/keyfiles.js',
+        'js/veracrypt/pbkdf2.js',
+        'js/veracrypt/header.js',
+        'js/veracrypt/fat-volume.js',
+        'js/veracrypt/ntfs-volume.js',
+        'js/veracrypt/volume.js',
+        'js/veracrypt/vendor/fatfs.js',
+        'js/veracrypt/vendor/fatfs.wasm',
+        'js/veracrypt/vendor/LICENSE'
     ];
 
     /**

@@ -13,7 +13,7 @@
     <meta name="msapplication-TileImage" content="../assets/icon-512.png">
 
     <!-- Content Security Policy: Strict Air-Gapped Zero-Exfiltration Defense -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json">
@@ -1136,12 +1136,12 @@ StreamUnpacker.createBoundedChunkCache = <span class="hl-key">function</span>(ma
             <h2 class="guide-section-label">❓ Frequently Asked Questions</h2>
             <div class="faq">
                 <div class="faq-item" id="f1">
-                    <button class="faq-btn" onclick="toggleFaq('f1')">Is ZevSafe really 100% offline? Can it be trusted?<span class="faq-chevron">▼</span></button>
+                    <button class="faq-btn" type="button" data-faq-id="f1">Is ZevSafe really 100% offline? Can it be trusted?<span class="faq-chevron">▼</span></button>
                     <div class="faq-body">Yes. ZevSafe makes <strong>zero network calls</strong>. All cryptographic primitives run inside your local browser sandbox using W3C Web Crypto. The page enforces a strict Content-Security-Policy (CSP) that blocks all outbound socket and HTTP connections. You can inspect your browser's Network tab or run the app with Wi-Fi completely turned off.</div>
                 </div>
 
                 <div class="faq-item" id="f2">
-                    <button class="faq-btn" onclick="toggleFaq('f2')">What is the maximum file size I can encrypt or decrypt?<span class="faq-chevron">▼</span></button>
+                    <button class="faq-btn" type="button" data-faq-id="f2">What is the maximum file size I can encrypt or decrypt?<span class="faq-chevron">▼</span></button>
                     <div class="faq-body">
                         <strong>Web Browsers (Desktop &amp; Laptop):</strong> Seamlessly handles vaults up to <strong>5 GB+</strong> using chunked streaming without browser memory crashes.<br><br>
                         <strong>Mobile Browsers (Android / iOS):</strong> Handles vaults up to <strong>2.5 GB</strong>.<br><br>
@@ -1150,7 +1150,7 @@ StreamUnpacker.createBoundedChunkCache = <span class="hl-key">function</span>(ma
                 </div>
 
                 <div class="faq-item" id="f3">
-                    <button class="faq-btn" onclick="toggleFaq('f3')">Can I open vaults on Android and iOS?<span class="faq-chevron">▼</span></button>
+                    <button class="faq-btn" type="button" data-faq-id="f3">Can I open vaults on Android and iOS?<span class="faq-chevron">▼</span></button>
                     <div class="faq-body">
                         Yes! Open ZevSafe in Chrome on Android or Safari on iOS to unlock your files directly in the browser.<br><br>
                         For mobile users, ZevSafe is an installable, 100% offline Progressive Web App (PWA). You can install it directly from Chrome on Android (Tap ⋮ Menu → "Install app" / "Add to Home screen") or Safari on iOS (Share → "Add to Home Screen") with zero sideloading and instant offline launch.<br><br>
@@ -1159,12 +1159,12 @@ StreamUnpacker.createBoundedChunkCache = <span class="hl-key">function</span>(ma
                 </div>
 
                 <div class="faq-item" id="f4">
-                    <button class="faq-btn" onclick="toggleFaq('f4')">What happens if I type the wrong password?<span class="faq-chevron">▼</span></button>
+                    <button class="faq-btn" type="button" data-faq-id="f4">What happens if I type the wrong password?<span class="faq-chevron">▼</span></button>
                     <div class="faq-body">AES-256-GCM authenticated encryption checks the 128-bit authentication tag before releasing any data. If the password is wrong by even one character, authentication immediately fails with a clean error message. Zero corrupt or partial data is ever leaked.</div>
                 </div>
 
                 <div class="faq-item" id="f5">
-                    <button class="faq-btn" onclick="toggleFaq('f5')">How do I install ZevSafe as an offline app (PWA)?<span class="faq-chevron">▼</span></button>
+                    <button class="faq-btn" type="button" data-faq-id="f5">How do I install ZevSafe as an offline app (PWA)?<span class="faq-chevron">▼</span></button>
                     <div class="faq-body">
                         <strong>Chrome / Edge / Brave:</strong> Click the install icon in the URL address bar or click "Install App" in the browser menu.<br><br>
                         <strong>Safari on iPhone / iPad:</strong> Tap the Share button (square with arrow) &rarr; scroll down &rarr; tap <strong>Add to Home Screen</strong>. It runs in full-screen standalone mode with 100% offline access.
@@ -1207,22 +1207,6 @@ StreamUnpacker.createBoundedChunkCache = <span class="hl-key">function</span>(ma
       </div>
     </footer>
 
-    <script>
-        function toggleFaq(id) {
-            document.getElementById(id).classList.toggle('open');
-        }
-
-        // Service Worker registration
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('../sw.js', { scope: '/' })
-                    .then(reg => {
-                        window.addEventListener('online', () => reg.update().catch(() => {}));
-                        setInterval(() => reg.update().catch(() => {}), 10 * 60 * 1000);
-                    })
-                    .catch(err => console.warn('[ZevSafe PWA] SW registration failed:', err));
-            });
-        }
-    </script>
+    <script src="./guide.js" defer></script>
 </body>
 </html>

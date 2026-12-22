@@ -79,6 +79,19 @@ runTest('1.3: Sub-page routes use ! Content-Security-Policy detachment pattern',
     }
 });
 
+runTest('1.4: Strict script-src sub-page routes omit unsafe-inline from script-src', () => {
+    const strictScriptRoutes = ['blog', 'change-log', 'device-power', 'how-to-use-zevsafe', 'security-audit'];
+    for (const route of strictScriptRoutes) {
+        assert.ok(headersContent.includes(`/${route}/*`), `_headers must contain route /${route}/*`);
+        const block = headersContent.split(`/${route}/*`)[1].split(/\n\s*\n/)[0];
+        const cspMatch = block.match(/^\s*Content-Security-Policy:\s*([^\n\r]+)/m);
+        assert.ok(cspMatch, `/${route}/* must define Content-Security-Policy`);
+        const csp = cspMatch[1];
+        assert.ok(csp.includes("script-src 'self'"), `/${route}/* script-src must include 'self'`);
+        assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), `/${route}/* script-src must NOT contain 'unsafe-inline'`);
+    }
+});
+
 // ── 2. index.html Zero-Inline Audit ──────────────────────────────
 console.log('\n--- 2. index.html Markup Hygiene (Zero Inline Scripts, Styles & Handlers) ---');
 
@@ -106,6 +119,25 @@ runTest('2.4: Exactly 0 action="javascript:..." attributes on forms', () => {
 
 runTest('2.5: js/init.js is included with defer attribute', () => {
     assert.ok(indexHtml.includes('<script src="js/init.js" defer></script>'), 'index.html must load js/init.js with defer');
+});
+
+runTest('2.6: Section hubs have 0 inline <script> blocks (excl. JSON-LD) and 0 on*= attributes', () => {
+    const sectionPages = [
+        'blog/index.html',
+        'change-log/index.html',
+        'device-power/index.html',
+        'how-to-use-zevsafe/index.html',
+        'security-audit/index.html'
+    ];
+    for (const rel of sectionPages) {
+        const html = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+        const inlineScripts = html.match(/<script(?![^>]*src=)(?![^>]*type="application\/ld\+json")[^>]*>/gi) || [];
+        assert.strictEqual(inlineScripts.length, 0, `${rel} must have 0 inline executable <script> blocks, found: ${inlineScripts.length}`);
+        const htmlWithoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+        const openTags = htmlWithoutComments.match(/<[a-z][a-z0-9-]*(?:\s+[^>]*)?>/gi) || [];
+        const onEvents = openTags.filter(tag => /\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i.test(tag));
+        assert.strictEqual(onEvents.length, 0, `${rel} must have 0 inline on*= attributes, found: ${onEvents.length}`);
+    }
 });
 
 // ── 3. JS Source Code Hygiene (app.js & js/*.js) ───────────────────

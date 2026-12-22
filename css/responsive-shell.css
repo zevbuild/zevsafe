@@ -983,6 +983,118 @@ body.zs-nav-open {
     }
 }
 
+/* ── 12. UNIVERSAL SW UPDATE BANNER ────────────────────────────────────── */
+.zs-update-banner {
+    position: fixed;
+    left: 50%;
+    bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+    transform: translateX(-50%);
+    z-index: 9400;
+    width: min(560px, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 0.9rem 0.75rem 1.05rem;
+    background: var(--zs-drawer-bg-solid);
+    color: var(--zs-text);
+    border: 1px solid var(--zs-accent-border);
+    border-radius: var(--zs-radius-md);
+    box-shadow: var(--zs-shadow);
+    font-family: var(--zs-font-body);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.zs-update-banner-text {
+    font-weight: 500;
+    color: var(--zs-text);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zs-update-banner-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.zs-update-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--zs-radius-sm);
+    font-family: var(--zs-font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.zs-update-btn:focus-visible {
+    outline: 2px solid var(--zs-focus);
+    outline-offset: 2px;
+}
+
+.zs-update-btn--primary {
+    background: var(--zs-accent);
+    color: #042f2e;
+    border-color: var(--zs-accent);
+}
+
+.light-theme .zs-update-btn--primary,
+[data-theme="light"] .zs-update-btn--primary {
+    color: #ffffff;
+}
+
+.zs-update-btn--primary:hover:not(:disabled) {
+    opacity: 0.92;
+}
+
+.zs-update-btn--primary:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.zs-update-btn--dismiss {
+    background: var(--zs-surface);
+    color: var(--zs-text-muted);
+    border-color: var(--zs-border-strong);
+}
+
+.zs-update-btn--dismiss:hover {
+    color: var(--zs-text);
+    background: var(--zs-surface-hover);
+}
+
+@media (max-width: 480px) {
+    .zs-update-banner {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        gap: 0.65rem;
+        padding: 0.8rem 0.85rem;
+        width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    }
+
+    .zs-update-banner-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .zs-update-btn {
+        flex: 1 1 auto;
+    }
+}
+
 /* ── 10. REDUCED MOTION ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
     .zs-header,
@@ -995,7 +1107,8 @@ body.zs-nav-open {
     .zs-theme-btn,
     .zs-menu-btn,
     .zs-drawer-close,
-    .zs-footer-links a {
+    .zs-footer-links a,
+    .zs-update-btn {
         transition: none !important;
         animation: none !important;
     }
@@ -1014,7 +1127,9 @@ body.zs-nav-open {
     .zs-menu-btn,
     .zs-drawer-close,
     .zs-brand-badge,
-    .zs-stack-table tr {
+    .zs-stack-table tr,
+    .zs-update-banner,
+    .zs-update-btn {
         background: Canvas;
         color: CanvasText;
         border-color: CanvasText;
@@ -1030,7 +1145,8 @@ body.zs-nav-open {
     .zs-nav-link.is-active,
     .zs-nav-link[aria-current="page"],
     .zs-drawer-link.is-active,
-    .zs-drawer-link[aria-current="page"] {
+    .zs-drawer-link[aria-current="page"],
+    .zs-update-btn--primary {
         border: 2px solid Highlight;
         color: HighlightText;
         background: Highlight;
@@ -1039,6 +1155,7 @@ body.zs-nav-open {
     .zs-header :focus-visible,
     .zs-drawer :focus-visible,
     .zs-footer :focus-visible,
+    .zs-update-banner :focus-visible,
     .zs-table-scroll:focus-visible {
         outline: 2px solid Highlight;
         outline-offset: 2px;

@@ -392,6 +392,104 @@
         }
     }
 
+    function isSwExternal() {
+        if (!doc) return false;
+        var html = doc.documentElement;
+        var body = doc.body;
+        return (html && html.getAttribute('data-nav-shell-sw') === 'external') ||
+               (body && body.getAttribute('data-nav-shell-sw') === 'external');
+    }
+
+    function showUpdateBanner(waitingWorker) {
+        if (!doc || !doc.body || !waitingWorker) return;
+        if (doc.getElementById('zs-update-banner')) return;
+
+        var banner = doc.createElement('div');
+        banner.id = 'zs-update-banner';
+        banner.className = 'zs-update-banner';
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+
+        var message = doc.createElement('span');
+        message.className = 'zs-update-banner-text';
+        message.textContent = 'A new version of ZevSafe is available.';
+
+        var actions = doc.createElement('div');
+        actions.className = 'zs-update-banner-actions';
+
+        var updateBtn = doc.createElement('button');
+        updateBtn.type = 'button';
+        updateBtn.className = 'zs-update-btn zs-update-btn--primary';
+        updateBtn.textContent = 'Update Now';
+
+        var dismissBtn = doc.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'zs-update-btn zs-update-btn--dismiss';
+        dismissBtn.setAttribute('aria-label', 'Dismiss update notification');
+        dismissBtn.textContent = 'Dismiss';
+
+        var reloading = false;
+        updateBtn.addEventListener('click', function () {
+            if (reloading) return;
+            reloading = true;
+            updateBtn.disabled = true;
+            updateBtn.textContent = 'Updating...';
+            try {
+                if (win.navigator && win.navigator.serviceWorker) {
+                    win.navigator.serviceWorker.addEventListener('controllerchange', function () {
+                        win.location.reload();
+                    }, { once: true });
+                }
+                waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            } catch (err) {
+                win.location.reload();
+            }
+        });
+
+        dismissBtn.addEventListener('click', function () {
+            if (banner.parentNode) {
+                banner.parentNode.removeChild(banner);
+            }
+        });
+
+        actions.appendChild(updateBtn);
+        actions.appendChild(dismissBtn);
+        banner.appendChild(message);
+        banner.appendChild(actions);
+        doc.body.appendChild(banner);
+    }
+
+    function initServiceWorkerUpdateBanner() {
+        if (!doc || !win || isSwExternal()) return;
+        if (win.location && win.location.protocol === 'file:') return;
+        var sw = win.navigator && win.navigator.serviceWorker;
+        if (!sw || typeof sw.getRegistration !== 'function') return;
+
+        function bindRegistration(reg) {
+            if (!reg) return;
+            if (reg.waiting) {
+                showUpdateBanner(reg.waiting);
+            }
+            reg.addEventListener('updatefound', function () {
+                var installing = reg.installing;
+                if (!installing) return;
+                installing.addEventListener('statechange', function () {
+                    if (installing.state === 'installed' && sw.controller) {
+                        showUpdateBanner(reg.waiting || installing);
+                    }
+                });
+            });
+        }
+
+        try {
+            sw.getRegistration('/').then(bindRegistration).catch(function () {
+                // Ignore cleanly when no SW registration exists or scope differs.
+            });
+        } catch (err) {
+            // Ignore cleanly in restricted contexts.
+        }
+    }
+
     function init() {
         if (!doc || state.initialized) return;
         state.initialized = true;
@@ -400,6 +498,7 @@
         initDrawer();
         initAutoHideHeader();
         enhanceScrollContainers();
+        initServiceWorkerUpdateBanner();
     }
 
     if (doc) {
@@ -416,6 +515,7 @@
         applyTheme: applyTheme,
         toggleTheme: toggleTheme,
         getRootPrefix: getRootPrefix,
-        isThemeExternal: isThemeExternal
+        isThemeExternal: isThemeExternal,
+        isSwExternal: isSwExternal
     };
 });

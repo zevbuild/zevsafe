@@ -11,7 +11,7 @@
     <meta name="msapplication-TileColor" content="#08091a">
 
     <!-- Strict Air-Gapped Zero-Exfiltration Content Security Policy -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
 
     <link rel="manifest" href="../manifest.json">
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
@@ -748,7 +748,7 @@
                 <p class="blog-empty-desc">
                     Try different keywords or clear the category filter to explore all 18 knowledge and how-to guides.
                 </p>
-                <button type="button" class="blog-nav-btn" onclick="document.getElementById('blog-search').value=''; document.querySelector('.blog-filter-pill[data-category=all]').click();">Reset Search</button>
+                <button type="button" id="btn-blog-reset-search" class="blog-nav-btn">Reset Search</button>
             </div>
         </section>
 

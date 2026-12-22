@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.22.3] - 2026-12-22
+
+- Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt
+
 ## [v2026.12.22.2] - 2026-12-22
 
 - Automate Father-of-Main version sync across portal and docs
@@ -9,6 +13,12 @@
 - Add full Virtual Explorer to VeraCrypt (.hc) and fix audited UI bugs
 
 ## [v2026.12.21.6] - 2026-12-21
+
+- `Security`, `New` & `PWA` (`_headers`, `js/nav-shell.js`, `css/responsive-shell.css`, `js/usb-backup-kit.js`, `js/stream-saver.js`, `blog/`, `change-log/`, `device-power/`, `how-to-use-zevsafe/`, `security-audit/`, `index.html`, `veracrypt/index.html`, `tools/shared-whitelist.js`, `test/security/test-security-csp-audit.js`): **Wave 1 — Strict `script-src 'self'` Subpage CSP, Universal SW Update Banner & Air-Gap VeraCrypt Bundling** (December 22, 2026).
+  - **Universal SW Update Banner (`js/nav-shell.js`, `css/responsive-shell.css`, `index.html`, `veracrypt/index.html`):** Added `#zs-update-banner` (`SKIP_WAITING` + single `controllerchange` reload, Dismiss, dark/light & `forced-colors` styles, `>= 44px` buttons) respecting `data-nav-shell-sw="external"` on `index.html` and `veracrypt/index.html`.
+  - **Strict `script-src 'self'` Subpages (`_headers`, `blog/`, `change-log/`, `device-power/`, `how-to-use-zevsafe/`, `security-audit/`):** Moved last inline `onclick` in `blog/index.html` to `blog/blog.js` (`#btn-blog-reset-search`); extracted inline scripts/`onclick` handlers into `change-log/change-log.js` (with same-origin `/version.json` live status pill `#cl-live-version-status`), `device-power/device-power.js`, `how-to-use-zevsafe/guide.js`, and `security-audit/security-audit.js`; removed `'unsafe-inline'` from `script-src` in both meta CSPs and `_headers` for all 5 routes (keeping `style-src 'self' 'unsafe-inline'`; root `/*` and `/veracrypt/*` untouched).
+  - **USB Air-Gap Kit & Fail-Closed Token (`js/usb-backup-kit.js`, `js/stream-saver.js`):** Bundled `css/responsive-shell.css`, `js/nav-shell.js`, `veracrypt/*`, and all 11 `js/veracrypt/*` files (incl. `vendor/fatfs.wasm`) in `AIRGAP_ASSET_PATHS` (79/79 exist); replaced `stream-saver.js` `Math.random()` fallback with fail-closed WebCrypto check.
+  - **PWA & Audit (`tools/shared-whitelist.js`, `test/security/test-security-csp-audit.js`):** Added the 4 new subpage `.js` files to `computeShellAssets()` and expanded `test-security-csp-audit.js` (20/20 passing).
 
 - Fix blank file list after unlocking VeraCrypt (.hc) containers
 - `New`, `UI` & `Fix` (`veracrypt/vc-explorer-bridge.js`, `veracrypt/index.html`, `veracrypt/veracrypt.js`, `veracrypt/veracrypt.css`, `js/document-viewer.js`, `js/text-editor.js`, `js/media-player.js`, `js/nav-shell.js`, `css/media-player.css`, `styles.css`, `index.html`, `404.html`, `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, `security-audit/index.html`, `tools/shared-whitelist.js`, `sw.js`, `dist/`, `test/veracrypt/test-veracrypt-explorer.js`): **VeraCrypt Virtual Explorer, SW Update Banner & Ecosystem UI Bug-Fix Pass** (December 22, 2026).

@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.22.2",
+  "tag": "v2026.12.22.3",
   "branch": "main",
-  "commit": "8d8df702aced750c49b764573bcd78ed32c602d1",
-  "releasedAt": "2026-12-22T14:01:05Z",
-  "summary": "Automate Father-of-Main version sync across portal and docs"
+  "commit": "82df7e5051b1b1e3709a90211597e4da385717bf",
+  "releasedAt": "2026-12-22T14:13:13Z",
+  "summary": "Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt"
 }

@@ -133,6 +133,22 @@ function computeShellAssets(rootDir) {
             if (fs.existsSync(vBridge)) assets.push('./veracrypt/vc-explorer-bridge.js');
             if (fs.existsSync(vJs)) assets.push('./veracrypt/veracrypt.js');
         }
+        if (sub === 'change-log') {
+            const clJs = path.join(rootDir, 'change-log', 'change-log.js');
+            if (fs.existsSync(clJs)) assets.push('./change-log/change-log.js');
+        }
+        if (sub === 'device-power') {
+            const dpJs = path.join(rootDir, 'device-power', 'device-power.js');
+            if (fs.existsSync(dpJs)) assets.push('./device-power/device-power.js');
+        }
+        if (sub === 'how-to-use-zevsafe') {
+            const gJs = path.join(rootDir, 'how-to-use-zevsafe', 'guide.js');
+            if (fs.existsSync(gJs)) assets.push('./how-to-use-zevsafe/guide.js');
+        }
+        if (sub === 'security-audit') {
+            const saJs = path.join(rootDir, 'security-audit', 'security-audit.js');
+            if (fs.existsSync(saJs)) assets.push('./security-audit/security-audit.js');
+        }
     }
 
     // Stylesheets

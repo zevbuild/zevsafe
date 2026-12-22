@@ -128,6 +128,21 @@
                 applyFilter();
             });
         });
+
+        // Reset search button listener
+        const resetBtn = document.getElementById('btn-blog-reset-search');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                if (searchInput) searchInput.value = '';
+                const allPill = document.querySelector('.blog-filter-pill[data-category="all"]');
+                if (allPill) {
+                    allPill.click();
+                } else {
+                    activeCategory = 'all';
+                    applyFilter();
+                }
+            });
+        }
     }
 
     // ── 3. CODE COPY BUTTONS ──────────────────────────────────────────────────

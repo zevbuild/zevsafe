@@ -13,7 +13,7 @@
     <meta name="msapplication-TileImage" content="../assets/icon-512.png">
 
     <!-- Content Security Policy: Strict Air-Gapped Zero-Exfiltration Defense -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json">
@@ -672,6 +672,22 @@
         @media (min-width: 2560px) {
             .cl-shell { max-width: 1080px; }
         }
+        .cl-live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.28rem 0.75rem;
+            border-radius: var(--radius-pill);
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            color: #34d399;
+        }
+        .cl-live-pill[hidden] { display: none; }
+        html.light-theme .cl-live-pill { color: #047857; border-color: rgba(5, 150, 105, 0.35); }
+
         @media (prefers-reduced-motion: reduce) {
             .cl-hero-icon, .cl-stat-card, .cl-content, .cl-chip { animation: none !important; transition: none !important; }
         }
@@ -765,7 +781,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.2</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.22.3</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -781,6 +797,7 @@
                     <span class="cl-stat-lbl">Client-Side Offline</span>
                 </div>
             </div>
+            <span id="cl-live-version-status" class="cl-live-pill" role="status" aria-live="polite" hidden></span>
         </header>
 
         <!-- Interactive Toolbar (Filter Chips + Search) -->
@@ -805,14 +822,39 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
+            <!-- ── RELEASE v2026.12.22.3 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.3">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.22.3 — Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt</h2>
+                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <span class="cl-badge cl-badge--date">December 22, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.22.3:</strong> Universal SW update banner, strict script-src CSP on subpages, and USB Air-Gap VeraCrypt
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
             <!-- ── RELEASE v2026.12.22.2 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.22.2">
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.22.2">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">v2026.12.22.2 — Automate Father-of-Main version sync across portal and docs</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 22, 2026</span>
                         </div>
                         <div class="cl-tags">
@@ -4596,7 +4638,7 @@
                 <span class="cl-empty-icon">🔎</span>
                 <h3>No matching updates found</h3>
                 <p>Try searching for a different keyword like <em>streaming</em>, <em>mobile</em>, <em>OPFS</em>, or <em>encryption</em>.</p>
-                <button type="button" class="cl-chip" onclick="resetSearch()">Clear Search</button>
+                <button type="button" id="btn-cl-reset-search" class="cl-chip">Clear Search</button>
             </div>
 
         </main>
@@ -4634,76 +4676,6 @@
     </footer>
 
     <!-- Client-Side Filtering & Search Script -->
-    <script>
-        // Filter & Search Logic (theme & header handled by js/nav-shell.js)
-        const searchInput = document.getElementById('cl-search');
-        const filterChips = document.querySelectorAll('.cl-chip[data-filter]');
-        const cards = document.querySelectorAll('.cl-card');
-        const emptyState = document.getElementById('cl-empty');
-
-        let currentFilter = 'all';
-
-        filterChips.forEach(chip => {
-            chip.addEventListener('click', () => {
-                filterChips.forEach(c => c.classList.remove('active'));
-                chip.classList.add('active');
-                currentFilter = chip.getAttribute('data-filter');
-                filterChangelog();
-            });
-        });
-
-        searchInput.addEventListener('input', () => {
-            filterChangelog();
-        });
-
-        function filterChangelog() {
-            const query = searchInput.value.toLowerCase().trim();
-            let visibleCount = 0;
-
-            cards.forEach(card => {
-                const version = card.getAttribute('data-version');
-                const text = card.textContent.toLowerCase();
-
-                const matchesFilter = (currentFilter === 'all') || (version === currentFilter);
-                const matchesQuery = !query || text.includes(query);
-
-                if (matchesFilter && matchesQuery) {
-                    card.classList.remove('hidden');
-                    visibleCount++;
-                } else {
-                    card.classList.add('hidden');
-                }
-            });
-
-            if (visibleCount === 0) {
-                emptyState.classList.add('visible');
-            } else {
-                emptyState.classList.remove('visible');
-            }
-        }
-
-        function resetSearch() {
-            searchInput.value = '';
-            currentFilter = 'all';
-            filterChips.forEach(c => {
-                if (c.getAttribute('data-filter') === 'all') c.classList.add('active');
-                else c.classList.remove('active');
-            });
-            filterChangelog();
-        }
-
-        // Service Worker Offline Registration
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('../sw.js', { scope: '/' })
-                    .then(reg => {
-                        console.log('[ZevSafe PWA] SW registered on changelog page.');
-                        window.addEventListener('online', () => reg.update().catch(() => {}));
-                        setInterval(() => reg.update().catch(() => {}), 10 * 60 * 1000);
-                    })
-                    .catch(err => console.warn('[ZevSafe PWA] SW registration failed:', err));
-            });
-        }
-    </script>
+    <script src="./change-log.js" defer></script>
 </body>
 </html>

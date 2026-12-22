@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.22.2` (Service Worker internal `v81`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.22.3` (Service Worker internal `v81`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1008,6 +1008,19 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Fixed sticky toolbar/TOC offsets (`ECO-H4`), `.light-theme` heading/card contrast (`ECO-H2`), and mobile cascade ordering (`ECO-M3`) across `change-log/`, `device-power/`, `how-to-use-zevsafe/`, and `security-audit/`.
 - **PWA Whitelist & Verification (`tools/shared-whitelist.js`, `test/veracrypt/test-veracrypt-explorer.js`):**
   - Added `./veracrypt/vc-explorer-bridge.js` to `computeShellAssets()`. Verified by `test/veracrypt/test-veracrypt-explorer.js` (10/10 passing).
+
+### 3.51 Wave 1 — Strict `script-src 'self'` Subpage CSP, Universal SW Update Banner & Air-Gap VeraCrypt Bundling
+- **Universal SW Update Banner (`js/nav-shell.js`, `css/responsive-shell.css`, `index.html`, `veracrypt/index.html`):**
+  - Added `#zs-update-banner` (`role="status"`, **Update Now** posting `SKIP_WAITING` + single `controllerchange` reload, and **Dismiss**) for pages using `nav-shell.js`, skipping `file:` and respecting `data-nav-shell-sw="external"` on `index.html` and `veracrypt/index.html` (which manage their own banners).
+- **Strict `script-src 'self'` Across Section & Blog Pages (`_headers`, `blog/`, `change-log/`, `device-power/`, `how-to-use-zevsafe/`, `security-audit/`):**
+  - Moved the last inline `onclick` in `blog/index.html` into `blog/blog.js` (`#btn-blog-reset-search`).
+  - Extracted inline scripts and `onclick` handlers from `change-log/index.html`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, and `security-audit/index.html` into external `defer` scripts (`change-log/change-log.js` with silent same-origin `/version.json` `#cl-live-version-status` pill, `device-power/device-power.js`, `how-to-use-zevsafe/guide.js`, `security-audit/security-audit.js`).
+  - Removed `'unsafe-inline'` from `script-src` in both meta CSP tags and `_headers` for `/blog/*`, `/change-log/*`, `/device-power/*`, `/how-to-use-zevsafe/*`, and `/security-audit/*` (keeping `style-src 'self' 'unsafe-inline'` on those subpages; root `/*` and `/veracrypt/*` untouched).
+- **USB Air-Gap Kit & Fail-Closed Token (`js/usb-backup-kit.js`, `js/stream-saver.js`):**
+  - Added `css/responsive-shell.css`, `js/nav-shell.js`, `veracrypt/*`, and all 11 `js/veracrypt/*` files (incl. `vendor/fatfs.js`, `vendor/fatfs.wasm`, `vendor/LICENSE`) to `AIRGAP_ASSET_PATHS` (79/79 verified on disk).
+  - Replaced `Math.random()` fallback in `js/stream-saver.js` download token generation with fail-closed `Error` when `crypto.getRandomValues` is unavailable.
+- **PWA Whitelist & Expanded CSP Audit (`tools/shared-whitelist.js`, `test/security/test-security-csp-audit.js`):**
+  - Added `./change-log/change-log.js`, `./device-power/device-power.js`, `./how-to-use-zevsafe/guide.js`, and `./security-audit/security-audit.js` to `computeShellAssets()`. Expanded `test-security-csp-audit.js` to verify strict `script-src` on all 5 subpages and `_headers` blocks (20/20 passing).
 
 ---
 

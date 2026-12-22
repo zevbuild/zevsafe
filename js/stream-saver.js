@@ -216,7 +216,7 @@
             cryptoObj.getRandomValues(token);
             downloadId = `dl_${Array.from(token, b => b.toString(16).padStart(2, '0')).join('')}`;
         } else {
-            downloadId = `dl_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+            throw new Error('WebCrypto getRandomValues is required for secure download tokens.');
         }
         const swController = options.swController || (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller);
 

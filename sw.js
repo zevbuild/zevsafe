@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.22.2';
-const CACHE_VERSION  = 'zevsafe-v2026.12.22.2';
+const VERSION        = 'v2026.12.22.3';
+const CACHE_VERSION  = 'zevsafe-v2026.12.22.3';
 const APP_VERSION    = 'v81';
-const CONTENT_HASH   = '36f67acf';
+const CONTENT_HASH   = 'e759d416';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
     './index.html',
     './device-power/',
     './device-power/index.html',
+    './device-power/device-power.js',
     './blog/',
     './blog/index.html',
     './blog/blog.css',
@@ -60,10 +61,13 @@ const SHELL_ASSETS = [
     './knowledge/virtual-filesystem/index.html',
     './how-to-use-zevsafe/',
     './how-to-use-zevsafe/index.html',
+    './how-to-use-zevsafe/guide.js',
     './change-log/',
     './change-log/index.html',
+    './change-log/change-log.js',
     './security-audit/',
     './security-audit/index.html',
+    './security-audit/security-audit.js',
     './veracrypt/',
     './veracrypt/index.html',
     './veracrypt/veracrypt.css',
