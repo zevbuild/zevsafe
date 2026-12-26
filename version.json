@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.1",
+  "tag": "v2026.12.26.2",
   "branch": "main",
-  "commit": "19f20e927e5eebb2d6bbf857df1fcfcb8f61257c",
-  "releasedAt": "2026-12-26T09:47:35Z",
-  "summary": "Add VeraCrypt Android no-app SEO and blog post 19 tutorial"
+  "commit": "f198f44c92bd402c71806fba7d6adf393d4d770b",
+  "releasedAt": "2026-12-26T09:59:21Z",
+  "summary": "Add sandboxed HTML code, preview, and split viewer"
 }

@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.26.1` (Service Worker internal `v2026.12.22.5`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.26.2` (Service Worker internal `v2026.12.26.1`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1056,6 +1056,7 @@ node test/veracrypt/test-veracrypt-fat.js          #  16 tests: VeraCrypt fatfs-
 node test/veracrypt/test-veracrypt-ntfs.js         #  13 tests: Pure-JS Read-Only NTFS Reader & VeraCrypt .hc Integration
 node test/ui/test-responsive-ecosystem.js          #  56 tests: Universal 37-Page Responsive Shell, CSS Ladder & CSP Hygiene
 node test/veracrypt/test-veracrypt-explorer.js     #  10 tests: VeraCrypt Virtual Explorer Bridge, Hooks, Markdown XSS & Hygiene
+node test/ui/test-html-preview.js                  #   7 tests: Sandboxed HTML Code/Preview/Split Viewer, CSP Injection & Teardown (ZevSafe + VeraCrypt)
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

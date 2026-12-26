@@ -208,6 +208,9 @@
             textarea.selectionStart = textarea.selectionEnd = start + 4;
             _hasUnsavedChanges = true;
             syncTextareaLineNumbers();
+            if (global.ZevDocViewer && typeof global.ZevDocViewer.scheduleHtmlPreviewRefresh === 'function') {
+                global.ZevDocViewer.scheduleHtmlPreviewRefresh(textarea.value);
+            }
         } else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
             e.preventDefault();
             saveTextFileChanges();
@@ -322,6 +325,9 @@
         textareaEl?.addEventListener('input', () => {
             _hasUnsavedChanges = true;
             syncTextareaLineNumbers();
+            if (global.ZevDocViewer && typeof global.ZevDocViewer.scheduleHtmlPreviewRefresh === 'function') {
+                global.ZevDocViewer.scheduleHtmlPreviewRefresh(textareaEl.value);
+            }
         });
         textareaEl?.addEventListener('scroll', () => {
             const linesEl = document.getElementById('text-line-numbers');

@@ -18,8 +18,168 @@
     let isEditingText = false;
     let hasUnsavedChanges = false;
     let currentPdfBlobUrl = null;
+    let isHtmlMode = false;
+    let htmlViewMode = 'code'; // 'code' | 'preview' | 'split'
+    let htmlAllowJs = false;
+    let _htmlPreviewTimer = null;
     let _isInitialized = false;
     let _textEditorLoadingPromise = null;
+
+    const HTML_PREVIEW_DEBOUNCE_MS = 250;
+
+    function isHtmlFile(filename) {
+        return /\.html?$/i.test(String(filename || '').trim());
+    }
+
+    function buildSandboxedHtml(rawHtml, allowJs) {
+        const scriptPolicy = allowJs ? "script-src 'unsafe-inline';" : "script-src 'none';";
+        const csp = `default-src 'none'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; ${scriptPolicy} connect-src 'none'; form-action 'none'; base-uri 'none';`;
+        const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+        const source = String(rawHtml == null ? '' : rawHtml);
+
+        if (/<head(\s[^>]*)?>/i.test(source)) {
+            return source.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${cspMeta}`);
+        }
+        if (/<!doctype\s+html[^>]*>/i.test(source)) {
+            return source.replace(/<!doctype\s+html[^>]*>/i, (match) => `${match}<head>${cspMeta}</head>`);
+        }
+        return `<!DOCTYPE html><html><head>${cspMeta}</head><body>${source}</body></html>`;
+    }
+
+    function getActiveHtmlSource() {
+        const textareaEl = document.getElementById('text-code-textarea');
+        const codeEl = document.getElementById('text-code-content');
+        if (isEditingText && textareaEl) {
+            return textareaEl.value;
+        }
+        if (textareaEl && textareaEl.style.display !== 'none' && !textareaEl.classList.contains('d-none')) {
+            return textareaEl.value;
+        }
+        if (typeof currentTextContent === 'string' && currentTextContent.length > 0) {
+            return currentTextContent;
+        }
+        return codeEl ? (codeEl.textContent || '') : '';
+    }
+
+    function updateHtmlStatusUI() {
+        const jsBtn = document.getElementById('btn-html-toggle-js');
+        const statusEl = document.getElementById('html-preview-status');
+        if (jsBtn) {
+            jsBtn.textContent = htmlAllowJs ? '⚠️ JS: On' : '🛡️ JS: Off';
+            jsBtn.setAttribute('aria-pressed', htmlAllowJs ? 'true' : 'false');
+            jsBtn.classList.toggle('is-js-enabled', htmlAllowJs);
+        }
+        if (statusEl) {
+            statusEl.textContent = htmlAllowJs
+                ? 'Sandboxed JS Enabled · No Origin · No Network'
+                : 'Sandboxed Static Preview · No Scripts · No Network';
+            statusEl.classList.toggle('is-js-enabled', htmlAllowJs);
+        }
+    }
+
+    function renderHtmlPreview(rawHtml) {
+        if (!isHtmlMode) return;
+        const frame = document.getElementById('html-preview-frame');
+        if (!frame) return;
+        const src = typeof rawHtml === 'string' ? rawHtml : getActiveHtmlSource();
+        frame.setAttribute('sandbox', htmlAllowJs ? 'allow-scripts' : '');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        frame.srcdoc = buildSandboxedHtml(src, htmlAllowJs);
+        updateHtmlStatusUI();
+    }
+
+    function scheduleHtmlPreviewRefresh(rawHtml) {
+        if (!isHtmlMode || (htmlViewMode !== 'preview' && htmlViewMode !== 'split')) return;
+        if (_htmlPreviewTimer) {
+            clearTimeout(_htmlPreviewTimer);
+        }
+        _htmlPreviewTimer = setTimeout(() => {
+            _htmlPreviewTimer = null;
+            renderHtmlPreview(rawHtml);
+        }, HTML_PREVIEW_DEBOUNCE_MS);
+    }
+
+    function setHtmlViewMode(mode) {
+        if (!isHtmlMode) return;
+        const validMode = (mode === 'preview' || mode === 'split') ? mode : 'code';
+        htmlViewMode = validMode;
+
+        const bodyEl = document.getElementById('text-modal-body');
+        const editorView = document.getElementById('text-editor-view');
+        const previewPane = document.getElementById('html-preview-pane');
+        const btnCode = document.getElementById('btn-html-mode-code');
+        const btnPreview = document.getElementById('btn-html-mode-preview');
+        const btnSplit = document.getElementById('btn-html-mode-split');
+
+        if (btnCode) {
+            btnCode.classList.toggle('is-active', validMode === 'code');
+            btnCode.setAttribute('aria-pressed', validMode === 'code' ? 'true' : 'false');
+        }
+        if (btnPreview) {
+            btnPreview.classList.toggle('is-active', validMode === 'preview');
+            btnPreview.setAttribute('aria-pressed', validMode === 'preview' ? 'true' : 'false');
+        }
+        if (btnSplit) {
+            btnSplit.classList.toggle('is-active', validMode === 'split');
+            btnSplit.setAttribute('aria-pressed', validMode === 'split' ? 'true' : 'false');
+        }
+
+        if (bodyEl) {
+            bodyEl.classList.toggle('is-html-split', validMode === 'split');
+        }
+
+        if (validMode === 'code') {
+            if (editorView) { editorView.classList.remove('d-none'); editorView.style.display = 'flex'; }
+            if (previewPane) { previewPane.classList.add('d-none'); previewPane.style.display = 'none'; }
+        } else if (validMode === 'preview') {
+            if (editorView) { editorView.classList.add('d-none'); editorView.style.display = 'none'; }
+            if (previewPane) { previewPane.classList.remove('d-none'); previewPane.style.display = 'flex'; }
+            renderHtmlPreview();
+        } else {
+            if (editorView) { editorView.classList.remove('d-none'); editorView.style.display = 'flex'; }
+            if (previewPane) { previewPane.classList.remove('d-none'); previewPane.style.display = 'flex'; }
+            renderHtmlPreview();
+        }
+    }
+
+    function toggleHtmlJsExecution() {
+        if (!isHtmlMode) return;
+        htmlAllowJs = !htmlAllowJs;
+        updateHtmlStatusUI();
+        if (htmlViewMode === 'preview' || htmlViewMode === 'split') {
+            renderHtmlPreview();
+        }
+    }
+
+    function clearHtmlPreview() {
+        if (_htmlPreviewTimer) {
+            clearTimeout(_htmlPreviewTimer);
+            _htmlPreviewTimer = null;
+        }
+        isHtmlMode = false;
+        htmlViewMode = 'code';
+        htmlAllowJs = false;
+
+        const controls = document.getElementById('html-preview-controls');
+        const bodyEl = document.getElementById('text-modal-body');
+        const previewPane = document.getElementById('html-preview-pane');
+        const frame = document.getElementById('html-preview-frame');
+        const btnCode = document.getElementById('btn-html-mode-code');
+        const btnPreview = document.getElementById('btn-html-mode-preview');
+        const btnSplit = document.getElementById('btn-html-mode-split');
+
+        if (controls) { controls.classList.add('d-none'); controls.style.display = 'none'; }
+        if (bodyEl) bodyEl.classList.remove('is-html-split');
+        if (previewPane) { previewPane.classList.add('d-none'); previewPane.style.display = 'none'; }
+        if (frame) {
+            frame.setAttribute('sandbox', '');
+            frame.srcdoc = '';
+        }
+        if (btnCode) { btnCode.classList.add('is-active'); btnCode.setAttribute('aria-pressed', 'true'); }
+        if (btnPreview) { btnPreview.classList.remove('is-active'); btnPreview.setAttribute('aria-pressed', 'false'); }
+        if (btnSplit) { btnSplit.classList.remove('is-active'); btnSplit.setAttribute('aria-pressed', 'false'); }
+        updateHtmlStatusUI();
+    }
 
     // Lazy-load js/text-editor.js only when user clicks ✏️ Edit
     function ensureTextEditorLoaded() {
@@ -195,6 +355,7 @@
             }
         }
         if (saveBtn) { saveBtn.classList.add('d-none'); saveBtn.style.display = 'none'; }
+        clearHtmlPreview();
 
         if (loader) { loader.classList.remove('d-none'); loader.style.display = 'flex'; }
         if (editorView) { editorView.classList.add('d-none'); editorView.style.display = 'none'; }
@@ -286,6 +447,21 @@
 
             if (loader) { loader.classList.add('d-none'); loader.style.display = 'none'; }
             if (editorView) { editorView.classList.remove('d-none'); editorView.style.display = 'flex'; }
+
+            const htmlControls = document.getElementById('html-preview-controls');
+            const isHtml = isHtmlFile(fileItem.name) && blob.size <= 5 * 1024 * 1024;
+            if (isHtml) {
+                isHtmlMode = true;
+                htmlViewMode = 'code';
+                htmlAllowJs = false;
+                if (badge) badge.textContent = '🌐 HTML';
+                if (htmlControls) {
+                    htmlControls.classList.remove('d-none');
+                    htmlControls.style.display = 'inline-flex';
+                }
+                updateHtmlStatusUI();
+                setHtmlViewMode('code');
+            }
         } catch (err) {
             console.error('[Text Viewer Error]', err);
             if (loader) { loader.classList.add('d-none'); loader.style.display = 'none'; }
@@ -343,6 +519,7 @@
         const mdBody = document.getElementById('markdown-preview-body');
         if (btnMd) { btnMd.classList.add('d-none'); btnMd.style.display = 'none'; }
         if (mdBody) { mdBody.classList.add('d-none'); mdBody.style.display = 'none'; mdBody.innerHTML = ''; }
+        clearHtmlPreview();
 
         if (loader) { loader.classList.remove('d-none'); loader.style.display = 'flex'; }
         if (editorView) { editorView.classList.add('d-none'); editorView.style.display = 'none'; }
@@ -454,6 +631,7 @@
             editBtn.style.display = 'inline-flex';
         }
         if (saveBtn) saveBtn.style.display = 'none';
+        clearHtmlPreview();
 
         if (currentPdfBlobUrl) {
             revokeTrackedBlobUrl(currentPdfBlobUrl);
@@ -520,7 +698,16 @@
         const textOpenTabBtn = document.getElementById('btn-text-open-tab');
         const textEditBtn = document.getElementById('btn-text-edit');
         const textSaveBtn = document.getElementById('btn-text-save-changes');
+        const htmlCodeBtn = document.getElementById('btn-html-mode-code');
+        const htmlPreviewBtn = document.getElementById('btn-html-mode-preview');
+        const htmlSplitBtn = document.getElementById('btn-html-mode-split');
+        const htmlJsBtn = document.getElementById('btn-html-toggle-js');
         const textareaEl = document.getElementById('text-code-textarea');
+
+        htmlCodeBtn?.addEventListener('click', () => setHtmlViewMode('code'));
+        htmlPreviewBtn?.addEventListener('click', () => setHtmlViewMode('preview'));
+        htmlSplitBtn?.addEventListener('click', () => setHtmlViewMode('split'));
+        htmlJsBtn?.addEventListener('click', toggleHtmlJsExecution);
 
         closeTextBtn?.addEventListener('click', closeTextViewer);
         textModal?.addEventListener('click', (e) => {
@@ -586,6 +773,12 @@
         },
         copyTextToClipboard,
         toggleTextWrap,
+        isHtmlFile,
+        buildSandboxedHtml,
+        setHtmlViewMode,
+        toggleHtmlJsExecution,
+        scheduleHtmlPreviewRefresh,
+        clearHtmlPreview,
         initUI: initDocumentViewerUI,
         // State mutators for text-editor.js callbacks
         setTextContent,
@@ -597,7 +790,10 @@
             currentTextFilename,
             currentTextContent,
             currentTextBlob,
-            isTextWordWrapped
+            isTextWordWrapped,
+            isHtmlMode,
+            htmlViewMode,
+            htmlAllowJs
         })
     };
 

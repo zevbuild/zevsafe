@@ -1,8 +1,15 @@
 # Changelog
 
+## [v2026.12.26.2] - 2026-12-26
+
+- Add sandboxed HTML code, preview, and split viewer
+
 ## [v2026.12.26.1] - 2026-12-26
 
 - Add VeraCrypt Android no-app SEO and blog post 19 tutorial
+- `New` & `Security` (`index.html`, `veracrypt/index.html`, `styles.css`, `js/document-viewer.js`, `js/text-editor.js`, `test/ui/test-html-preview.js`): **Sandboxed HTML Code, Preview & Split Viewer** (December 26, 2026).
+  - Added 3-mode HTML toolbar (`</> Code`, `👁️ Preview`, `Split`) + user-triggered `🛡️ JS: Off / ⚠️ JS: On` toggle inside `#vault-text-modal` for both **ZevSafe Vault Explorer** and **VeraCrypt Virtual Explorer** (`.html`/`.htm` open in `Code` mode by default).
+  - Enforced zero-knowledge sandbox isolation: `<iframe sandbox="" referrerpolicy="no-referrer">` by default with injected inner CSP meta (`default-src 'none'`, `script-src 'none'`, `connect-src 'none'`, `form-action 'none'`, `base-uri 'none'`); optional `allow-scripts` toggle never grants `allow-same-origin` or network access. Debounced `250ms` live refresh while editing (`input` & `Tab`), zero-leak teardown on close/file switch, side-by-side desktop / stacked mobile Split layout, and `test/ui/test-html-preview.js` (`7/7` passing).
 
 ## [v2026.12.22.5] - 2026-12-22
 

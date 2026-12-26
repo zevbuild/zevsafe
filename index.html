@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.1",
+          "softwareVersion": "2026.12.26.2",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -278,7 +278,7 @@
                     <a href="./blog/" class="nav-link-subtle" title="Comprehensive Knowledge Base, Security Journal & Service Manual">Knowledge &amp; Blog <span class="nav-badge-pill nav-badge-pill--purple">Articles</span></a>
                     <a href="./veracrypt/" class="nav-link-subtle" title="Open or Create Offline VeraCrypt (.hc) Containers">VeraCrypt <span class="nav-badge-pill nav-badge-pill--purple">.hc</span></a>
                     <a href="./security-audit/" class="nav-link-subtle" title="Formal Security Audit Report (Grade A+ 99.3/100)">Security Audit <span class="nav-badge-pill nav-badge-pill--green">99.3/100</span></a>
-                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.1)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.1</span></a>
+                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.2)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.2</span></a>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
                 <div class="nav-actions-deck">
@@ -401,7 +401,7 @@
                             <span class="mn-title">Changelog &amp; Releases</span>
                             <span class="mn-desc">Full release history</span>
                         </div>
-                        <span class="mn-badge">v2026.12.26.1</span>
+                        <span class="mn-badge">v2026.12.26.2</span>
                     </a>
                     <a href="https://github.com/zevbuild" target="_blank" rel="noopener" class="mobile-nav-link">
                         <span class="mn-icon">↗</span>
@@ -1185,7 +1185,7 @@
                 <span>·</span>
                 <a href="#install" id="footer-install-link">Install App (PWA)</a>
                 <span>·</span>
-                <a href="./change-log/">Changelog (v2026.12.26.1)</a>
+                <a href="./change-log/">Changelog (v2026.12.26.2)</a>
                 <span>·</span>
                 <a href="https://github.com/zevbuild" target="_blank">GitHub ↗</a>
                 <span>·</span>
@@ -1611,6 +1611,12 @@
                 <div class="media-modal-actions">
                     <button class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab" >↗️ New Tab</button>
                     <button class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview" >📖 Markdown</button>
+                    <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
+                        <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" title="View or edit raw HTML code">&lt;/&gt; Code</button>
+                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" title="Preview rendered HTML in isolated sandbox">👁️ Preview</button>
+                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" title="Side-by-side HTML code and live sandboxed preview">Split</button>
+                        <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" title="Enable JavaScript inside the isolated sandbox (no origin or network access)">🛡️ JS: Off</button>
+                    </div>
                     <button class="media-btn-action" id="btn-text-edit" title="Edit document in browser">✏️ Edit</button>
                     <button class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes to decrypted session" >💾 Save</button>
                     <button class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
@@ -1631,6 +1637,10 @@
                     <textarea class="text-code-content text-code-textarea d-none" id="text-code-textarea"  spellcheck="false" placeholder="Type or edit document text here..."></textarea>
                 </div>
                 <iframe class="pdf-preview-frame d-none" id="pdf-preview-frame"  title="PDF Document Preview"></iframe>
+                <div class="html-preview-pane d-none" id="html-preview-pane">
+                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Sandboxed Static Preview · No Scripts · No Network</div>
+                    <iframe class="html-preview-frame" id="html-preview-frame" title="Sandboxed HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+                </div>
                 <div class="markdown-preview-body d-none" id="markdown-preview-body"  tabindex="0"></div>
             </div>
         </div>

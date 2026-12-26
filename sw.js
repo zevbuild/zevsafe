@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.26.1';
-const CACHE_VERSION  = 'zevsafe-v2026.12.26.1';
-const APP_VERSION    = 'v2026.12.26.1';
-const CONTENT_HASH   = '5d1fa772';
+const VERSION        = 'v2026.12.26.2';
+const CACHE_VERSION  = 'zevsafe-v2026.12.26.2';
+const APP_VERSION    = 'v2026.12.26.2';
+const CONTENT_HASH   = 'b8990cfa';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];

@@ -77,7 +77,7 @@
           "applicationCategory": "SecurityApplication",
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires a modern browser with Web Crypto API and WebAssembly support (Chrome, Edge, Firefox, Safari)",
-          "softwareVersion": "2026.12.26.1",
+          "softwareVersion": "2026.12.26.2",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "description": "100% offline, client-side VeraCrypt (.hc) container tool for Android and desktop browsers — decrypt and browse containers with no native app install, APK, root, or cloud uploads. Supports AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, commutative keyfiles, Virtual Explorer previews, FAT12/16/32/exFAT editing, and read-only NTFS browsing.",
           "featureList": [
@@ -899,6 +899,12 @@
                 <div class="media-modal-actions">
                     <button type="button" class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab">↗️ New Tab</button>
                     <button type="button" class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview">📖 Markdown</button>
+                    <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
+                        <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" title="View or edit raw HTML code">&lt;/&gt; Code</button>
+                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" title="Preview rendered HTML in isolated sandbox">👁️ Preview</button>
+                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" title="Side-by-side HTML code and live sandboxed preview">Split</button>
+                        <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" title="Enable JavaScript inside the isolated sandbox (no origin or network access)">🛡️ JS: Off</button>
+                    </div>
                     <button type="button" class="media-btn-action" id="btn-text-edit" title="Edit document in browser">✏️ Edit</button>
                     <button type="button" class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes to decrypted session">💾 Save</button>
                     <button type="button" class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
@@ -919,6 +925,10 @@
                     <textarea class="text-code-content text-code-textarea d-none" id="text-code-textarea" spellcheck="false" placeholder="Type or edit document text here..."></textarea>
                 </div>
                 <iframe class="pdf-preview-frame d-none" id="pdf-preview-frame" title="PDF Document Preview"></iframe>
+                <div class="html-preview-pane d-none" id="html-preview-pane">
+                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Sandboxed Static Preview · No Scripts · No Network</div>
+                    <iframe class="html-preview-frame" id="html-preview-frame" title="Sandboxed HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+                </div>
                 <div class="markdown-preview-body d-none" id="markdown-preview-body" tabindex="0"></div>
             </div>
         </div>
