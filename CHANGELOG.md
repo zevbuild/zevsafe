@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.23] - 2026-12-26
+
+- Fix changelog mobile overflow and overlapping filter pills
+
 ## [v2026.12.26.22] - 2026-12-26
 
 - Sync README, Project Memory, and CHANGELOG with v2026.12.26.21

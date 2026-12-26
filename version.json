@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.22",
+  "tag": "v2026.12.26.23",
   "branch": "main",
-  "commit": "38e6ef9c2ecec1f188a2b24cbd94ce84ad46056e",
-  "releasedAt": "2026-12-26T12:28:53Z",
-  "summary": "Sync README, Project Memory, and CHANGELOG with v2026.12.26.21"
+  "commit": "b05cd159aaccec7bc4af028e615ccc050ac38f71",
+  "releasedAt": "2026-12-26T12:30:19Z",
+  "summary": "Fix changelog mobile overflow and overlapping filter pills"
 }

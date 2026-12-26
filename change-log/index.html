@@ -278,6 +278,7 @@
         .cl-filter-chips::-webkit-scrollbar { display: none; }
 
         .cl-chip {
+            flex-shrink: 0;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border);
             color: var(--text-2);
@@ -623,10 +624,22 @@
         }
 
         /* Universal Cross-Device Responsive Hardening (base rules before media queries) */
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+        }
         .cl-shell {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
             padding-left: max(1.25rem, env(safe-area-inset-left));
             padding-right: max(1.25rem, env(safe-area-inset-right));
             overflow-x: clip;
+        }
+        .cl-hero, .cl-stats-grid, .cl-toolbar, .cl-card, .cl-timeline {
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .cl-content, .cl-card-header, .cl-bullet { min-width: 0; overflow-wrap: break-word; }
         .cl-content code, .cl-bullet code { overflow-wrap: anywhere; }
@@ -635,16 +648,16 @@
         /* Mobile Adjustments */
         @media (max-width: 640px) {
             .cl-shell { padding: 0 max(1rem, env(safe-area-inset-left)) 4rem max(1rem, env(safe-area-inset-right)); gap: 2rem; }
-            .cl-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+            .cl-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
             .cl-timeline::before { left: 20px; }
-            .cl-card { gap: 1rem; }
-            .cl-marker { width: 42px; height: 42px; font-size: 1.1rem; }
-            .cl-content { padding: 1.25rem 1.2rem; }
-            .cl-version-title { font-size: 1.2rem; }
-            .cl-toolbar { top: calc(var(--zs-header-h, 60px) + 0.5rem); padding: 0.6rem 0.85rem; }
-            .cl-search-box { min-width: 100%; }
-            .cl-search-input { font-size: 16px; }
-            .cl-filter-chips { width: 100%; justify-content: flex-start; }
+            .cl-card { gap: 0.75rem; }
+            .cl-marker { width: 42px; height: 42px; font-size: 1.1rem; flex-shrink: 0; }
+            .cl-content { padding: 1.1rem 1rem; width: 100%; }
+            .cl-version-title { font-size: 1.15rem; overflow-wrap: anywhere; }
+            .cl-toolbar { top: calc(var(--zs-header-h, 60px) + 0.5rem); padding: 0.6rem 0.75rem; }
+            .cl-search-box { min-width: 0; width: 100%; }
+            .cl-search-input { font-size: 16px; min-width: 0; }
+            .cl-filter-chips { width: 100%; max-width: 100%; justify-content: flex-start; flex-wrap: nowrap; }
         }
         @media (max-width: 820px) {
             .cl-stat-card, .cl-toolbar, .cl-content { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -781,7 +794,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.22</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.23</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -822,14 +835,39 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
+            <!-- ── RELEASE v2026.12.26.23 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.23">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.26.23 — Fix changelog mobile overflow and overlapping filter pills</h2>
+                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <span class="cl-badge cl-badge--date">December 26, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.26.23:</strong> Fix changelog mobile overflow and overlapping filter pills
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
             <!-- ── RELEASE v2026.12.26.22 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.22">
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.26.22">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">v2026.12.26.22 — Sync README, Project Memory, and CHANGELOG with v2026.12.26.21</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 26, 2026</span>
                         </div>
                         <div class="cl-tags">
