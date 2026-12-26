@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.10] - 2026-12-26
+
+- Declutter hero header above Encrypt and Decrypt cards
+
 ## [v2026.12.26.9] - 2026-12-26
 
 - Clean up footer links and remove orphan separator dots
@@ -15,7 +19,7 @@
 ## [v2026.12.26.6] - 2026-12-26
 
 - Simplify UI copy and collapse secondary buttons into generic menus site-wide
-- `Fix` (`app.js`, `index.html`, `styles.css`): Fixed unresponsive mobile navigation drawer (`✕` close button, links, and theme toggle blocked) caused by `openDrawer()` never removing the initial `inert` attribute on `#mobile-nav-drawer` (now removes `inert` on open and restores it on close); fixed mobile overflow on `.btn-max-security-pill` so the `▾` chevron stays cleanly inside the pill (`Advanced Options`, hiding hint below `560px`); cleaned up `.footer-links` by removing orphan `·` separator spans, shortening link labels (`Guides`, `VeraCrypt`, `How To Use`, `Security`, `Speed Test`, `Install App`, `Updates`, `GitHub ↗`), and adding `rel="noopener noreferrer"`.
+- `Fix` (`app.js`, `index.html`, `styles.css`): Fixed unresponsive mobile navigation drawer (`✕` close button, links, and theme toggle blocked) caused by `openDrawer()` never removing the initial `inert` attribute on `#mobile-nav-drawer` (now removes `inert` on open and restores it on close); fixed mobile overflow on `.btn-max-security-pill` so the `▾` chevron stays cleanly inside the pill (`Advanced Options`, hiding hint below `560px`); cleaned up `.footer-links` by removing orphan `·` separator spans, shortening link labels (`Guides`, `VeraCrypt`, `How To Use`, `Security`, `Speed Test`, `Install App`, `Updates`, `GitHub ↗`), and adding `rel="noopener noreferrer"`; decluttered `.hero` header by hiding the redundant `.hero-flow-ribbon` and `.hero-trust-strip` rows so only the crisp headline + `Private · Works Offline` badge sit above the cards.
 
 ## [v2026.12.26.5] - 2026-12-26
 
