@@ -7666,6 +7666,9 @@ body {
     padding: 8px 20px;
     border-radius: 999px;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
     box-sizing: border-box;
     justify-content: space-between;
     background: rgba(168, 85, 247, 0.08);
@@ -7678,6 +7681,22 @@ body {
     transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.1s;
     user-select: none;
     white-space: nowrap;
+}
+
+.btn-max-security-pill .btn-keyfile-toggle-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+    .btn-max-security-pill {
+        padding: 8px 14px;
+    }
+
+    .max-security-pill-hint {
+        display: none;
+    }
 }
 .btn-max-security-pill:hover {
     background: rgba(168, 85, 247, 0.16);

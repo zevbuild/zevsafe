@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.8] - 2026-12-26
+
+- Fix mobile nav inert bug and Advanced Options pill overflow
+
 ## [v2026.12.26.7] - 2026-12-26
 
 - Fix unresponsive mobile nav drawer caused by inert attribute
@@ -7,7 +11,7 @@
 ## [v2026.12.26.6] - 2026-12-26
 
 - Simplify UI copy and collapse secondary buttons into generic menus site-wide
-- `Fix` (`app.js`): Fixed unresponsive mobile navigation drawer (`✕` close button, links, and theme toggle blocked) caused by `openDrawer()` never removing the initial `inert` attribute on `#mobile-nav-drawer`. Now removes `inert` on open and restores `inert` on close.
+- `Fix` (`app.js`, `index.html`, `styles.css`): Fixed unresponsive mobile navigation drawer (`✕` close button, links, and theme toggle blocked) caused by `openDrawer()` never removing the initial `inert` attribute on `#mobile-nav-drawer` (now removes `inert` on open and restores it on close); fixed mobile overflow on `.btn-max-security-pill` so the `▾` chevron stays cleanly inside the pill (`Advanced Options`, hiding hint below `560px`).
 
 ## [v2026.12.26.5] - 2026-12-26
 

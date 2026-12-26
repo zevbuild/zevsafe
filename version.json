@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.7",
+  "tag": "v2026.12.26.8",
   "branch": "main",
-  "commit": "1b90259932b36bcf0f17ac53beb8a11a8aa63134",
-  "releasedAt": "2026-12-26T11:24:14Z",
-  "summary": "Fix unresponsive mobile nav drawer caused by inert attribute"
+  "commit": "e223f1b381fdfdefd353a3645d165339c2efdb4e",
+  "releasedAt": "2026-12-26T11:27:04Z",
+  "summary": "Fix mobile nav inert bug and Advanced Options pill overflow"
 }
