@@ -1,5 +1,13 @@
 # Changelog
 
+## [v2026.12.26.13] - 2026-12-26
+
+- Polish Password Generator dark theme, layout, and copy
+
+## [v2026.12.26.13] - 2026-12-26
+
+- Polish Password Generator dark theme, layout, and copy
+
 ## [v2026.12.26.12] - 2026-12-26
 
 - Fix QR scanner spacing and simplify modal text

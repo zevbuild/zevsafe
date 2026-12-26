@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.12",
+  "tag": "v2026.12.26.13",
   "branch": "main",
-  "commit": "4bee0ccb6dd679f6e385870d68a123eeaf5818ed",
-  "releasedAt": "2026-12-26T11:40:53Z",
-  "summary": "Fix QR scanner spacing and simplify modal text"
+  "commit": "6c20f15580f25364391f02923faea95cc3995dff",
+  "releasedAt": "2026-12-26T11:45:01Z",
+  "summary": "Polish Password Generator dark theme, layout, and copy"
 }

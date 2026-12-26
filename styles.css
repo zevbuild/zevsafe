@@ -10229,3 +10229,91 @@ html {
     justify-content: center;
     min-height: 44px;
 }
+
+/* Password Generator Modal — dark theme polish & mobile-friendly layout */
+.gen-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.pw-display-wrapper.gen-output-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+#gen-output-display.gen-output-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.72rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f1f5f9;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.92rem;
+    letter-spacing: 0.01em;
+}
+
+.light-theme #gen-output-display.gen-output-input {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.18);
+}
+
+.gen-output-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.gen-action-btn,
+#btn-gen-refresh,
+#btn-gen-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 42px;
+    padding: 0.5rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.gen-action-btn:hover,
+#btn-gen-refresh:hover,
+#btn-gen-copy:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(139, 92, 246, 0.5);
+}
+
+.light-theme .gen-action-btn,
+.light-theme #btn-gen-refresh,
+.light-theme #btn-gen-copy {
+    background: #e2e8f0;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.16);
+}
+
+#pw-generator-modal .gen-pill-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+}
+
+#pw-generator-modal .gen-pill {
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+    padding: 0.5rem 0.4rem;
+    font-size: 0.8rem;
+}

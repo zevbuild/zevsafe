@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.12",
+          "softwareVersion": "2026.12.26.13",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.12</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.13</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -2042,26 +2042,28 @@
             <div class="pw-modal-header u-justify-between" >
                 <div class="u-flex-center-gap-md" >
                     <span class="u-style-zm9udc1z" >⚡</span>
-                    <h3 class="modal-heading" id="pw-gen-modal-title" >Password &amp; Passphrase Generator</h3>
+                    <h3 class="modal-heading" id="pw-gen-modal-title">Password Generator</h3>
                 </div>
                 <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-gen-modal" title="Close"  aria-label="Close password generator modal">✕</button>
             </div>
             <div class="pw-modal-body u-gap-1rem" >
                 <div class="gen-type-tabs">
-                    <button type="button" class="gen-tab gen-tab--active" id="gen-tab-diceware">Diceware Passphrase</button>
-                    <button type="button" class="gen-tab" id="gen-tab-random">Random Key</button>
+                    <button type="button" class="gen-tab gen-tab--active" id="gen-tab-diceware">Passphrase</button>
+                    <button type="button" class="gen-tab" id="gen-tab-random">Random</button>
                 </div>
 
                 <!-- Preview field with live entropy badge -->
                 <div class="pw-display-group">
-                    <div class="u-style-zglzcgxh" >
-                        <label class="u-style-zm9udc1z" for="gen-output-display" >Generated Secret</label>
-                        <span class="style-gen-entropy-badge" id="gen-entropy-badge" >~77 bits entropy</span>
+                    <div class="u-style-zglzcgxh gen-label-row">
+                        <label class="u-style-zm9udc1z" for="gen-output-display">Password</label>
+                        <span class="style-gen-entropy-badge" id="gen-entropy-badge">~77 bits</span>
                     </div>
-                    <div class="pw-display-wrapper">
-                        <input class="style-gen-output-display" type="text" id="gen-output-display" readonly autocomplete="off" spellcheck="false" >
-                        <button class="style-btn-gen-refresh" type="button" id="btn-gen-refresh" title="Generate another secret"  aria-label="Generate new random password">🔄</button>
-                        <button type="button" id="btn-gen-copy" title="Copy to clipboard">📋 Copy</button>
+                    <div class="pw-display-wrapper gen-output-stack">
+                        <input class="style-gen-output-display gen-output-input" type="text" id="gen-output-display" readonly autocomplete="off" spellcheck="false">
+                        <div class="gen-output-actions">
+                            <button class="style-btn-gen-refresh gen-action-btn" type="button" id="btn-gen-refresh" title="Generate another" aria-label="Generate new random password">🔄 New</button>
+                            <button class="gen-action-btn" type="button" id="btn-gen-copy" title="Copy to clipboard">📋 Copy</button>
+                        </div>
                     </div>
                 </div>
 
@@ -2071,8 +2073,8 @@
                         <label>Word Count:</label>
                         <div class="gen-pill-group">
                             <button type="button" class="gen-pill" data-words="4">4 Words</button>
-                            <button type="button" class="gen-pill gen-pill--active" data-words="5">5 Words (Strong)</button>
-                            <button type="button" class="gen-pill" data-words="6">6 Words (Military)</button>
+                            <button type="button" class="gen-pill gen-pill--active" data-words="5">5 Words</button>
+                            <button type="button" class="gen-pill" data-words="6">6 Words</button>
                         </div>
                     </div>
                     <div class="gen-control-row">
@@ -2104,7 +2106,7 @@
             </div>
             <div class="pw-modal-footer">
                 <button type="button" class="pw-modal-btn pw-modal-btn--secondary" id="btn-cancel-gen-modal">Cancel</button>
-                <button type="button" class="pw-modal-btn pw-modal-btn--primary" id="btn-apply-gen-password">✨ Use This Password</button>
+                <button type="button" class="pw-modal-btn pw-modal-btn--primary" id="btn-apply-gen-password">Use Password</button>
             </div>
         </div>
     </div>
