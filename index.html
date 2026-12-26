@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.11",
+          "softwareVersion": "2026.12.26.12",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.11</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.12</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -1716,7 +1716,7 @@
                 </div>
                 <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-usb-modal" title="Close"  aria-label="Close offline USB backup modal">✕</button>
             </div>
-            <div class="pw-modal-body u-style-z2fwoiax" >
+            <div class="pw-modal-body u-style-z2fwoiax qr-scanner-body">
                 <p class="u-style-bwfyz2lu" >
                     Export a completely offline, standalone copy of ZevSafe to any USB flash drive, external SSD, or air-gapped storage. Includes all cryptographic engines, Knowledge Hub manuals, and 1-click zero-config launchers for Windows, macOS, and Linux.
                 </p>
@@ -1813,14 +1813,13 @@
                 <div class="u-flex-center-gap-md" >
                     <div class="u-style-d2lkdgg6" >📷</div>
                     <div>
-                        <h3 class="modal-heading--light" id="qr-scanner-modal-title" >Scan Paper-Safe Recovery QR</h3>
-                        <span class="u-style-zm9udc1z" >● Optical Cold-Storage Restoration</span>
+                        <h3 class="modal-heading--light" id="qr-scanner-modal-title">Scan QR Code</h3>
                     </div>
                 </div>
                 <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-scanner-modal" title="Close"  aria-label="Close QR scanner modal">✕</button>
             </div>
             
-            <div class="pw-modal-body u-style-z2fwoiax" >
+            <div class="pw-modal-body u-style-z2fwoiax qr-scanner-body">
                 <!-- Camera Viewfinder -->
                 <div class="qr-scanner-viewfinder" id="qr-viewfinder-box">
                     <video id="qr-camera-feed" class="qr-camera-element" playsinline autoplay muted></video>
@@ -1839,15 +1838,15 @@
                     <input class="sr-only-file-input" type="file" id="qr-file-input" accept="image/*" aria-label="Select QR code image file to scan">
                     <div class="style-qr-file-input" >
                         <span class="u-style-zm9udc1z" >📁</span>
-                        <span class="u-style-zm9udc1z" >Drop QR photo or click to browse</span>
-                        <span class="u-style-zm9udc1z" >JPG, PNG, WebP · Or press <strong class="u-style-y29sb3i6" >Ctrl+V</strong> to paste screenshot</span>
+                        <span class="u-style-zm9udc1z" >Choose QR photo</span>
+                        <span class="u-style-zm9udc1z" >JPG, PNG, WebP</span>
                     </div>
                 </div>
 
                 <!-- 1-Click Clipboard Paste Action -->
                 <div class="u-flex-center-gap-8" >
-                    <button type="button" class="btn-pw-mgr btn-pw-mgr--teal style-btn-paste-qr-clipboard" id="btn-paste-qr-clipboard"  title="Paste screenshot, image, or recovery code directly from your clipboard">
-                        📋 Paste Image or Code from Clipboard (Ctrl+V)
+                    <button type="button" class="btn-pw-mgr btn-pw-mgr--teal style-btn-paste-qr-clipboard" id="btn-paste-qr-clipboard" title="Paste image or code from clipboard">
+                        📋 Paste from Clipboard
                     </button>
                 </div>
 
@@ -1860,14 +1859,14 @@
                     <div class="style-qr-detected-format"  id="qr-detected-details">
                         <!-- Populated dynamically -->
                     </div>
-                    <button type="button" class="pw-modal-btn pw-modal-btn--primary style-btn-apply-scanned-qr" id="btn-apply-scanned-qr" >
-                        Apply Parameters & Unlock Vault ➔
+                    <button type="button" class="pw-modal-btn pw-modal-btn--primary style-btn-apply-scanned-qr" id="btn-apply-scanned-qr">
+                        Apply &amp; Unlock
                     </button>
                 </div>
             </div>
             
             <div class="pw-modal-footer u-justify-between" >
-                <span class="u-style-zm9udc1z" >Decodes 100% locally on your device via W3C BarcodeDetector &amp; pure-JS engine.</span>
+                <span class="u-style-zm9udc1z">Runs offline on your device.</span>
                 <button class="pw-modal-btn pw-modal-btn--secondary" id="btn-cancel-scanner">Cancel</button>
             </div>
         </div>
@@ -1881,7 +1880,7 @@
                 </div>
                 <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-install-modal" title="Close"  aria-label="Close install app modal">✕</button>
             </div>
-            <div class="pw-modal-body u-style-z2fwoiax" >
+            <div class="pw-modal-body u-style-z2fwoiax qr-scanner-body">
                 <p class="u-style-bwfyz2lu" >
                     ZevSafe is a 100% offline, zero-knowledge Progressive Web App. Install it directly to your device for instant launch with no APK or store downloads required:
                 </p>

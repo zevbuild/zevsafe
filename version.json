@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.11",
+  "tag": "v2026.12.26.12",
   "branch": "main",
-  "commit": "14e093d3e17292cdccd7bb14dbf796c5783dfee6",
-  "releasedAt": "2026-12-26T11:38:17Z",
-  "summary": "Polish Decrypt card spacing, labels, and remove redundant info box"
+  "commit": "4bee0ccb6dd679f6e385870d68a123eeaf5818ed",
+  "releasedAt": "2026-12-26T11:40:53Z",
+  "summary": "Fix QR scanner spacing and simplify modal text"
 }

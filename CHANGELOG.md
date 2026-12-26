@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.12] - 2026-12-26
+
+- Fix QR scanner spacing and simplify modal text
+
 ## [v2026.12.26.11] - 2026-12-26
 
 - Polish Decrypt card spacing, labels, and remove redundant info box

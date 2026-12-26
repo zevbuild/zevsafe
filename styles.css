@@ -10212,3 +10212,20 @@ html {
     gap: 0.5rem;
     flex-wrap: wrap;
 }
+
+.qr-scanner-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.qr-scanner-body .qr-drop-zone {
+    margin-top: 0;
+    padding: 0.85rem 1rem;
+}
+
+.qr-scanner-body .style-btn-paste-qr-clipboard {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+}
