@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.4",
+  "tag": "v2026.12.26.5",
   "branch": "main",
-  "commit": "4d7bb8d009454ea3daf0ec9d430c4dc82e702aba",
-  "releasedAt": "2026-12-26T10:50:04Z",
-  "summary": "Declutter ZevSafe and VeraCrypt explorers with calm action menus"
+  "commit": "c0c2a2ed63a96c9f8e0d45e15671729245bda2cb",
+  "releasedAt": "2026-12-26T10:58:43Z",
+  "summary": "Declutter video player controls into More and Advanced drawer"
 }

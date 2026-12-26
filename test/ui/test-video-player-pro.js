@@ -214,13 +214,13 @@ runTest('3.9: Extended keyboard shortcuts matrix bound in keydown listener', () 
 console.log('\n--- 4. PWA Service Worker & Version Tags ---');
 const swJs = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
 
-runTest('4.1: Service Worker shell cache version defined with valid vXX pattern', () => {
-    assert.match(swJs, /const APP_VERSION\s*=\s*'v\d+';/, 'sw.js must define APP_VERSION with /v\\d+/ pattern');
+runTest('4.1: Service Worker shell cache version defined with valid Father-of-Main or vXX pattern', () => {
+    assert.match(swJs, /const APP_VERSION\s*=\s*'(?:v\d{4}\.\d{2}\.\d{2}\.\d+|v\d+)';/, 'sw.js must define APP_VERSION with date or /v\\d+/ pattern');
 });
 
-runTest('4.2: index.html synchronized with valid WEB-VERSION and vX release tags', () => {
-    assert.match(indexHtml, /WEB-VERSION-\d+/, 'index.html must have WEB-VERSION pattern');
-    assert.match(indexHtml, /v8\.\d+\.\d+/, 'index.html must have v8.x.x version pattern');
+runTest('4.2: index.html synchronized with valid release version tags', () => {
+    assert.match(indexHtml, /(?:WEB-VERSION-\d+|v\d{4}\.\d{2}\.\d{2}\.\d+)/, 'index.html must have version pattern');
+    assert.match(indexHtml, /(?:v8\.\d+\.\d+|v\d{4}\.\d{2}\.\d{2}\.\d+)/, 'index.html must have release version pattern');
 });
 
 runTest('4.3: index.html & styles.css implement upgraded 3-zone cybernetic navbar & brand link', () => {

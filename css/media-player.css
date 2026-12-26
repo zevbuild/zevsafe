@@ -873,6 +873,41 @@ audio.media-player-element {
     display: none !important;
 }
 
+/* Calm Decluttered Video Player Header & Mobile Single-Row Bar */
+.media-btn-more {
+    min-width: 38px;
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+    font-size: 1.05rem;
+    line-height: 1;
+    justify-content: center;
+}
+
+.media-btn-more.is-active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+}
+
+.media-tools-group--quick,
+.media-tools-group--audio {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .media-btn-more {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    #btn-media-prev,
+    #btn-media-next,
+    #btn-media-rewind10,
+    #btn-media-forward10 {
+        display: none;
+    }
+}
+
 .media-tools-group {
     display: flex;
     align-items: center;

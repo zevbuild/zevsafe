@@ -1,8 +1,15 @@
 # Changelog
 
+## [v2026.12.26.5] - 2026-12-26
+
+- Declutter video player controls into More and Advanced drawer
+
 ## [v2026.12.26.4] - 2026-12-26
 
 - Declutter ZevSafe and VeraCrypt explorers with calm action menus
+- `UI` (`index.html`, `veracrypt/index.html`, `js/media-player.js`, `css/media-player.css`): **Calm Video Player Declutter** (December 26, 2026).
+  - Cut always-visible buttons across header and primary bar down to core controls (`Save`, `⋯`, `✕` in header; `Play/Pause`, `Mute`, `Speed`, `⋯ More`, `Fullscreen` on mobile, plus `Prev`/`Next`/`-10s`/`+10s` on desktop).
+  - Moved secondary controls (`Loop`, `Fit`, `PiP`, `Theater`, `Snap Frame`, `Ambient`, `Dock`, `New Tab`, `Hotkeys`, `Boost 200%`, `Vocal`, `Mark`) into the collapsed-by-default `#media-tools-bar` (`More & Advanced`) drawer with zero IDs or features removed.
 
 ## [v2026.12.26.3] - 2026-12-26
 

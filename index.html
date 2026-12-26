@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.4",
+          "softwareVersion": "2026.12.26.5",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -278,7 +278,7 @@
                     <a href="./blog/" class="nav-link-subtle" title="Comprehensive Knowledge Base, Security Journal & Service Manual">Knowledge &amp; Blog <span class="nav-badge-pill nav-badge-pill--purple">Articles</span></a>
                     <a href="./veracrypt/" class="nav-link-subtle" title="Open or Create Offline VeraCrypt (.hc) Containers">VeraCrypt <span class="nav-badge-pill nav-badge-pill--purple">.hc</span></a>
                     <a href="./security-audit/" class="nav-link-subtle" title="Formal Security Audit Report (Grade A+ 99.3/100)">Security Audit <span class="nav-badge-pill nav-badge-pill--green">99.3/100</span></a>
-                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.4)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.4</span></a>
+                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.5)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.5</span></a>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
                 <div class="nav-actions-deck">
@@ -401,7 +401,7 @@
                             <span class="mn-title">Changelog &amp; Releases</span>
                             <span class="mn-desc">Full release history</span>
                         </div>
-                        <span class="mn-badge">v2026.12.26.4</span>
+                        <span class="mn-badge">v2026.12.26.5</span>
                     </a>
                     <a href="https://github.com/zevbuild" target="_blank" rel="noopener" class="mobile-nav-link">
                         <span class="mn-icon">↗</span>
@@ -1185,7 +1185,7 @@
                 <span>·</span>
                 <a href="#install" id="footer-install-link">Install App (PWA)</a>
                 <span>·</span>
-                <a href="./change-log/">Changelog (v2026.12.26.4)</a>
+                <a href="./change-log/">Changelog (v2026.12.26.5)</a>
                 <span>·</span>
                 <a href="https://github.com/zevbuild" target="_blank">GitHub ↗</a>
                 <span>·</span>
@@ -1392,13 +1392,8 @@
                     <span class="media-forensic-specs d-none" id="media-forensic-specs"  title="Video Resolution, Framerate & Streaming Pipeline">1080p FHD · ⚡ Range Stream</span>
                 </div>
                 <div class="media-modal-actions">
-                    <button class="media-btn-action" id="btn-media-snapshot" aria-label="Snap Frame - Extract current video frame at full resolution" title="Extract current video frame at full resolution as PNG (S)">📸 Snap Frame</button>
-                    <button class="media-btn-action" id="btn-media-loop" aria-label="Loop: Off - Toggle loop mode" title="Toggle single-video loop / playlist auto-advance">🔁 Loop: Off</button>
-                    <button class="media-btn-action" id="btn-media-ambient" aria-label="Ambient: Off - Toggle ambient glow" title="Toggle immersive ambient backlight glow">✨ Ambient: Off</button>
-                    <button class="media-btn-action" id="btn-media-hotkeys" aria-label="Hotkeys - View keyboard shortcuts" title="View Keyboard Shortcuts Cheatsheet (?)">⌨️ Hotkeys</button>
-                    <button class="media-btn-action style-btn-media-dock" id="btn-media-dock" aria-label="Dock player" title="Minimize player to bottom dock" >📥 Dock</button>
-                    <button class="media-btn-action" id="btn-media-open-tab" aria-label="Open in new tab" title="Open and play in new browser tab">↗️ New Tab</button>
                     <button class="media-btn-action" id="btn-media-download" aria-label="Save media file to device" title="Save file to device">⬇️ Save</button>
+                    <button class="media-btn-action media-btn-more" id="btn-media-more" aria-label="More player options" aria-expanded="false" aria-controls="media-tools-bar" title="More options">⋯</button>
                     <button class="explorer-btn-close" id="btn-close-media-modal" title="Close Player (Esc)" aria-label="Close Player">✕</button>
                 </div>
             </header>
@@ -1511,14 +1506,7 @@
                         <span class="media-time-badge" id="media-time-display" title="Click to toggle remaining time">00:00 / 00:00</span>
                     </div>
 
-                    <!-- Center Section: Audio Enhancements & Timestamp Bookmark -->
-                    <div class="media-cinema-center">
-                        <button class="media-boost-badge" id="btn-media-audio-boost" aria-label="Boost 200% - Boost audio gain" title="WebAudio GainNode: Boost quiet recordings up to 200% (B)">⚡ Boost 200%</button>
-                        <button class="media-boost-badge media-eq-badge" id="btn-media-vocal-clarity" aria-label="Vocal - Toggle vocal clarity equalizer" title="Vocal Clarity Equalizer: Cuts low rumble and boosts speech frequencies (V)">🎙️ Vocal</button>
-                        <button class="media-ctrl-btn" id="btn-media-bookmark" aria-label="Mark - Add timestamp bookmark" title="Add timestamp bookmark pin (Shift+M)">📌 Mark</button>
-                    </div>
-
-                    <!-- Right Section: Speed, Viewport Modes & Tools Drawer Toggle -->
+                    <!-- Right Section: Speed, Fullscreen & Advanced Drawer Toggle -->
                     <div class="media-cinema-right">
                         <div class="media-speed-wrap">
                             <span class="media-speed-label">Speed:</span>
@@ -1536,21 +1524,38 @@
                             </select>
                         </div>
 
-                        <button class="media-ctrl-btn" id="btn-media-fit" aria-label="Fit - Toggle aspect ratio" title="Toggle aspect ratio (Fit / Fill / 16:9 / 4:3)">↔️ Fit</button>
-                        <button class="media-ctrl-btn" id="btn-media-pip" aria-label="PiP - Picture in picture mode" title="Picture-in-Picture (P)">📺 PiP</button>
-                        <button class="media-ctrl-btn" id="btn-media-theater" aria-label="Theater - Toggle theater mode" title="Toggle Expansive Theater Mode (T)">🔲 Theater</button>
+                        <button class="media-ctrl-btn media-ctrl-btn--tools" id="btn-toggle-tools" aria-label="More options - Toggle advanced controls" aria-expanded="false" aria-controls="media-tools-bar" title="Advanced Controls">⋯ More ▾</button>
                         <button class="media-ctrl-btn" id="btn-media-fullscreen" aria-label="Fullscreen - Toggle fullscreen mode" title="Fullscreen (F)">⛶ Fullscreen</button>
-                        <button class="media-ctrl-btn media-ctrl-btn--tools" id="btn-toggle-tools" aria-label="Studio - Toggle forensic studio deck" title="Toggle Forensic Studio Deck">🎛️ Studio ▾</button>
                     </div>
                 </div>
 
-                <!-- Secondary Studio Deck: Numbered Forensic Analysis Stations / Steps -->
-                <div class="media-tools-bar" id="media-tools-bar">
-                    <!-- Mobile Forensic Studio Bottom Sheet Drawer Handle & Header -->
+                <!-- Secondary Advanced Drawer (Starts Collapsed) -->
+                <div class="media-tools-bar is-collapsed" id="media-tools-bar">
+                    <!-- Mobile Bottom Sheet Drawer Handle & Header -->
                     <div class="media-drawer-handle" aria-hidden="true"></div>
                     <div class="media-drawer-header">
-                        <h4>🎛️ Forensic Studio Tools</h4>
-                        <button type="button" class="btn-drawer-close media-drawer-close" id="btn-close-tools-drawer" aria-label="Done - Close forensic studio deck" title="Close Forensic Studio (Done)">Done ✕</button>
+                        <h4>More &amp; Advanced</h4>
+                        <button type="button" class="btn-drawer-close media-drawer-close" id="btn-close-tools-drawer" aria-label="Done - Close advanced controls" title="Close (Done)">Done ✕</button>
+                    </div>
+
+                    <div class="media-tools-group media-tools-group--quick">
+                        <span class="media-tools-label">Quick:</span>
+                        <button class="media-btn-action" id="btn-media-loop" aria-label="Loop: Off - Toggle loop mode" title="Toggle single-video loop / playlist auto-advance">🔁 Loop: Off</button>
+                        <button class="media-btn-action" id="btn-media-fit" aria-label="Fit - Toggle aspect ratio" title="Toggle aspect ratio (Fit / Fill / 16:9 / 4:3)">↔️ Fit</button>
+                        <button class="media-btn-action" id="btn-media-pip" aria-label="PiP - Picture in picture mode" title="Picture-in-Picture (P)">📺 PiP</button>
+                        <button class="media-btn-action" id="btn-media-theater" aria-label="Theater - Toggle theater mode" title="Toggle Expansive Theater Mode (T)">🔲 Theater</button>
+                        <button class="media-btn-action" id="btn-media-snapshot" aria-label="Snap Frame - Extract current video frame at full resolution" title="Extract current video frame at full resolution as PNG (S)">📸 Snap Frame</button>
+                        <button class="media-btn-action" id="btn-media-ambient" aria-label="Ambient: Off - Toggle ambient glow" title="Toggle immersive ambient backlight glow">✨ Ambient: Off</button>
+                        <button class="media-btn-action style-btn-media-dock" id="btn-media-dock" aria-label="Dock player" title="Minimize player to bottom dock">📥 Dock</button>
+                        <button class="media-btn-action" id="btn-media-open-tab" aria-label="Open in new tab" title="Open and play in new browser tab">↗️ New Tab</button>
+                        <button class="media-btn-action" id="btn-media-hotkeys" aria-label="Hotkeys - View keyboard shortcuts" title="View Keyboard Shortcuts Cheatsheet (?)">⌨️ Hotkeys</button>
+                    </div>
+
+                    <div class="media-tools-group media-tools-group--audio">
+                        <span class="media-tools-label">Audio:</span>
+                        <button class="media-boost-badge" id="btn-media-audio-boost" aria-label="Boost 200% - Boost audio gain" title="WebAudio GainNode: Boost quiet recordings up to 200% (B)">⚡ Boost 200%</button>
+                        <button class="media-boost-badge media-eq-badge" id="btn-media-vocal-clarity" aria-label="Vocal - Toggle vocal clarity equalizer" title="Vocal Clarity Equalizer: Cuts low rumble and boosts speech frequencies (V)">🎙️ Vocal</button>
+                        <button class="media-ctrl-btn" id="btn-media-bookmark" aria-label="Mark - Add timestamp bookmark" title="Add timestamp bookmark pin (Shift+M)">📌 Mark</button>
                     </div>
 
                     <div class="media-tools-group">

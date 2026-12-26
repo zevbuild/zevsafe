@@ -1697,39 +1697,56 @@
             }
         });
 
-        // Studio Drawer Toggle
+        // More / Advanced Drawer Toggle (starts collapsed on both desktop & mobile)
         const btnToggleTools = document.getElementById('btn-toggle-tools');
+        const btnMediaMore = document.getElementById('btn-media-more');
         const toolsBar = document.getElementById('media-tools-bar');
-        if (window.innerWidth <= 768 && toolsBar) {
+        if (toolsBar) {
             toolsBar.classList.add('is-collapsed');
         }
-        btnToggleTools?.addEventListener('click', (e) => {
+        function toggleAdvancedTools(e) {
             if (e) e.stopPropagation();
             const bar = document.getElementById('media-tools-bar');
             if (!bar) return;
             const isMobile = window.innerWidth <= 768 || window.innerHeight <= 500;
+            let nowOpen = false;
             if (isMobile) {
-                const isOpen = bar.classList.contains('is-open');
-                bar.classList.toggle('is-open', !isOpen);
+                nowOpen = !bar.classList.contains('is-open');
+                bar.classList.toggle('is-open', nowOpen);
                 bar.classList.remove('is-collapsed');
-                btnToggleTools.classList.toggle('is-active', !isOpen);
-                btnToggleTools.innerHTML = !isOpen ? '🎛️ Studio ▴' : '🎛️ Studio ▾';
             } else {
-                const isCollapsed = bar.classList.contains('is-collapsed');
-                bar.classList.toggle('is-collapsed', !isCollapsed);
-                btnToggleTools.classList.toggle('is-active', isCollapsed);
-                btnToggleTools.innerHTML = isCollapsed ? '🎛️ Studio ▴' : '🎛️ Studio ▾';
+                nowOpen = bar.classList.contains('is-collapsed');
+                bar.classList.toggle('is-collapsed', !nowOpen);
+            }
+            if (btnToggleTools) {
+                btnToggleTools.classList.toggle('is-active', nowOpen);
+                btnToggleTools.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+                btnToggleTools.textContent = nowOpen ? '⋯ More ▴' : '⋯ More ▾';
+            }
+            if (btnMediaMore) {
+                btnMediaMore.classList.toggle('is-active', nowOpen);
+                btnMediaMore.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
             }
             resetCinemaInactivityTimer();
-        });
+        }
+        btnToggleTools?.addEventListener('click', toggleAdvancedTools);
+        btnMediaMore?.addEventListener('click', toggleAdvancedTools);
 
         document.getElementById('btn-close-tools-drawer')?.addEventListener('click', (e) => {
             if (e) e.stopPropagation();
             const bar = document.getElementById('media-tools-bar');
-            if (bar) bar.classList.remove('is-open');
+            if (bar) {
+                bar.classList.remove('is-open');
+                bar.classList.add('is-collapsed');
+            }
             if (btnToggleTools) {
                 btnToggleTools.classList.remove('is-active');
-                btnToggleTools.innerHTML = '🎛️ Studio ▾';
+                btnToggleTools.setAttribute('aria-expanded', 'false');
+                btnToggleTools.textContent = '⋯ More ▾';
+            }
+            if (btnMediaMore) {
+                btnMediaMore.classList.remove('is-active');
+                btnMediaMore.setAttribute('aria-expanded', 'false');
             }
             resetCinemaInactivityTimer();
         });
@@ -2026,7 +2043,7 @@
 
             if (bar && bar.classList.contains('is-open')) {
                 const target = e.target;
-                if (!target || (!target.closest('#media-tools-bar') && !target.closest('#btn-toggle-tools'))) {
+                if (!target || (!target.closest('#media-tools-bar') && !target.closest('#btn-toggle-tools') && !target.closest('#btn-media-more'))) {
                     bar.classList.remove('is-open');
                     if (btnToggle) {
                         btnToggle.classList.remove('is-active');
