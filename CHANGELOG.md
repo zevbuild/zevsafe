@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.26.17] - 2026-12-26
+
+- Derive Argon2id and PBKDF2 key once per pool to fix Android timeout
+
 ## [v2026.12.26.16] - 2026-12-26
 
 - Fix progress step indicator and mobile log box wrapping
+- `Perf` & `Fix` (`js/crypto-worker.js`, `js/worker-bridge.js`): Fixed `INIT_KEY` 120s timeout on Android with **Argon2id (Ultra Security)**. Previously `pool.broadcast()` ran Argon2id (64 MB × 3 passes) simultaneously across **all 8 workers** (`~512 MB` RAM + 8× CPU thrashing). Now derives the non-extractable `CryptoKey` **once** on `workers[0]` (`returnCryptoKey: true`) and distributes it via `INIT_SESSION` (`< 1 ms`) for both encryption and decryption, with a `180s` Argon2id safety timeout.
 
 ## [v2026.12.26.15] - 2026-12-26
 

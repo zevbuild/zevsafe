@@ -198,12 +198,16 @@
                     session.iterations = iterations;
                     session.isCancelled = false;
 
-                    replyFn({
+                    const ackPayload = {
                         id,
                         type: 'ACK',
                         success: true,
                         keyDerived: true
-                    }, []);
+                    };
+                    if (data.returnCryptoKey === true) {
+                        ackPayload.cryptoKey = masterKey;
+                    }
+                    replyFn(ackPayload, []);
                     break;
                 }
 

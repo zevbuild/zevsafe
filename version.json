@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.16",
+  "tag": "v2026.12.26.17",
   "branch": "main",
-  "commit": "c0c519b8a84fde7552b79ef9e5748c4a0ed6dcff",
-  "releasedAt": "2026-12-26T12:00:32Z",
-  "summary": "Fix progress step indicator and mobile log box wrapping"
+  "commit": "62af6f6bb424118b500e3769747cf0d429e5d34a",
+  "releasedAt": "2026-12-26T12:02:32Z",
+  "summary": "Derive Argon2id and PBKDF2 key once per pool to fix Android timeout"
 }

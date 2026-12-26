@@ -1200,26 +1200,80 @@
                 const sessionId = 's_enc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
                 try {
-                    await pool.broadcast(() => {
+                    const kdfMode = opts.kdf || opts.kdfType || 'pbkdf2';
+                    const initTimeout = kdfMode === 'argon2id' ? 180000 : 120000;
+                    const primaryWorker = pool.workers && pool.workers[0];
+                    if (primaryWorker && pool.workers.length > 1) {
                         const sCopy = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
                         const kCopy = keyfileBytes
                             ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
                             : null;
-                        return {
+                        const xfers = [sCopy];
+                        if (kCopy) xfers.push(kCopy);
+                        const ack = await sendWorkerRequest(primaryWorker, {
                             type: 'INIT_KEY',
                             sessionId,
                             password,
                             salt: sCopy,
                             iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
                             keyfile: kCopy,
-                            kdf: opts.kdf || opts.kdfType || 'pbkdf2',
-                            argonParams: opts.argonParams || {}
-                        };
-                    }, (w, msg) => {
-                        const xfers = [msg.salt];
-                        if (msg.keyfile) xfers.push(msg.keyfile);
-                        return xfers;
-                    });
+                            kdf: kdfMode,
+                            argonParams: opts.argonParams || {},
+                            returnCryptoKey: true,
+                            timeoutMs: initTimeout
+                        }, xfers);
+                        if (ack && ack.cryptoKey) {
+                            await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
+                                type: 'INIT_SESSION',
+                                sessionId,
+                                cryptoKey: ack.cryptoKey
+                            })));
+                        } else {
+                            await pool.broadcast(() => {
+                                const sc = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
+                                const kc = keyfileBytes
+                                    ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                    : null;
+                                return {
+                                    type: 'INIT_KEY',
+                                    sessionId,
+                                    password,
+                                    salt: sc,
+                                    iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                    keyfile: kc,
+                                    kdf: kdfMode,
+                                    argonParams: opts.argonParams || {},
+                                    timeoutMs: initTimeout
+                                };
+                            }, (w, msg) => {
+                                const xf = [msg.salt];
+                                if (msg.keyfile) xf.push(msg.keyfile);
+                                return xf;
+                            });
+                        }
+                    } else {
+                        await pool.broadcast(() => {
+                            const sCopy = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
+                            const kCopy = keyfileBytes
+                                ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                : null;
+                            return {
+                                type: 'INIT_KEY',
+                                sessionId,
+                                password,
+                                salt: sCopy,
+                                iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                keyfile: kCopy,
+                                kdf: kdfMode,
+                                argonParams: opts.argonParams || {},
+                                timeoutMs: initTimeout
+                            };
+                        }, (w, msg) => {
+                            const xfers = [msg.salt];
+                            if (msg.keyfile) xfers.push(msg.keyfile);
+                            return xfers;
+                        });
+                    }
                 } finally {
                     if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
                         keyfileBytes.fill(0);
@@ -1903,27 +1957,81 @@
                     }));
                 } else {
                     try {
-                        await pool.broadcast(() => {
+                        const hasArgon2idFlag = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0;
+                        const kdfMode = (opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2';
+                        const initTimeout = kdfMode === 'argon2id' ? 180000 : 120000;
+                        const primaryWorker = pool.workers && pool.workers[0];
+                        if (primaryWorker && pool.workers.length > 1) {
                             const sCopy = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
                             const kCopy = keyfileBytes
                                 ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
                                 : null;
-                            const hasArgon2idFlag = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0;
-                            return {
+                            const xfers = [sCopy];
+                            if (kCopy) xfers.push(kCopy);
+                            const ack = await sendWorkerRequest(primaryWorker, {
                                 type: 'INIT_KEY',
                                 sessionId,
                                 password,
                                 salt: sCopy,
                                 iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
                                 keyfile: kCopy,
-                                kdf: (opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2',
-                                argonParams: opts.argonParams || {}
-                            };
-                        }, (w, msg) => {
-                            const xfers = [msg.salt];
-                            if (msg.keyfile) xfers.push(msg.keyfile);
-                            return xfers;
-                        });
+                                kdf: kdfMode,
+                                argonParams: opts.argonParams || {},
+                                returnCryptoKey: true,
+                                timeoutMs: initTimeout
+                            }, xfers);
+                            if (ack && ack.cryptoKey) {
+                                await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
+                                    type: 'INIT_SESSION',
+                                    sessionId,
+                                    cryptoKey: ack.cryptoKey
+                                })));
+                            } else {
+                                await pool.broadcast(() => {
+                                    const sc = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
+                                    const kc = keyfileBytes
+                                        ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                        : null;
+                                    return {
+                                        type: 'INIT_KEY',
+                                        sessionId,
+                                        password,
+                                        salt: sc,
+                                        iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                        keyfile: kc,
+                                        kdf: kdfMode,
+                                        argonParams: opts.argonParams || {},
+                                        timeoutMs: initTimeout
+                                    };
+                                }, (w, msg) => {
+                                    const xf = [msg.salt];
+                                    if (msg.keyfile) xf.push(msg.keyfile);
+                                    return xf;
+                                });
+                            }
+                        } else {
+                            await pool.broadcast(() => {
+                                const sCopy = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
+                                const kCopy = keyfileBytes
+                                    ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                    : null;
+                                return {
+                                    type: 'INIT_KEY',
+                                    sessionId,
+                                    password,
+                                    salt: sCopy,
+                                    iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                    keyfile: kCopy,
+                                    kdf: kdfMode,
+                                    argonParams: opts.argonParams || {},
+                                    timeoutMs: initTimeout
+                                };
+                            }, (w, msg) => {
+                                const xfers = [msg.salt];
+                                if (msg.keyfile) xfers.push(msg.keyfile);
+                                return xfers;
+                            });
+                        }
                     } finally {
                         if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
                             keyfileBytes.fill(0);
