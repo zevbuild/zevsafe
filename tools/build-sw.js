@@ -149,8 +149,19 @@ function main() {
         }
     }
 
-    // 5. Write updated sw.js to disk
-    fs.writeFileSync(SW_PATH, updatedSw, 'utf8');
+    // 5. Write updated sw.js to disk (retry briefly for transient Windows file locks)
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            fs.writeFileSync(SW_PATH, updatedSw, 'utf8');
+            break;
+        } catch (err) {
+            const transient = err && (err.code === 'UNKNOWN' || err.code === 'EBUSY' || err.code === 'EPERM' || err.code === 'EACCES');
+            if (!transient || attempt === maxAttempts) throw err;
+            const waitUntil = Date.now() + attempt * 150;
+            while (Date.now() < waitUntil) { /* brief sync backoff */ }
+        }
+    }
     console.log(`✅ sw.js generated successfully!`);
     console.log(`   Version:      ${nextVersion}`);
     console.log(`   Content Hash: ${contentHash}`);

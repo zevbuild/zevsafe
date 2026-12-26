@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.13",
+  "tag": "v2026.12.26.14",
   "branch": "main",
-  "commit": "6c20f15580f25364391f02923faea95cc3995dff",
-  "releasedAt": "2026-12-26T11:45:01Z",
-  "summary": "Polish Password Generator dark theme, layout, and copy"
+  "commit": "3bc9cd91a107f008e4405f15e71e3e58c7b8661f",
+  "releasedAt": "2026-12-26T11:48:10Z",
+  "summary": "Polish Password Generator and add Windows sw.js write retry"
 }

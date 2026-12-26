@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.14] - 2026-12-26
+
+- Polish Password Generator and add Windows sw.js write retry
+
 ## [v2026.12.26.13] - 2026-12-26
 
 - Polish Password Generator dark theme, layout, and copy
