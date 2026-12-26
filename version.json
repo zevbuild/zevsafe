@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.8",
+  "tag": "v2026.12.26.9",
   "branch": "main",
-  "commit": "e223f1b381fdfdefd353a3645d165339c2efdb4e",
-  "releasedAt": "2026-12-26T11:27:04Z",
-  "summary": "Fix mobile nav inert bug and Advanced Options pill overflow"
+  "commit": "f316498d02143d0a2be26c3a3817712bc758e596",
+  "releasedAt": "2026-12-26T11:30:24Z",
+  "summary": "Clean up footer links and remove orphan separator dots"
 }
