@@ -2754,9 +2754,9 @@ btnEncrypt.addEventListener('click', async () => {
                         ? 'High Security (PBKDF2 1.2M rounds)'
                         : 'Standard Security (PBKDF2 600k rounds)'));
 
-            log(`🚀 Starting v3 Streaming Encryption of "${selectedEncryptFolderName}" (${selectedEncryptFiles.length} file(s), ${formatBytes(_origTotalBytes)})...`, 'info');
-            log(`🔒 v3 STREAM AEAD mode: ${kdfTierName} · 4 MB Chunks · AES-256-GCM · Peak RAM < 150 MB` + (v2KeyfileEncrypt ? ' · Keyfile active' : ''), 'info');
-            updateProgress('Initializing streaming engine...', 5);
+            log(`Starting encryption (${selectedEncryptFiles.length} file(s), ${formatBytes(_origTotalBytes)})`, 'info');
+            log(`Security: ${kdfTierName}` + (v2KeyfileEncrypt ? ' + Keyfile' : ''), 'info');
+            updateProgress('Preparing vault…', 5);
 
             const filename = `${selectedEncryptFolderName}.zsafe`;
             recoveryRecord.vaultFilename = filename;
@@ -2766,7 +2766,7 @@ btnEncrypt.addEventListener('click', async () => {
             if (typeof StreamSaverAdapter !== 'undefined') {
                 try {
                     streamWriter = await StreamSaverAdapter.createStreamWriter(filename, _origTotalBytes);
-                    log(`💾 Streaming destination connected via ${streamWriter.tier}`, 'info');
+                    log('Save location ready', 'info');
                     if (streamWriter.tier === 'tier3') {
                         await checkBrowserStorageQuota(_origTotalBytes);
                     }

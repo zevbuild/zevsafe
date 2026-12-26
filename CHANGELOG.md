@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.15] - 2026-12-26
+
+- Simplify encryption progress status and log messages
+
 ## [v2026.12.26.14] - 2026-12-26
 
 - Polish Password Generator and add Windows sw.js write retry

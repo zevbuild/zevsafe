@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.14",
+  "tag": "v2026.12.26.15",
   "branch": "main",
-  "commit": "3bc9cd91a107f008e4405f15e71e3e58c7b8661f",
-  "releasedAt": "2026-12-26T11:48:10Z",
-  "summary": "Polish Password Generator and add Windows sw.js write retry"
+  "commit": "0248bf7ed7bdbcc6bacb93ecd55e6277bfe3a78f",
+  "releasedAt": "2026-12-26T11:52:08Z",
+  "summary": "Simplify encryption progress status and log messages"
 }
