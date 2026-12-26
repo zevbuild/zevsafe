@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.24] - 2026-12-26
+
+- Add auto-synced version pill button to footer
+
 ## [v2026.12.26.23] - 2026-12-26
 
 - Fix changelog mobile overflow and overlapping filter pills

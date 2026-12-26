@@ -1843,6 +1843,36 @@ body {
 .footer-copy {
     font-size: 0.75rem;
     color: var(--text-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+}
+
+.footer-version-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.1);
+    color: var(--text-2);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+
+.footer-version-btn:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(56, 189, 248, 0.15);
+    color: #e0f2fe;
+}
+
+.light-theme .footer-version-btn:hover {
+    color: #0369a1;
 }
 
 .footer-copy strong { color: var(--text-2); }

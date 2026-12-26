@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.23",
+  "tag": "v2026.12.26.24",
   "branch": "main",
-  "commit": "b05cd159aaccec7bc4af028e615ccc050ac38f71",
-  "releasedAt": "2026-12-26T12:30:19Z",
-  "summary": "Fix changelog mobile overflow and overlapping filter pills"
+  "commit": "72c99bc0d4a22e8c24016f511658710c6d423291",
+  "releasedAt": "2026-12-26T12:33:40Z",
+  "summary": "Add auto-synced version pill button to footer"
 }

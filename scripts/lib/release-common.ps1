@@ -610,6 +610,12 @@ function Sync-PortalVersionReferences {
             "`${1}$safeTag`${2}",
             1
         )
+        $updated = [regex]::Replace(
+            $updated,
+            '(<a href="\./change-log/" class="footer-version-btn"[^>]*>)[^<]*(</a>)',
+            "`${1}$safeTag`${2}",
+            1
+        )
 
         if ($updated -ne $text) {
             Write-Utf8NoBom -Path $indexPath -Content $updated
