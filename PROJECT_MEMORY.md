@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.22.5` (Service Worker internal `v2026.12.22.4`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.26.1` (Service Worker internal `v2026.12.22.5`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1021,6 +1021,14 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Replaced `Math.random()` fallback in `js/stream-saver.js` download token generation with fail-closed `Error` when `crypto.getRandomValues` is unavailable.
 - **PWA Whitelist & Expanded CSP Audit (`tools/shared-whitelist.js`, `test/security/test-security-csp-audit.js`):**
   - Added `./change-log/change-log.js`, `./device-power/device-power.js`, `./how-to-use-zevsafe/guide.js`, and `./security-audit/security-audit.js` to `computeShellAssets()`. Expanded `test-security-csp-audit.js` to verify strict `script-src` on all 5 subpages and `_headers` blocks (20/20 passing).
+
+### 3.52 VeraCrypt Android No-App SEO Expansion (`veracrypt/`, `blog/`, `sitemap.xml`)
+- **Upgraded `/veracrypt/` (`veracrypt/index.html`, `veracrypt/veracrypt.css`):**
+  - Updated `<title>`, OG, Twitter, description, and keywords to `Open VeraCrypt (.hc) on Android & Browser — No App Needed | ZevSafe`, expanded `WebApplication` JSON-LD (`8` features, `softwareVersion: "2026.12.22.5"`), added 2 Android-focused `FAQPage` Q&As (`5` total), and added a responsive **Use on Android Without Installing a Full App** (`#android-guide`) card with Chrome/Brave/Firefox/Edge pills, honest RAM/format summary, and link to Blog Post 19 (zero inline styles/scripts/handlers).
+- **New Strict-CSP Blog Post 19 (`blog/posts/19-open-veracrypt-hc-android-without-app.html`, `blog/posts/18-how-to-decrypt-zsafe-file.html`, `blog/index.html`):**
+  - Published Post 19 with `script-src 'self'`, zero inline scripts/styles/handlers, `@graph` JSON-LD (`BlogPosting`, `BreadcrumbList`, 4-step `HowTo`, 4-Q&A `FAQPage`), honest Supported vs Out-of-Scope table, PWA offline tip, and prev link to Post 18. Updated Post 18 pagination Next link and added searchable Post 19 card in `blog/index.html` (19 posts total).
+- **Sitemap, Responsive Inventory & PWA Sync (`sitemap.xml`, `test/ui/test-responsive-ecosystem.js`, `sw.js`, `dist/`):**
+  - Added Post 19 to `sitemap.xml` (`priority 0.88`, `lastmod 2026-12-22`), refreshed `<lastmod>` on `/veracrypt/` and `/blog/`, updated `test/ui/test-responsive-ecosystem.js` to 38 app HTML pages, and rebuilt `sw.js` & `dist/` via `tools/build-sw.js` and `tools/build-dist.js`.
 
 ---
 

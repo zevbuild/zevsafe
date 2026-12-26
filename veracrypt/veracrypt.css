@@ -2218,3 +2218,173 @@
         padding-right: 3.1rem;
     }
 }
+
+/* ── Android No-App Guide Card ───────────────────────── */
+.vc-android-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.45rem 1.65rem;
+    border-color: rgba(20, 184, 166, 0.28);
+}
+
+.vc-android-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.vc-android-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.vc-android-card h2 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.vc-browser-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.vc-browser-pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.58rem;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-hover);
+    color: var(--text-2);
+}
+
+.vc-android-lead {
+    font-size: 0.9rem;
+    color: var(--text-2);
+    line-height: 1.55;
+}
+
+.vc-android-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.vc-android-step {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.vc-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple-dark), var(--teal-dark));
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vc-android-step h3 {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.vc-android-step p {
+    font-size: 0.82rem;
+    color: var(--text-2);
+    line-height: 1.48;
+}
+
+.vc-android-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    padding-top: 0.25rem;
+}
+
+.vc-android-note {
+    flex: 1 1 280px;
+    font-size: 0.82rem;
+    color: var(--text-2);
+    line-height: 1.5;
+}
+
+.vc-android-note strong {
+    color: var(--text);
+}
+
+.vc-android-cta {
+    text-decoration: none;
+    min-height: 44px;
+    flex-shrink: 0;
+}
+
+.light-theme .vc-android-card {
+    border-color: rgba(15, 118, 110, 0.28);
+}
+
+.light-theme .vc-browser-pill {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #334155;
+}
+
+@media (max-width: 768px) {
+    .vc-android-steps {
+        grid-template-columns: 1fr;
+    }
+
+    .vc-android-card {
+        padding: 1.15rem;
+    }
+
+    .vc-android-cta {
+        width: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .vc-android-card {
+        padding: 0.9rem;
+    }
+
+    .vc-android-cta {
+        white-space: normal;
+        text-align: center;
+    }
+}
+
+@media (forced-colors: active) {
+    .vc-android-card,
+    .vc-android-step,
+    .vc-browser-pill,
+    .vc-android-cta {
+        border: 1px solid CanvasText;
+    }
+}

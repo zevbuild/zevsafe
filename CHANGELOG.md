@@ -1,8 +1,16 @@
 # Changelog
 
+## [v2026.12.26.1] - 2026-12-26
+
+- Add VeraCrypt Android no-app SEO and blog post 19 tutorial
+
 ## [v2026.12.22.5] - 2026-12-22
 
 - Use Father-of-Main date format for Service Worker APP_VERSION
+- `SEO` & `New` (`veracrypt/index.html`, `veracrypt/veracrypt.css`, `blog/posts/19-open-veracrypt-hc-android-without-app.html`, `blog/posts/18-how-to-decrypt-zsafe-file.html`, `blog/index.html`, `sitemap.xml`, `test/ui/test-responsive-ecosystem.js`, `sw.js`, `dist/`): **VeraCrypt Android No-App SEO Expansion** (December 22, 2026).
+  - Upgraded `/veracrypt/` title/OG/Twitter/description/keywords to `Open VeraCrypt (.hc) on Android & Browser — No App Needed | ZevSafe`, expanded `WebApplication` JSON-LD (`8` features, `softwareVersion: "2026.12.22.5"`), added 2 Android `FAQPage` Q&As (`5` total), and added responsive `#android-guide` section linking to Post 19 (zero inline styles/scripts/handlers).
+  - Added strict-CSP (`script-src 'self'`) guide `blog/posts/19-open-veracrypt-hc-android-without-app.html` with `BlogPosting`/`BreadcrumbList`/`HowTo`/`FAQPage` JSON-LD, 4-step Android workflow, Virtual Explorer overview, honest Supported vs Out-of-Scope table, and offline PWA tip; wired Post 18 Next pagination link and searchable Post 19 card in `blog/index.html` (19 posts).
+  - Added Post 19 to `sitemap.xml` (`priority 0.88`, `lastmod 2026-12-22`), refreshed `<lastmod>` on `/veracrypt/` and `/blog/`, updated `test/ui/test-responsive-ecosystem.js` inventory to 38 app HTML pages, and synced `sw.js` & `dist/` (do NOT modify `version.json` / `APP_VERSION`).
 
 ## [v2026.12.22.4] - 2026-12-22
 

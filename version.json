@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.22.5",
+  "tag": "v2026.12.26.1",
   "branch": "main",
-  "commit": "7111fdc95728fb560293c7ef16f7491c88553ba2",
-  "releasedAt": "2026-12-22T14:39:05Z",
-  "summary": "Use Father-of-Main date format for Service Worker APP_VERSION"
+  "commit": "19f20e927e5eebb2d6bbf857df1fcfcb8f61257c",
+  "releasedAt": "2026-12-26T09:47:35Z",
+  "summary": "Add VeraCrypt Android no-app SEO and blog post 19 tutorial"
 }

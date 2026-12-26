@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.22.5';
-const CACHE_VERSION  = 'zevsafe-v2026.12.22.5';
-const APP_VERSION    = 'v2026.12.22.5';
-const CONTENT_HASH   = '47c35825';
+const VERSION        = 'v2026.12.26.1';
+const CACHE_VERSION  = 'zevsafe-v2026.12.26.1';
+const APP_VERSION    = 'v2026.12.26.1';
+const CONTENT_HASH   = '5d1fa772';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -44,6 +44,7 @@ const SHELL_ASSETS = [
     './blog/posts/16-what-is-zsafe-file.html',
     './blog/posts/17-how-to-encrypt-files-using-zevsafe.html',
     './blog/posts/18-how-to-decrypt-zsafe-file.html',
+    './blog/posts/19-open-veracrypt-hc-android-without-app.html',
     './knowledge/',
     './knowledge/index.html',
     './knowledge/knowledge.css',

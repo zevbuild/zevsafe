@@ -3,7 +3,7 @@
  * (test/ui/test-responsive-ecosystem.js)
  *
  * Verifies:
- * 1. All 37 app HTML pages (excl. Google verification file) carry viewport-fit=cover, skip link, responsive-shell.css,
+ * 1. All 38 app HTML pages (excl. Google verification file) carry viewport-fit=cover, skip link, responsive-shell.css,
  *    nav-shell.js, unified header/drawer/theme toggle/VeraCrypt link, and valid local asset paths.
  * 2. CSS responsive contract across css/responsive-shell.css, styles.css,
  *    veracrypt/veracrypt.css, blog/blog.css, and knowledge/knowledge.css.
@@ -45,6 +45,7 @@ const HTML_PAGES = [
     'blog/posts/16-what-is-zsafe-file.html',
     'blog/posts/17-how-to-encrypt-files-using-zevsafe.html',
     'blog/posts/18-how-to-decrypt-zsafe-file.html',
+    'blog/posts/19-open-veracrypt-hc-android-without-app.html',
     'knowledge/index.html',
     'knowledge/airgap-usb-backup/index.html',
     'knowledge/core-vault/index.html',
@@ -118,10 +119,10 @@ function listAppHtmlFiles(dir, prefix = '') {
     return found.sort();
 }
 
-check('1.0: Inventory covers all 37 app HTML pages on disk (excluding Google verification file)', () => {
+check('1.0: Inventory covers all 38 app HTML pages on disk (excluding Google verification file)', () => {
     const onDisk = listAppHtmlFiles(ROOT_DIR);
     const listed = [...HTML_PAGES].sort();
-    assert.strictEqual(HTML_PAGES.length, 37, `Expected 37 app HTML pages, found ${HTML_PAGES.length}`);
+    assert.strictEqual(HTML_PAGES.length, 38, `Expected 38 app HTML pages, found ${HTML_PAGES.length}`);
     assert.deepStrictEqual(listed, onDisk, 'HTML_PAGES inventory must match app HTML files on disk');
     for (const rel of HTML_PAGES) {
         assert.ok(fs.existsSync(path.join(ROOT_DIR, rel)), `Missing HTML page: ${rel}`);
