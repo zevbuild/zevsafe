@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.26.7] - 2026-12-26
+
+- Fix unresponsive mobile nav drawer caused by inert attribute
+
 ## [v2026.12.26.6] - 2026-12-26
 
 - Simplify UI copy and collapse secondary buttons into generic menus site-wide
+- `Fix` (`app.js`): Fixed unresponsive mobile navigation drawer (`✕` close button, links, and theme toggle blocked) caused by `openDrawer()` never removing the initial `inert` attribute on `#mobile-nav-drawer`. Now removes `inert` on open and restores `inert` on close.
 
 ## [v2026.12.26.5] - 2026-12-26
 

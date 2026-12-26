@@ -1164,6 +1164,8 @@ function initMobileNavigation() {
 
     function openDrawer() {
         previousActiveElement = document.activeElement;
+        drawer.removeAttribute('inert');
+        drawer.inert = false;
         drawer.classList.add('open');
         drawer.setAttribute('aria-hidden', 'false');
         toggleBtn.classList.add('is-active');
@@ -1176,6 +1178,8 @@ function initMobileNavigation() {
     function closeDrawer() {
         drawer.classList.remove('open');
         drawer.setAttribute('aria-hidden', 'true');
+        drawer.setAttribute('inert', '');
+        drawer.inert = true;
         toggleBtn.classList.remove('is-active');
         toggleBtn.setAttribute('aria-expanded', 'false');
         document.body.style.overflow = '';

@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.6",
+  "tag": "v2026.12.26.7",
   "branch": "main",
-  "commit": "ddadc6e55d2f03f8c60a70e108c7125658dc6b2e",
-  "releasedAt": "2026-12-26T11:08:22Z",
-  "summary": "Simplify UI copy and collapse secondary buttons into generic menus site-wide"
+  "commit": "1b90259932b36bcf0f17ac53beb8a11a8aa63134",
+  "releasedAt": "2026-12-26T11:24:14Z",
+  "summary": "Fix unresponsive mobile nav drawer caused by inert attribute"
 }
