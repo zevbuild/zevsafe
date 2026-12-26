@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.26.16] - 2026-12-26
+
+- Fix progress step indicator and mobile log box wrapping
+
 ## [v2026.12.26.15] - 2026-12-26
 
 - Simplify encryption progress status and log messages
+- `Fix` (`app.js`, `styles.css`): Fixed progress step indicator falsely highlighting `COMPRESS 0%` during key derivation (now activates the **Encrypt** step with `Unlocking key…`), shortened completion log messages, and improved `.log-console` wrapping, height (`220px`), and `overscroll-behavior: contain` on mobile.
 
 ## [v2026.12.26.14] - 2026-12-26
 

@@ -2829,12 +2829,17 @@ btnEncrypt.addEventListener('click', async () => {
                     },
                     onProgress(telemetry) {
                         const { percent, stage, throughputMBs, etaSec } = telemetry;
+                        const rawStage = String(stage || '').trim();
+                        const isKeyPhase = /deriv|key/i.test(rawStage);
+                        const label = isKeyPhase ? 'Unlocking key…' : rawStage;
                         const speed = throughputMBs > 0 ? ` (${throughputMBs.toFixed(1)} MB/s)` : '';
                         const eta = etaSec > 0 ? ` · ETA ${Math.ceil(etaSec)}s` : '';
-                        updateProgress(`${stage}${speed}${eta}`, percent);
+                        updateProgress(`${label}${speed}${eta}`, percent);
                         updateTelemetryHUD(telemetry);
 
-                        if (percent < 50) {
+                        if (isKeyPhase) {
+                            ProgressTracker.onCryptoStart(_origTotalBytes, (etaSec || 3) * 1000);
+                        } else if (percent < 50) {
                             ProgressTracker.onCompressProgress(percent * 2, _origTotalBytes);
                         } else {
                             ProgressTracker.onCryptoStart(_origTotalBytes, (etaSec || 3) * 1000);
@@ -2873,8 +2878,8 @@ btnEncrypt.addEventListener('click', async () => {
 
             ProgressTracker.onCryptoDone(true, 'v3');
             ProgressTracker.onSaveDone(filename, totalVaultBytes, 'v3');
-            log(`✅ v3 Streaming Vault created: "${filename}" (${formatBytes(totalVaultBytes)})`, 'success');
-            if (keyfileBytes) log('🗝️ This vault requires BOTH the password AND the keyfile to decrypt.', 'warn');
+            log(`✅ Vault saved: "${filename}" (${formatBytes(totalVaultBytes)})`, 'success');
+            if (keyfileBytes) log('⚠️ Requires both password and keyfile to open.', 'warn');
 
             updateProgress('✅ Encryption complete!', 100);
             const autoSaveChk = document.getElementById('chk-auto-save-pwd');

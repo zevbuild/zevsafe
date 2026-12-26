@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.15",
+  "tag": "v2026.12.26.16",
   "branch": "main",
-  "commit": "0248bf7ed7bdbcc6bacb93ecd55e6277bfe3a78f",
-  "releasedAt": "2026-12-26T11:52:08Z",
-  "summary": "Simplify encryption progress status and log messages"
+  "commit": "c0c519b8a84fde7552b79ef9e5748c4a0ed6dcff",
+  "releasedAt": "2026-12-26T12:00:32Z",
+  "summary": "Fix progress step indicator and mobile log box wrapping"
 }
