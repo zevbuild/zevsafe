@@ -77,7 +77,7 @@
           "applicationCategory": "SecurityApplication",
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires a modern browser with Web Crypto API and WebAssembly support (Chrome, Edge, Firefox, Safari)",
-          "softwareVersion": "2026.12.26.2",
+          "softwareVersion": "2026.12.26.3",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "description": "100% offline, client-side VeraCrypt (.hc) container tool for Android and desktop browsers — decrypt and browse containers with no native app install, APK, root, or cloud uploads. Supports AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, commutative keyfiles, Virtual Explorer previews, FAT12/16/32/exFAT editing, and read-only NTFS browsing.",
           "featureList": [
@@ -455,9 +455,16 @@
                     <div class="vc-banner vc-banner--info is-hidden" id="readonly-notice" role="note">
                         <span class="vc-banner-icon" aria-hidden="true">ℹ️</span>
                         <div class="vc-banner-body">
-                            <p class="vc-banner-text" id="readonly-notice-text">NTFS containers are read-only in the browser. Browse folders and download files directly.</p>
+                            <p class="vc-banner-text" id="readonly-notice-text">NTFS · Read-only</p>
                         </div>
                     </div>
+
+                    <!-- Unsaved Changes Sticky Banner (hidden on read-only NTFS) -->
+                    <div class="vc-dirty-banner is-hidden" id="vc-dirty-banner" role="status" aria-live="polite">
+                        <span class="vc-dirty-text" id="vc-dirty-text">Unsaved changes</span>
+                        <button type="button" class="vc-btn vc-btn--primary vc-btn--sm" id="btn-vc-dirty-save">Save</button>
+                    </div>
+
                     <div class="vc-browser-toolbar">
                         <nav class="vc-breadcrumbs" id="vc-breadcrumbs" aria-label="Folder path"></nav>
                         <div class="vc-browser-buttons">
@@ -469,12 +476,20 @@
                         </div>
                     </div>
 
-                    <!-- Search, Category Filters & View Mode Switcher -->
+                    <!-- Search, Sort, View Mode & Mobile Filters Toggle -->
                     <div class="vc-explorer-controls">
                         <div class="vc-search-wrap">
-                            <input type="search" id="vc-search-input" class="vc-input vc-search-input" placeholder="Search files and folders…" aria-label="Search files and folders" autocomplete="off" spellcheck="false">
+                            <input type="search" id="vc-search-input" class="vc-input vc-search-input" placeholder="Search…" aria-label="Search files and folders" autocomplete="off" spellcheck="false">
                             <button type="button" class="vc-search-clear is-hidden" id="btn-vc-search-clear" aria-label="Clear search" title="Clear search">✕</button>
                         </div>
+                        <select id="vc-sort-select" class="vc-input vc-sort-select" aria-label="Sort items">
+                            <option value="name-asc">Name (A-Z)</option>
+                            <option value="name-desc">Name (Z-A)</option>
+                            <option value="size-desc">Size (Largest)</option>
+                            <option value="size-asc">Size (Smallest)</option>
+                            <option value="type">File Type</option>
+                        </select>
+                        <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm vc-filters-toggle" id="vc-filters-toggle" aria-expanded="false" aria-controls="vc-filter-tabs">Filters ▾</button>
                         <div class="vc-view-switch" role="group" aria-label="View mode">
                             <button type="button" class="vc-view-btn is-active" id="btn-vc-view-list" aria-pressed="true" title="List view">≡ List</button>
                             <button type="button" class="vc-view-btn" id="btn-vc-view-grid" aria-pressed="false" title="Grid view">⊞ Grid</button>
@@ -490,6 +505,19 @@
                         <button type="button" class="vc-filter-tab" data-filter="code" role="tab" aria-selected="false">💻 Code <span class="vc-filter-count" id="vc-count-code">0</span></button>
                         <button type="button" class="vc-filter-tab" data-filter="other" role="tab" aria-selected="false">📦 Other <span class="vc-filter-count" id="vc-count-other">0</span></button>
                     </div>
+
+                    <!-- Batch Selection Bar -->
+                    <div class="vc-batch-bar is-hidden" id="vc-batch-bar" role="region" aria-label="Batch selection actions">
+                        <span class="vc-batch-count" id="vc-batch-count">0 selected</span>
+                        <div class="vc-batch-actions">
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--xs" id="btn-vc-batch-download">Download</button>
+                            <button type="button" class="vc-btn vc-btn--danger-ghost vc-btn--xs" id="btn-vc-batch-delete">Delete</button>
+                            <button type="button" class="vc-btn vc-btn--ghost vc-btn--xs" id="btn-vc-batch-clear">Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Summary Status Row -->
+                    <div class="vc-dir-summary" id="vc-dir-summary" aria-live="polite">0 items</div>
 
                     <!-- Inline New Folder Prompt -->
                     <div class="vc-inline-bar is-hidden" id="new-folder-bar">
@@ -512,6 +540,7 @@
                         <table class="vc-table" id="vc-file-table" aria-label="Container files and folders">
                             <thead>
                                 <tr>
+                                    <th scope="col" class="vc-col-check"><input type="checkbox" id="vc-select-all" class="vc-checkbox" aria-label="Select all visible items"></th>
                                     <th scope="col">Name</th>
                                     <th scope="col" class="vc-col-size">Size</th>
                                     <th scope="col" class="vc-col-actions">Actions</th>
@@ -521,9 +550,37 @@
                         </table>
                         <div class="vc-grid is-hidden" id="vc-file-grid" role="list" aria-label="Container files and folders grid"></div>
                         <div class="vc-empty-dir is-hidden" id="vc-empty-dir">
-                            This folder is empty. Click <strong>Add File(s)</strong>, drag files here, or create a folder.
+                            This folder is empty.
+                        </div>
+                        <div class="vc-load-more-wrap is-hidden" id="vc-load-more-wrap">
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-vc-load-more">Load more</button>
                         </div>
                     </div>
+
+                    <!-- File Info Drawer -->
+                    <aside class="vc-info-drawer is-hidden" id="vc-info-drawer" role="dialog" aria-modal="false" aria-labelledby="vc-info-title">
+                        <div class="vc-info-head">
+                            <h3 id="vc-info-title">Details</h3>
+                            <button type="button" class="vc-btn vc-btn--ghost vc-btn--xs" id="btn-vc-info-close" aria-label="Close details">Close</button>
+                        </div>
+                        <dl class="vc-info-list">
+                            <div class="vc-info-row"><dt>Name</dt><dd id="vc-info-name">—</dd></div>
+                            <div class="vc-info-row"><dt>Path</dt><dd id="vc-info-path" class="vc-mono">—</dd></div>
+                            <div class="vc-info-row"><dt>Type</dt><dd id="vc-info-type">—</dd></div>
+                            <div class="vc-info-row"><dt>Size</dt><dd id="vc-info-size" class="vc-mono">—</dd></div>
+                            <div class="vc-info-row"><dt>Status</dt><dd id="vc-info-status">—</dd></div>
+                            <div class="vc-info-row vc-info-row--hash">
+                                <dt>SHA-256</dt>
+                                <dd>
+                                    <span id="vc-info-hash" class="vc-mono vc-info-hash">—</span>
+                                    <button type="button" class="vc-btn vc-btn--secondary vc-btn--xs" id="btn-vc-compute-hash">Compute SHA-256</button>
+                                </dd>
+                            </div>
+                        </dl>
+                        <div class="vc-info-actions">
+                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-vc-copy-path">Copy Path</button>
+                        </div>
+                    </aside>
                 </div>
 
                 <!-- NTFS / Unknown Filesystem Fallback -->
@@ -895,6 +952,11 @@
                     <span class="media-type-badge text-type-badge" id="text-modal-badge">📄 Document</span>
                     <h3 class="media-modal-title" id="text-modal-title">Code &amp; Document Viewer</h3>
                     <span class="media-track-counter" id="text-modal-meta">0 lines · 0 KB</span>
+                    <div class="text-sibling-nav" id="text-sibling-nav">
+                        <button type="button" class="media-btn-action d-none" id="btn-text-prev" aria-label="Previous file (Alt+Left)" title="Previous (Alt+Left)">‹</button>
+                        <span class="media-track-counter d-none" id="text-modal-counter">1 / 1</span>
+                        <button type="button" class="media-btn-action d-none" id="btn-text-next" aria-label="Next file (Alt+Right)" title="Next (Alt+Right)">›</button>
+                    </div>
                 </div>
                 <div class="media-modal-actions">
                     <button type="button" class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab">↗️ New Tab</button>
@@ -961,6 +1023,7 @@
     <script src="../js/veracrypt/fat-volume.js" defer></script>
     <script src="../js/veracrypt/ntfs-volume.js" defer></script>
     <script src="../js/veracrypt/volume.js" defer></script>
+    <script src="../js/explorer-core.js" defer></script>
     <script src="./vc-explorer-bridge.js" defer></script>
     <script src="./veracrypt.js" defer></script>
 </body>

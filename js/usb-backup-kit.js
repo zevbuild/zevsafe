@@ -66,6 +66,7 @@
         'jszip.min.js',
         '404.html',
         'js/init.js',
+        'js/explorer-core.js',
         'js/nav-shell.js',
         'js/a11y-manager.js',
         'js/argon2id.js',

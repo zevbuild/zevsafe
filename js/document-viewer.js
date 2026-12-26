@@ -15,6 +15,7 @@
     let currentTextContent = '';
     let isTextWordWrapped = false;
     let currentEditingPath = '';
+    let currentViewingPath = '';
     let isEditingText = false;
     let hasUnsavedChanges = false;
     let currentPdfBlobUrl = null;
@@ -297,6 +298,64 @@
         return (md || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function getSiblingNavInfo() {
+        const core = global.ZevExplorerCore;
+        if (!core || typeof core.getPreviewableSiblings !== 'function') {
+            return { items: [], opener: null, index: -1 };
+        }
+        const data = core.getPreviewableSiblings();
+        const items = data && Array.isArray(data.items) ? data.items : [];
+        const opener = data && typeof data.opener === 'function' ? data.opener : null;
+        const activePath = currentViewingPath || currentEditingPath;
+        const index = activePath ? items.findIndex(item => item && item.path === activePath) : -1;
+        return { items, opener, index };
+    }
+
+    function updateTextSiblingNav() {
+        const prevBtn = document.getElementById('btn-text-prev');
+        const nextBtn = document.getElementById('btn-text-next');
+        const counterEl = document.getElementById('text-modal-counter');
+        const { items, index } = getSiblingNavInfo();
+        const showNav = items.length > 1 && index >= 0;
+
+        if (prevBtn) {
+            prevBtn.classList.toggle('d-none', !showNav);
+            prevBtn.style.display = showNav ? 'inline-flex' : 'none';
+            prevBtn.disabled = !showNav || index <= 0;
+        }
+        if (nextBtn) {
+            nextBtn.classList.toggle('d-none', !showNav);
+            nextBtn.style.display = showNav ? 'inline-flex' : 'none';
+            nextBtn.disabled = !showNav || index >= items.length - 1;
+        }
+        if (counterEl) {
+            counterEl.classList.toggle('d-none', !showNav);
+            counterEl.style.display = showNav ? 'inline-flex' : 'none';
+            counterEl.textContent = showNav ? `${index + 1} / ${items.length}` : '';
+        }
+    }
+
+    function navigateTextSibling(delta) {
+        const step = delta < 0 ? -1 : (delta > 0 ? 1 : 0);
+        if (step === 0) return false;
+        const { items, opener, index } = getSiblingNavInfo();
+        if (items.length <= 1 || index < 0) return false;
+        const targetIndex = index + step;
+        if (targetIndex < 0 || targetIndex >= items.length) return false;
+        const target = items[targetIndex];
+        if (!target || typeof target.path !== 'string') return false;
+
+        if (closeTextViewer() === false) {
+            return false;
+        }
+        if (opener) {
+            opener(target.path);
+        } else {
+            openTextViewerByPath(target.path);
+        }
+        return true;
+    }
+
     /**
      * Opens and displays a decrypted text or source code file with line numbers and editing.
      * @param {string} filePath - Path within vault
@@ -327,8 +386,10 @@
         modal.style.display = 'flex';
 
         currentEditingPath = filePath;
+        currentViewingPath = filePath;
         isEditingText = false;
         hasUnsavedChanges = false;
+        updateTextSiblingNav();
         if (global.ZevTextEditor && typeof global.ZevTextEditor.setUnsavedChanges === 'function') {
             global.ZevTextEditor.setUnsavedChanges(false);
         }
@@ -496,8 +557,10 @@
         modal.style.display = 'flex';
 
         currentEditingPath = '';
+        currentViewingPath = filePath;
         isEditingText = false;
         hasUnsavedChanges = false;
+        updateTextSiblingNav();
         if (global.ZevTextEditor && typeof global.ZevTextEditor.setUnsavedChanges === 'function') {
             global.ZevTextEditor.setUnsavedChanges(false);
         }
@@ -569,7 +632,7 @@
                     ? window.confirm('You have unsaved changes in this document. Discard them?')
                     : true);
             if (!shouldDiscard) {
-                return;
+                return false;
             }
         }
 
@@ -641,14 +704,17 @@
         currentTextFilename = '';
         currentTextContent = '';
         currentEditingPath = '';
+        currentViewingPath = '';
         isEditingText = false;
         hasUnsavedChanges = false;
+        updateTextSiblingNav();
         if (global.ZevTextEditor && typeof global.ZevTextEditor.setUnsavedChanges === 'function') {
             global.ZevTextEditor.setUnsavedChanges(false);
         }
         if (global.ZevTextEditor && typeof global.ZevTextEditor.setEditingState === 'function') {
             global.ZevTextEditor.setEditingState(false);
         }
+        return true;
     }
 
     async function copyTextToClipboard() {
@@ -702,12 +768,26 @@
         const htmlPreviewBtn = document.getElementById('btn-html-mode-preview');
         const htmlSplitBtn = document.getElementById('btn-html-mode-split');
         const htmlJsBtn = document.getElementById('btn-html-toggle-js');
+        const prevBtn = document.getElementById('btn-text-prev');
+        const nextBtn = document.getElementById('btn-text-next');
         const textareaEl = document.getElementById('text-code-textarea');
 
         htmlCodeBtn?.addEventListener('click', () => setHtmlViewMode('code'));
         htmlPreviewBtn?.addEventListener('click', () => setHtmlViewMode('preview'));
         htmlSplitBtn?.addEventListener('click', () => setHtmlViewMode('split'));
         htmlJsBtn?.addEventListener('click', toggleHtmlJsExecution);
+        prevBtn?.addEventListener('click', () => navigateTextSibling(-1));
+        nextBtn?.addEventListener('click', () => navigateTextSibling(1));
+
+        document.addEventListener('keydown', (e) => {
+            if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+            const activeModal = document.getElementById('vault-text-modal');
+            if (!activeModal || activeModal.classList.contains('d-none') || activeModal.style.display === 'none') return;
+            const moved = navigateTextSibling(e.key === 'ArrowLeft' ? -1 : 1);
+            if (moved) {
+                e.preventDefault();
+            }
+        });
 
         closeTextBtn?.addEventListener('click', closeTextViewer);
         textModal?.addEventListener('click', (e) => {
@@ -779,6 +859,7 @@
         toggleHtmlJsExecution,
         scheduleHtmlPreviewRefresh,
         clearHtmlPreview,
+        navigateTextSibling,
         initUI: initDocumentViewerUI,
         // State mutators for text-editor.js callbacks
         setTextContent,

@@ -34,10 +34,18 @@
         containerFilename: 'vault.hc',
         currentDir: '/',
         currentEntries: [],
+        orderedVisiblePaths: [],
+        selectedPaths: new Set(),
+        selectionAnchorPath: null,
+        sortMode: 'name-asc',
+        pageLimit: 200,
+        infoItem: null,
+        infoHashBusy: false,
+        filtersOpen: false,
         viewMode: 'list', // 'list' | 'grid'
         activeFilter: 'all',
         searchQuery: '',
-        pendingDelete: null, // { path, name, isDir }
+        pendingDelete: null, // { path, name, isDir } | { paths: string[], label: string }
         lastExportedUrls: [],
         thumbUrls: new Set(),
         thumbObserver: null,
@@ -46,9 +54,13 @@
         swReloading: false
     };
 
-    // ── Bridge Reference ────────────────────────────────
+    // ── Bridge & Core References ────────────────────────
     function getBridge() {
         return window.ZevVeraCryptExplorer || null;
+    }
+
+    function getCore() {
+        return window.ZevExplorerCore || null;
     }
 
     // ── DOM References ──────────────────────────────────
@@ -73,12 +85,19 @@
             'btn-session-export-img', 'btn-save-hc', 'btn-lock-hc',
             'session-progress', 'session-progress-label', 'session-progress-pct', 'session-progress-bar',
             'vc-browser', 'readonly-notice', 'readonly-notice-text', 'vc-breadcrumbs',
+            'vc-dirty-banner', 'vc-dirty-text', 'btn-vc-dirty-save',
             'btn-dir-up', 'btn-vc-new-note', 'btn-new-folder', 'btn-add-files', 'browser-upload-input',
-            'vc-search-input', 'btn-vc-search-clear', 'btn-vc-view-list', 'btn-vc-view-grid', 'vc-filter-tabs',
+            'vc-search-input', 'btn-vc-search-clear', 'vc-sort-select', 'vc-filters-toggle',
+            'btn-vc-view-list', 'btn-vc-view-grid', 'vc-filter-tabs',
             'vc-count-all', 'vc-count-video', 'vc-count-audio', 'vc-count-photo', 'vc-count-doc', 'vc-count-code', 'vc-count-other',
+            'vc-batch-bar', 'vc-batch-count', 'btn-vc-batch-download', 'btn-vc-batch-delete', 'btn-vc-batch-clear',
+            'vc-dir-summary', 'vc-select-all',
             'new-folder-bar', 'new-folder-name', 'btn-confirm-new-folder', 'btn-cancel-new-folder',
             'delete-confirm-bar', 'delete-confirm-text', 'btn-confirm-delete', 'btn-cancel-delete',
             'vc-table-wrap', 'vc-file-table', 'vc-file-list', 'vc-file-grid', 'vc-empty-dir',
+            'vc-load-more-wrap', 'btn-vc-load-more',
+            'vc-info-drawer', 'btn-vc-info-close', 'vc-info-name', 'vc-info-path', 'vc-info-type',
+            'vc-info-size', 'vc-info-status', 'vc-info-hash', 'btn-vc-compute-hash', 'btn-vc-copy-path',
             'vc-fallback', 'fallback-desc', 'fallback-mount-error', 'btn-export-img',
             'vc-update-banner', 'btn-vc-update-now', 'btn-vc-update-dismiss'
         ];
@@ -318,10 +337,11 @@
         const idsToDisable = [
             'btn-vc-submit', 'tab-open', 'tab-create',
             'btn-browse-hc', 'btn-clear-hc', 'btn-add-keyfiles',
-            'btn-save-hc', 'btn-lock-hc', 'btn-export-img', 'btn-session-export-img',
+            'btn-save-hc', 'btn-vc-dirty-save', 'btn-lock-hc', 'btn-export-img', 'btn-session-export-img',
             'btn-add-files', 'btn-new-folder', 'btn-vc-new-note',
             'btn-confirm-new-folder', 'btn-confirm-delete',
-            'btn-vc-view-list', 'btn-vc-view-grid'
+            'btn-vc-batch-download', 'btn-vc-batch-delete', 'btn-vc-compute-hash',
+            'btn-vc-view-list', 'btn-vc-view-grid', 'vc-sort-select', 'btn-vc-load-more'
         ];
         for (let i = 0; i < idsToDisable.length; i++) {
             const node = el[idsToDisable[i]];
@@ -733,10 +753,21 @@
         state.session = session;
         state.currentDir = '/';
         state.currentEntries = [];
+        state.orderedVisiblePaths = [];
+        state.selectedPaths.clear();
+        state.selectionAnchorPath = null;
+        state.sortMode = 'name-asc';
+        if (el['vc-sort-select']) el['vc-sort-select'].value = 'name-asc';
+        state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
         state.activeFilter = 'all';
         state.searchQuery = '';
+        state.filtersOpen = false;
         if (el['vc-search-input']) el['vc-search-input'].value = '';
         setHidden(el['btn-vc-search-clear'], true);
+        if (el['vc-filter-tabs']) el['vc-filter-tabs'].classList.remove('is-open');
+        if (el['vc-filters-toggle']) el['vc-filters-toggle'].setAttribute('aria-expanded', 'false');
+        closeInfoDrawer();
+        syncBatchBarUI();
         syncFilterTabUI();
         syncViewModeUI();
         closeInlineBars();
@@ -779,9 +810,9 @@
             setHidden(el['readonly-notice'], !readOnly);
             if (readOnly && el['readonly-notice-text']) {
                 const fsLabel = String(session.fsType || 'NTFS').toUpperCase();
-                el['readonly-notice-text'].textContent =
-                    fsLabel + ' containers are read-only in the browser. Preview, play, read, and download files directly, or export the decrypted .img file. (Compressed and EFS-encrypted files cannot be read.)';
+                el['readonly-notice-text'].textContent = fsLabel + ' · Read-only';
             }
+            setHidden(el['btn-vc-batch-delete'], readOnly);
 
             renderDirectory('/', true);
         } else {
@@ -817,7 +848,172 @@
             setHidden(el['meta-readonly'], !s.isReadOnly);
         }
         setHidden(el['meta-backup'], !s.usedBackupHeader);
-        setHidden(el['meta-dirty'], s.isReadOnly || !s.isDirty);
+        const showDirty = !s.isReadOnly && !!s.isDirty;
+        setHidden(el['meta-dirty'], !showDirty);
+        setHidden(el['vc-dirty-banner'], !showDirty);
+        if (showDirty && el['vc-dirty-text']) {
+            el['vc-dirty-text'].textContent = 'Unsaved changes';
+        }
+        setHidden(el['btn-vc-batch-delete'], !!s.isReadOnly);
+    }
+
+    // ── Batch Selection & Info Drawer Helpers ───────────
+    function clearSelection() {
+        state.selectedPaths.clear();
+        state.selectionAnchorPath = null;
+        syncBatchBarUI();
+    }
+
+    function syncBatchBarUI() {
+        const count = state.selectedPaths.size;
+        if (el['vc-batch-count']) {
+            el['vc-batch-count'].textContent = count + ' selected';
+        }
+        setHidden(el['vc-batch-bar'], count === 0);
+        if (state.session) {
+            setHidden(el['btn-vc-batch-delete'], !!state.session.isReadOnly);
+        }
+        if (el['vc-select-all']) {
+            const totalVis = state.orderedVisiblePaths.length;
+            let checkedVis = 0;
+            for (let i = 0; i < totalVis; i++) {
+                if (state.selectedPaths.has(state.orderedVisiblePaths[i])) checkedVis++;
+            }
+            el['vc-select-all'].checked = totalVis > 0 && checkedVis === totalVis;
+            el['vc-select-all'].indeterminate = checkedVis > 0 && checkedVis < totalVis;
+        }
+    }
+
+    function togglePathSelection(fullPath, checked, shiftKey) {
+        const core = getCore();
+        if (shiftKey && state.selectionAnchorPath && core && typeof core.computeRangeSelection === 'function') {
+            const range = core.computeRangeSelection(state.orderedVisiblePaths, state.selectionAnchorPath, fullPath);
+            for (let i = 0; i < range.length; i++) {
+                if (checked) state.selectedPaths.add(range[i]);
+                else state.selectedPaths.delete(range[i]);
+            }
+        } else {
+            if (checked) state.selectedPaths.add(fullPath);
+            else state.selectedPaths.delete(fullPath);
+        }
+        state.selectionAnchorPath = fullPath;
+        syncBatchBarUI();
+        syncSelectionCheckboxes();
+    }
+
+    function syncSelectionCheckboxes() {
+        const boxes = document.querySelectorAll('.vc-row-check');
+        for (let i = 0; i < boxes.length; i++) {
+            const p = boxes[i].getAttribute('data-vc-path');
+            boxes[i].checked = state.selectedPaths.has(p);
+        }
+    }
+
+    function openInfoDrawer(entry, fullPath, name, isDir, meta) {
+        const core = getCore();
+        const sizeVal = isDir ? 0 : (Number(entry.size) || 0);
+        state.infoItem = { path: fullPath, name: name, isDir: isDir, size: sizeVal, meta: meta };
+        if (el['vc-info-name']) el['vc-info-name'].textContent = name;
+        if (el['vc-info-path']) el['vc-info-path'].textContent = fullPath;
+        if (el['vc-info-type']) el['vc-info-type'].textContent = isDir ? 'Folder' : meta.label;
+        if (el['vc-info-size']) {
+            el['vc-info-size'].textContent = isDir
+                ? '—'
+                : (core && typeof core.formatExactSize === 'function' ? core.formatExactSize(sizeVal) : formatBytes(sizeVal));
+        }
+        if (el['vc-info-status']) {
+            el['vc-info-status'].textContent = state.session && state.session.isReadOnly ? 'Read-only' : (state.session && state.session.isDirty ? 'Unsaved' : 'Saved');
+        }
+        if (el['vc-info-hash']) el['vc-info-hash'].textContent = isDir ? 'N/A' : '—';
+        if (el['btn-vc-compute-hash']) {
+            el['btn-vc-compute-hash'].disabled = state.busy || isDir;
+            setHidden(el['btn-vc-compute-hash'], isDir);
+        }
+        setHidden(el['vc-info-drawer'], false);
+    }
+
+    function closeInfoDrawer() {
+        state.infoItem = null;
+        state.infoHashBusy = false;
+        setHidden(el['vc-info-drawer'], true);
+        if (el['vc-info-hash']) el['vc-info-hash'].textContent = '—';
+    }
+
+    async function handleComputeInfoHash() {
+        const item = state.infoItem;
+        const core = getCore();
+        if (!item || item.isDir || !state.session || state.infoHashBusy || !core) return;
+        if (item.size > core.MAX_HASH_BYTES) {
+            if (el['vc-info-hash']) el['vc-info-hash'].textContent = 'Exceeds 100 MB limit';
+            return;
+        }
+        state.infoHashBusy = true;
+        if (el['btn-vc-compute-hash']) el['btn-vc-compute-hash'].disabled = true;
+        if (el['vc-info-hash']) el['vc-info-hash'].textContent = 'Computing…';
+        let bytes = null;
+        try {
+            bytes = state.session.readFile(item.path);
+            const hex = await core.computeSha256Hex(bytes);
+            if (state.infoItem && state.infoItem.path === item.path && el['vc-info-hash']) {
+                el['vc-info-hash'].textContent = hex;
+            }
+        } catch (err) {
+            if (state.infoItem && state.infoItem.path === item.path && el['vc-info-hash']) {
+                el['vc-info-hash'].textContent = err && err.message ? err.message : 'Error';
+            }
+        } finally {
+            if (bytes && typeof bytes.fill === 'function') bytes.fill(0);
+            bytes = null;
+            state.infoHashBusy = false;
+            if (el['btn-vc-compute-hash'] && state.infoItem && !state.infoItem.isDir) {
+                el['btn-vc-compute-hash'].disabled = state.busy;
+            }
+        }
+    }
+
+    function handleCopyInfoPath() {
+        if (!state.infoItem) return;
+        const text = state.infoItem.path;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(function () {
+                showNotice('Path copied.');
+            }).catch(function () {
+                showError('Copy Failed', 'Clipboard unavailable.');
+            });
+        } else {
+            showError('Copy Failed', 'Clipboard unavailable.');
+        }
+    }
+
+    function handleBatchDownload() {
+        if (state.busy || !state.session || state.selectedPaths.size === 0) return;
+        const paths = Array.from(state.selectedPaths);
+        let downloaded = 0;
+        for (let i = 0; i < paths.length; i++) {
+            const p = paths[i];
+            const entry = state.currentEntries.find(function (e) {
+                const ep = e.path ? normalizeDir(e.path) : joinPath(state.currentDir, String(e.name || ''));
+                return ep === p;
+            });
+            if (!entry || isDirectoryEntry(entry)) continue;
+            handleDownloadFile(p, String(entry.name || 'file'));
+            downloaded++;
+        }
+        if (downloaded === 0) {
+            showNotice('No files selected.');
+        }
+    }
+
+    function promptBatchDelete() {
+        if (state.busy || !state.session || state.session.isReadOnly || state.selectedPaths.size === 0) return;
+        const paths = Array.from(state.selectedPaths);
+        state.pendingDelete = { paths: paths, label: paths.length + ' item(s)' };
+        el['delete-confirm-text'].textContent = 'Delete ' + paths.length + ' selected item(s)?';
+        if (el['new-folder-name']) el['new-folder-name'].value = '';
+        setHidden(el['new-folder-bar'], true);
+        setHidden(el['delete-confirm-bar'], false);
+        scrollElementIntoView(el['delete-confirm-bar']);
+        if (el['btn-cancel-delete']) el['btn-cancel-delete'].focus();
     }
 
     function renderBreadcrumbs(dir) {
@@ -993,23 +1189,49 @@
         }
 
         const filtered = getFilteredEntries(state.currentEntries);
+        const core = getCore();
+        const sorted = (core && typeof core.sortEntries === 'function')
+            ? core.sortEntries(filtered, state.sortMode)
+            : filtered;
+        const paged = (core && typeof core.paginateEntries === 'function')
+            ? core.paginateEntries(sorted, state.pageLimit)
+            : { visible: sorted, remaining: 0, total: sorted.length };
+
+        // Minimal scannable summary (e.g. "247 items · 43.7 MB")
+        let totalBytes = 0;
+        for (let i = 0; i < sorted.length; i++) {
+            if (!isDirectoryEntry(sorted[i])) totalBytes += Number(sorted[i].size) || 0;
+        }
+        if (el['vc-dir-summary']) {
+            el['vc-dir-summary'].textContent = sorted.length + ' item' + (sorted.length === 1 ? '' : 's') + (totalBytes > 0 ? ' · ' + formatBytes(totalBytes) : '');
+        }
+
+        state.orderedVisiblePaths = [];
+        for (let i = 0; i < paged.visible.length; i++) {
+            const e = paged.visible[i];
+            state.orderedVisiblePaths.push(e.path ? normalizeDir(e.path) : joinPath(state.currentDir, String(e.name || '')));
+        }
+
         const isGrid = state.viewMode === 'grid';
 
-        setHidden(el['vc-file-table'], isGrid || filtered.length === 0);
-        setHidden(grid, !isGrid || filtered.length === 0);
+        setHidden(el['vc-file-table'], isGrid || paged.visible.length === 0);
+        setHidden(grid, !isGrid || paged.visible.length === 0);
+        setHidden(el['vc-load-more-wrap'], paged.remaining <= 0);
+        if (paged.remaining > 0 && el['btn-vc-load-more']) {
+            el['btn-vc-load-more'].textContent = 'Load more (' + paged.remaining + ')';
+        }
 
-        if (filtered.length === 0) {
+        if (paged.visible.length === 0) {
             const hasFilter = state.activeFilter !== 'all' || (state.searchQuery || '').trim().length > 0;
             if (el['vc-empty-dir']) {
                 if (hasFilter && state.currentEntries.length > 0) {
-                    el['vc-empty-dir'].textContent = 'No items match your current search or filter.';
-                } else if (s.isReadOnly) {
-                    el['vc-empty-dir'].textContent = 'This folder is empty.';
+                    el['vc-empty-dir'].textContent = 'No matching items.';
                 } else {
-                    el['vc-empty-dir'].textContent = 'This folder is empty. Click Add File(s), + New Note, drag files here, or create a folder.';
+                    el['vc-empty-dir'].textContent = 'This folder is empty.';
                 }
             }
             setHidden(el['vc-empty-dir'], false);
+            syncBatchBarUI();
             return;
         }
 
@@ -1031,24 +1253,47 @@
             }, { rootMargin: '120px' });
         }
 
-        for (let i = 0; i < filtered.length; i++) {
-            const entry = filtered[i];
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < paged.visible.length; i++) {
+            const entry = paged.visible[i];
             const name = String(entry.name || '');
             const isDir = isDirectoryEntry(entry);
-            const fullPath = entry.path ? normalizeDir(entry.path) : joinPath(state.currentDir, name);
+            const fullPath = state.orderedVisiblePaths[i];
             const meta = getCategoryMeta(name, isDir);
 
             if (!isGrid) {
-                renderTableRow(tbody, entry, name, isDir, fullPath, meta, s.isReadOnly);
+                renderTableRow(frag, entry, name, isDir, fullPath, meta, s.isReadOnly);
             } else if (grid) {
-                renderGridCard(grid, entry, name, isDir, fullPath, meta, s.isReadOnly);
+                renderGridCard(frag, entry, name, isDir, fullPath, meta, s.isReadOnly);
             }
         }
+        if (!isGrid) {
+            tbody.appendChild(frag);
+        } else if (grid) {
+            grid.appendChild(frag);
+        }
+        syncBatchBarUI();
     }
 
-    function renderTableRow(tbody, entry, name, isDir, fullPath, meta, readOnly) {
+    function renderTableRow(parent, entry, name, isDir, fullPath, meta, readOnly) {
         const tr = document.createElement('tr');
         tr.className = 'vc-row vc-row--' + meta.key;
+
+        const tdCheck = document.createElement('td');
+        tdCheck.className = 'vc-col-check';
+        tdCheck.setAttribute('data-label', 'Select');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.className = 'vc-checkbox vc-row-check';
+        check.checked = state.selectedPaths.has(fullPath);
+        check.setAttribute('data-vc-path', fullPath);
+        check.setAttribute('aria-label', 'Select ' + name);
+        check.addEventListener('click', (function (p) {
+            return function (e) {
+                togglePathSelection(p, this.checked, !!e.shiftKey);
+            };
+        })(fullPath));
+        tdCheck.appendChild(check);
 
         const tdName = document.createElement('td');
         tdName.className = 'vc-cell-name';
@@ -1126,6 +1371,17 @@
             actionsWrap.appendChild(dlBtn);
         }
 
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs';
+        infoBtn.textContent = 'ℹ️';
+        infoBtn.title = 'Details (I)';
+        infoBtn.setAttribute('aria-label', 'Info for ' + name);
+        infoBtn.addEventListener('click', (function (ent, p, n, d, m) {
+            return function () { openInfoDrawer(ent, p, n, d, m); };
+        })(entry, fullPath, name, isDir, meta));
+        actionsWrap.appendChild(infoBtn);
+
         if (!readOnly) {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
@@ -1138,16 +1394,31 @@
         }
 
         tdActions.appendChild(actionsWrap);
+        tr.appendChild(tdCheck);
         tr.appendChild(tdName);
         tr.appendChild(tdSize);
         tr.appendChild(tdActions);
-        tbody.appendChild(tr);
+        parent.appendChild(tr);
     }
 
-    function renderGridCard(grid, entry, name, isDir, fullPath, meta, readOnly) {
+    function renderGridCard(parent, entry, name, isDir, fullPath, meta, readOnly) {
         const card = document.createElement('div');
         card.className = 'vc-grid-card vc-grid-card--' + meta.key;
         card.setAttribute('role', 'listitem');
+
+        const cardCheck = document.createElement('input');
+        cardCheck.type = 'checkbox';
+        cardCheck.className = 'vc-checkbox vc-row-check vc-grid-check';
+        cardCheck.checked = state.selectedPaths.has(fullPath);
+        cardCheck.setAttribute('data-vc-path', fullPath);
+        cardCheck.setAttribute('aria-label', 'Select ' + name);
+        cardCheck.addEventListener('click', (function (p) {
+            return function (e) {
+                e.stopPropagation();
+                togglePathSelection(p, this.checked, !!e.shiftKey);
+            };
+        })(fullPath));
+        card.appendChild(cardCheck);
 
         const thumbBtn = document.createElement('button');
         thumbBtn.type = 'button';
@@ -1234,6 +1505,17 @@
             actions.appendChild(dlBtn);
         }
 
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs';
+        infoBtn.textContent = 'ℹ️';
+        infoBtn.title = 'Details (I)';
+        infoBtn.setAttribute('aria-label', 'Info for ' + name);
+        infoBtn.addEventListener('click', (function (ent, p, n, d, m) {
+            return function () { openInfoDrawer(ent, p, n, d, m); };
+        })(entry, fullPath, name, isDir, meta));
+        actions.appendChild(infoBtn);
+
         if (!readOnly) {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
@@ -1248,7 +1530,7 @@
         card.appendChild(thumbBtn);
         card.appendChild(info);
         card.appendChild(actions);
-        grid.appendChild(card);
+        parent.appendChild(card);
     }
 
     function renderDirectory(dir, force) {
@@ -1257,6 +1539,11 @@
         if (!s || !s.isBrowsable) return;
 
         const targetDir = normalizeDir(dir);
+        if (targetDir !== state.currentDir) {
+            clearSelection();
+            closeInfoDrawer();
+            state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
+        }
         state.currentDir = targetDir;
         closeInlineBars();
         revokeAllThumbnails();
@@ -1279,12 +1566,11 @@
             return;
         }
 
-        // Sort folders first, then case-insensitive name
-        entries = entries.slice().sort(function (a, b) {
-            const ad = isDirectoryEntry(a) ? 0 : 1;
-            const bd = isDirectoryEntry(b) ? 0 : 1;
-            if (ad !== bd) return ad - bd;
-            return String(a.name || '').localeCompare(String(b.name || ''));
+        // Normalize isDir so ZevExplorerCore.sortEntries always keeps FAT/exFAT/NTFS folders first
+        entries = entries.map(function (e) {
+            const isDir = isDirectoryEntry(e);
+            if (e && e.isDir === isDir) return e;
+            return Object.assign({}, e, { isDir: isDir });
         });
 
         state.currentEntries = entries;
@@ -1330,11 +1616,23 @@
         if (state.busy || !pending || !state.session || state.session.isReadOnly) return;
         clearError();
         try {
-            state.session.deleteFile(pending.path);
-            state.pendingDelete = null;
-            setHidden(el['delete-confirm-bar'], true);
-            renderDirectory(state.currentDir, true);
-            showNotice('Deleted "' + pending.name + '". Remember to Save & Download .hc to persist changes.');
+            if (Array.isArray(pending.paths)) {
+                for (let i = 0; i < pending.paths.length; i++) {
+                    state.session.deleteFile(pending.paths[i]);
+                }
+                clearSelection();
+                state.pendingDelete = null;
+                setHidden(el['delete-confirm-bar'], true);
+                renderDirectory(state.currentDir, true);
+                showNotice('Deleted ' + pending.paths.length + ' item(s).');
+            } else {
+                state.session.deleteFile(pending.path);
+                state.selectedPaths.delete(pending.path);
+                state.pendingDelete = null;
+                setHidden(el['delete-confirm-bar'], true);
+                renderDirectory(state.currentDir, true);
+                showNotice('Deleted "' + pending.name + '".');
+            }
         } catch (err) {
             showError('Delete Failed', formatActionableError(err, 'fs'));
         }
@@ -1342,13 +1640,15 @@
 
     function confirmNewFolder() {
         if (state.busy || !state.session || state.session.isReadOnly) return;
-        const name = (el['new-folder-name'].value || '').trim();
-        if (!name) {
-            showError('Invalid Folder Name', 'Enter a folder name.');
+        const raw = (el['new-folder-name'].value || '').trim();
+        if (!raw || raw.includes('/') || raw.includes('\\') || raw === '.' || raw === '..') {
+            showError('Invalid Folder Name', 'Enter a valid folder name.');
             return;
         }
-        if (name.includes('/') || name.includes('\\') || name === '.' || name === '..') {
-            showError('Invalid Folder Name', 'Folder name cannot contain "/" or "\\" or be "." or "..".');
+        const core = getCore();
+        const name = (core && typeof core.sanitizeName === 'function') ? core.sanitizeName(raw) : raw;
+        if (!name) {
+            showError('Invalid Folder Name', 'Enter a valid folder name.');
             return;
         }
         clearError();
@@ -1463,10 +1763,21 @@
         setOpenFile(null);
 
         state.currentEntries = [];
+        state.orderedVisiblePaths = [];
+        clearSelection();
+        closeInfoDrawer();
+        state.sortMode = 'name-asc';
+        if (el['vc-sort-select']) el['vc-sort-select'].value = 'name-asc';
+        state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
         state.activeFilter = 'all';
         state.searchQuery = '';
+        state.filtersOpen = false;
         if (el['vc-search-input']) el['vc-search-input'].value = '';
         setHidden(el['btn-vc-search-clear'], true);
+        setHidden(el['vc-dirty-banner'], true);
+        setHidden(el['vc-load-more-wrap'], true);
+        if (el['vc-filter-tabs']) el['vc-filter-tabs'].classList.remove('is-open');
+        if (el['vc-filters-toggle']) el['vc-filters-toggle'].setAttribute('aria-expanded', 'false');
         closeInlineBars();
         state.currentDir = '/';
 
@@ -1597,6 +1908,9 @@
         // Session actions
         el['btn-session-export-img'].addEventListener('click', handleExportDecryptedImage);
         el['btn-save-hc'].addEventListener('click', handleSaveContainer);
+        if (el['btn-vc-dirty-save']) {
+            el['btn-vc-dirty-save'].addEventListener('click', handleSaveContainer);
+        }
         el['btn-lock-hc'].addEventListener('click', function () { wipeAllSensitiveMemory(true, false); });
         el['btn-export-img'].addEventListener('click', handleExportDecryptedImage);
 
@@ -1641,10 +1955,11 @@
             setHidden(el['delete-confirm-bar'], true);
         });
 
-        // Search, category filters & view mode
+        // Search, sort, filters, batch selection, pagination & info drawer
         if (el['vc-search-input']) {
             el['vc-search-input'].addEventListener('input', function () {
                 state.searchQuery = el['vc-search-input'].value || '';
+                state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
                 setHidden(el['btn-vc-search-clear'], !state.searchQuery.length);
                 renderEntries();
             });
@@ -1652,10 +1967,25 @@
         if (el['btn-vc-search-clear']) {
             el['btn-vc-search-clear'].addEventListener('click', function () {
                 state.searchQuery = '';
+                state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
                 el['vc-search-input'].value = '';
                 setHidden(el['btn-vc-search-clear'], true);
                 renderEntries();
                 el['vc-search-input'].focus();
+            });
+        }
+        if (el['vc-sort-select']) {
+            el['vc-sort-select'].addEventListener('change', function () {
+                if (state.busy) return;
+                state.sortMode = el['vc-sort-select'].value || 'name-asc';
+                renderEntries();
+            });
+        }
+        if (el['vc-filters-toggle'] && el['vc-filter-tabs']) {
+            el['vc-filters-toggle'].addEventListener('click', function () {
+                state.filtersOpen = !state.filtersOpen;
+                el['vc-filter-tabs'].classList.toggle('is-open', state.filtersOpen);
+                el['vc-filters-toggle'].setAttribute('aria-expanded', state.filtersOpen ? 'true' : 'false');
             });
         }
         if (el['vc-filter-tabs']) {
@@ -1665,9 +1995,49 @@
                 if (!btn) return;
                 const key = btn.getAttribute('data-filter') || 'all';
                 state.activeFilter = key;
+                state.pageLimit = getCore() ? getCore().PAGE_SIZE : 200;
                 syncFilterTabUI();
                 renderEntries();
             });
+        }
+        if (el['vc-select-all']) {
+            el['vc-select-all'].addEventListener('change', function () {
+                const checkAll = this.checked;
+                for (let i = 0; i < state.orderedVisiblePaths.length; i++) {
+                    if (checkAll) state.selectedPaths.add(state.orderedVisiblePaths[i]);
+                    else state.selectedPaths.delete(state.orderedVisiblePaths[i]);
+                }
+                syncSelectionCheckboxes();
+                syncBatchBarUI();
+            });
+        }
+        if (el['btn-vc-batch-download']) {
+            el['btn-vc-batch-download'].addEventListener('click', handleBatchDownload);
+        }
+        if (el['btn-vc-batch-delete']) {
+            el['btn-vc-batch-delete'].addEventListener('click', promptBatchDelete);
+        }
+        if (el['btn-vc-batch-clear']) {
+            el['btn-vc-batch-clear'].addEventListener('click', function () {
+                clearSelection();
+                syncSelectionCheckboxes();
+            });
+        }
+        if (el['btn-vc-load-more']) {
+            el['btn-vc-load-more'].addEventListener('click', function () {
+                const step = getCore() ? getCore().PAGE_SIZE : 200;
+                state.pageLimit += step;
+                renderEntries();
+            });
+        }
+        if (el['btn-vc-info-close']) {
+            el['btn-vc-info-close'].addEventListener('click', closeInfoDrawer);
+        }
+        if (el['btn-vc-compute-hash']) {
+            el['btn-vc-compute-hash'].addEventListener('click', handleComputeInfoHash);
+        }
+        if (el['btn-vc-copy-path']) {
+            el['btn-vc-copy-path'].addEventListener('click', handleCopyInfoPath);
         }
         if (el['btn-vc-view-list']) {
             el['btn-vc-view-list'].addEventListener('click', function () {
@@ -1686,11 +2056,30 @@
             });
         }
 
-        // Global Escape cancels delete confirmation bar
+        // Global shortcuts: Escape closes delete/info; I opens info for single selected item
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && el['delete-confirm-bar'] && !el['delete-confirm-bar'].classList.contains('is-hidden')) {
-                state.pendingDelete = null;
-                setHidden(el['delete-confirm-bar'], true);
+            if (e.key === 'Escape') {
+                if (el['delete-confirm-bar'] && !el['delete-confirm-bar'].classList.contains('is-hidden')) {
+                    state.pendingDelete = null;
+                    setHidden(el['delete-confirm-bar'], true);
+                } else if (el['vc-info-drawer'] && !el['vc-info-drawer'].classList.contains('is-hidden')) {
+                    closeInfoDrawer();
+                }
+            } else if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+                if (state.session && state.session.isBrowsable && state.selectedPaths.size === 1) {
+                    const targetPath = Array.from(state.selectedPaths)[0];
+                    const entry = state.currentEntries.find(function (ent) {
+                        const ep = ent.path ? normalizeDir(ent.path) : joinPath(state.currentDir, String(ent.name || ''));
+                        return ep === targetPath;
+                    });
+                    if (entry) {
+                        const isDir = isDirectoryEntry(entry);
+                        const name = String(entry.name || '');
+                        openInfoDrawer(entry, targetPath, name, isDir, getCategoryMeta(name, isDir));
+                    }
+                }
             }
         });
 

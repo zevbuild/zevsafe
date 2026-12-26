@@ -4344,6 +4344,7 @@ function openV3VaultExplorer(folderName, catalog, vaultFile, password = null, ke
         masterKey: masterKey || catalog.masterKey || null,
         editedFiles: new Map(),
         deletedFiles: new Set(),
+        virtualFolders: new Set(),
         chunkCache: (typeof StreamUnpacker !== 'undefined' && typeof StreamUnpacker.createBoundedChunkCache === 'function')
             ? StreamUnpacker.createBoundedChunkCache(4)
             : {
@@ -4388,6 +4389,7 @@ function openV3VaultExplorer(folderName, catalog, vaultFile, password = null, ke
     };
     explorerSelectedFiles.clear();
     explorerCurrentDir = '';
+    if (typeof resetExplorerUpgradeState === 'function') resetExplorerUpgradeState(currentV3Vault.virtualFolders);
 
     const modal = document.getElementById('vault-explorer-modal');
     const modalTitle = document.getElementById('explorer-modal-title');
@@ -4616,6 +4618,356 @@ let isTextWordWrapped = false;
 let currentEditingPath = '';
 let isEditingText = false;
 let hasUnsavedChanges = false;
+let explorerDisplayLimit = 200;
+let explorerSelectionAnchor = null;
+let explorerActiveOrderedPaths = [];
+let explorerLastDisplayFiles = [];
+let explorerInfoPath = null;
+let explorerMovePaths = [];
+let explorerVirtualFolders = new Set();
+let explorerSessionDirtyCount = 0;
+let explorerDirtySavedBaseline = 0;
+
+function _getExplorerCore() {
+    return (typeof window !== 'undefined' && window.ZevExplorerCore) ? window.ZevExplorerCore : null;
+}
+
+function getExplorerDirtyCount() {
+    let vaultDelta = 0;
+    if (currentV3Vault) {
+        const editedSize = (currentV3Vault.editedFiles && currentV3Vault.editedFiles.size) || 0;
+        const deletedSize = (currentV3Vault.deletedFiles && currentV3Vault.deletedFiles.size) || 0;
+        vaultDelta = Math.max(0, (editedSize + deletedSize) - explorerDirtySavedBaseline);
+    }
+    return Math.max(explorerSessionDirtyCount, vaultDelta);
+}
+
+function updateExplorerDirtyBanner() {
+    const banner = document.getElementById('explorer-dirty-banner');
+    const textEl = document.getElementById('explorer-dirty-text');
+    if (!banner) return;
+    const count = getExplorerDirtyCount();
+    if (count > 0) {
+        if (textEl) textEl.textContent = `${count} unsaved ${count === 1 ? 'change' : 'changes'}`;
+        banner.classList.remove('d-none');
+        banner.style.display = 'flex';
+    } else {
+        banner.classList.add('d-none');
+        banner.style.display = 'none';
+    }
+}
+
+function markExplorerDirty(delta = 1) {
+    explorerSessionDirtyCount += Math.max(1, Number(delta) || 1);
+    updateExplorerDirtyBanner();
+}
+
+function resetExplorerDirtyState(syncBaseline = false) {
+    explorerSessionDirtyCount = 0;
+    if (syncBaseline && currentV3Vault) {
+        const editedSize = (currentV3Vault.editedFiles && currentV3Vault.editedFiles.size) || 0;
+        const deletedSize = (currentV3Vault.deletedFiles && currentV3Vault.deletedFiles.size) || 0;
+        explorerDirtySavedBaseline = editedSize + deletedSize;
+    } else {
+        explorerDirtySavedBaseline = 0;
+    }
+    updateExplorerDirtyBanner();
+}
+
+function resetExplorerUpgradeState(virtualSet = null) {
+    const core = _getExplorerCore();
+    explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
+    explorerSelectionAnchor = null;
+    explorerActiveOrderedPaths = [];
+    explorerLastDisplayFiles = [];
+    explorerInfoPath = null;
+    explorerMovePaths = [];
+    explorerVirtualFolders = virtualSet instanceof Set ? virtualSet : new Set();
+    resetExplorerDirtyState(false);
+    if (typeof closeInfoDrawer === 'function') closeInfoDrawer();
+    if (typeof closeMoveModal === 'function') closeMoveModal();
+    if (typeof closeNewFolderBar === 'function') closeNewFolderBar();
+    const toolbar = document.getElementById('explorer-toolbar');
+    const filtersToggle = document.getElementById('btn-explorer-filters-toggle');
+    if (toolbar) toolbar.classList.remove('is-filters-open');
+    if (filtersToggle) filtersToggle.setAttribute('aria-expanded', 'false');
+}
+
+function requestCloseVaultExplorer() {
+    if (getExplorerDirtyCount() > 0 && typeof confirm === 'function') {
+        if (!confirm('Unsaved changes will be lost. Close anyway?')) {
+            return;
+        }
+    }
+    closeVaultExplorer();
+}
+
+function getAllExplorerFolders() {
+    const folders = new Set();
+    for (const f of currentDecryptedFileList) {
+        if (!f || !f.path || !f.path.includes('/')) continue;
+        const parts = f.path.split('/');
+        parts.pop();
+        let acc = '';
+        for (const p of parts) {
+            acc = acc ? `${acc}/${p}` : p;
+            folders.add(acc);
+        }
+    }
+    for (const vf of explorerVirtualFolders) {
+        if (!vf) continue;
+        const parts = vf.split('/').filter(Boolean);
+        let acc = '';
+        for (const p of parts) {
+            acc = acc ? `${acc}/${p}` : p;
+            folders.add(acc);
+        }
+    }
+    return Array.from(folders).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
+function openNewFolderBar() {
+    const bar = document.getElementById('explorer-new-folder-bar');
+    const input = document.getElementById('explorer-new-folder-input');
+    if (!bar) return;
+    bar.classList.remove('d-none');
+    bar.style.display = 'flex';
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+}
+
+function closeNewFolderBar() {
+    const bar = document.getElementById('explorer-new-folder-bar');
+    const input = document.getElementById('explorer-new-folder-input');
+    if (bar) {
+        bar.classList.add('d-none');
+        bar.style.display = 'none';
+    }
+    if (input) input.value = '';
+}
+
+function submitNewFolder() {
+    const input = document.getElementById('explorer-new-folder-input');
+    const raw = input ? input.value : '';
+    const core = _getExplorerCore();
+    const clean = core ? core.sanitizeName(raw) : sanitizeFilenamePart(raw, '');
+    if (!clean) {
+        showToast('Invalid folder name.', 'warning');
+        return;
+    }
+    const targetPath = explorerCurrentDir ? `${explorerCurrentDir.replace(/\/+$/, '')}/${clean}` : clean;
+    explorerVirtualFolders.add(targetPath);
+    if (currentV3Vault) {
+        if (!currentV3Vault.virtualFolders) currentV3Vault.virtualFolders = new Set();
+        currentV3Vault.virtualFolders.add(targetPath);
+    } else if (currentDecryptedZip && typeof currentDecryptedZip.folder === 'function') {
+        currentDecryptedZip.folder(targetPath);
+    }
+    closeNewFolderBar();
+    renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
+    showToast(`Folder "${clean}" created.`, 'success');
+}
+
+function openMoveModal(paths) {
+    const unique = Array.isArray(paths) ? Array.from(new Set(paths)).filter(Boolean) : [];
+    if (unique.length === 0) return;
+    explorerMovePaths = unique;
+
+    const modal = document.getElementById('explorer-move-modal');
+    const countEl = document.getElementById('explorer-move-count');
+    const selectEl = document.getElementById('explorer-move-dest');
+    if (!modal || !selectEl) return;
+
+    if (countEl) countEl.textContent = `${unique.length} ${unique.length === 1 ? 'item' : 'items'}`;
+    selectEl.innerHTML = '';
+
+    const rootOpt = document.createElement('option');
+    rootOpt.value = '';
+    rootOpt.textContent = 'Vault Root';
+    selectEl.appendChild(rootOpt);
+
+    const folders = getAllExplorerFolders();
+    for (const dir of folders) {
+        const opt = document.createElement('option');
+        opt.value = dir;
+        opt.textContent = dir;
+        selectEl.appendChild(opt);
+    }
+    selectEl.value = explorerCurrentDir || '';
+
+    modal.classList.remove('d-none');
+    modal.style.display = 'flex';
+    selectEl.focus();
+}
+
+function closeMoveModal() {
+    const modal = document.getElementById('explorer-move-modal');
+    if (modal) {
+        modal.classList.add('d-none');
+        modal.style.display = 'none';
+    }
+    explorerMovePaths = [];
+}
+
+async function executeMoveFiles() {
+    const selectEl = document.getElementById('explorer-move-dest');
+    if (!selectEl || explorerMovePaths.length === 0) return;
+    const destDir = String(selectEl.value || '').replace(/^\/+|\/+$/g, '');
+    const paths = explorerMovePaths.slice();
+    let moved = 0;
+    let skipped = 0;
+
+    for (const oldPath of paths) {
+        const item = currentDecryptedFileList.find(f => f.path === oldPath);
+        if (!item) continue;
+        const newPath = destDir ? `${destDir}/${item.name}` : item.name;
+        if (newPath === oldPath) continue;
+        if (currentDecryptedFileList.some(f => f.path.toLowerCase() === newPath.toLowerCase())) {
+            skipped++;
+            continue;
+        }
+        try {
+            const blob = await getDecryptedFileBlob(oldPath);
+            if (currentV3Vault) {
+                if (!currentV3Vault.editedFiles) currentV3Vault.editedFiles = new Map();
+                if (!currentV3Vault.deletedFiles) currentV3Vault.deletedFiles = new Set();
+                currentV3Vault.editedFiles.set(newPath, blob);
+                currentV3Vault.editedFiles.delete(oldPath);
+                currentV3Vault.deletedFiles.add(oldPath);
+                currentV3Vault.deletedFiles.delete(newPath);
+            } else if (currentDecryptedZip) {
+                currentDecryptedZip.file(newPath, blob);
+                currentDecryptedZip.remove(oldPath);
+            }
+            item.path = newPath;
+            item.dirPath = destDir;
+            item.isEdited = true;
+            if (item.entry) item.entry.path = newPath;
+
+            if (Array.isArray(currentMediaPlaylist)) {
+                for (const m of currentMediaPlaylist) {
+                    if (m.path === oldPath) { m.path = newPath; if (m.entry) m.entry.path = newPath; }
+                }
+            }
+            if (Array.isArray(currentImagePlaylist)) {
+                for (const img of currentImagePlaylist) {
+                    if (img.path === oldPath) { img.path = newPath; if (img.entry) img.entry.path = newPath; }
+                }
+            }
+            explorerSelectedFiles.delete(oldPath);
+            if (explorerInfoPath === oldPath) explorerInfoPath = newPath;
+            moved++;
+        } catch (err) {
+            console.error('[Move File Error]', err);
+            skipped++;
+        }
+    }
+
+    closeMoveModal();
+    if (moved > 0) {
+        markExplorerDirty(moved);
+        updateStorageBreakdownBar();
+        updateCategoryFilterCounts();
+        updateBatchBar();
+        renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
+        showToast(`Moved ${moved} ${moved === 1 ? 'item' : 'items'}${skipped ? ` (${skipped} skipped)` : ''}.`, 'success');
+    } else if (skipped > 0) {
+        showToast(`${skipped} ${skipped === 1 ? 'item' : 'items'} skipped (name exists).`, 'warning');
+    }
+}
+
+function openInfoDrawer(filePath) {
+    const item = currentDecryptedFileList.find(f => f.path === filePath);
+    const drawer = document.getElementById('explorer-info-drawer');
+    if (!item || !drawer) return;
+    explorerInfoPath = item.path;
+
+    const nameEl = document.getElementById('info-val-name');
+    const pathEl = document.getElementById('info-val-path');
+    const typeEl = document.getElementById('info-val-type');
+    const sizeEl = document.getElementById('info-val-size');
+    const statusEl = document.getElementById('info-val-status');
+    const shaEl = document.getElementById('info-val-sha256');
+    const shaBtn = document.getElementById('btn-info-compute-sha256');
+    const core = _getExplorerCore();
+
+    if (nameEl) nameEl.textContent = item.name;
+    if (pathEl) pathEl.textContent = item.path;
+    if (typeEl) typeEl.textContent = _getFileExtLabel(item.name) || getFileCategory(item.name) || 'FILE';
+    if (sizeEl) sizeEl.textContent = core ? core.formatExactSize(item.size || 0) : formatBytes(item.size || 0);
+    if (statusEl) {
+        const modified = Boolean(item.isEdited || (currentV3Vault && currentV3Vault.editedFiles && currentV3Vault.editedFiles.has(item.path)));
+        statusEl.textContent = modified ? 'Modified' : 'Clean';
+    }
+    if (shaEl) shaEl.textContent = '—';
+    if (shaBtn) {
+        shaBtn.disabled = false;
+        shaBtn.textContent = 'SHA-256';
+    }
+
+    drawer.classList.remove('d-none');
+    drawer.setAttribute('aria-hidden', 'false');
+}
+
+function closeInfoDrawer() {
+    const drawer = document.getElementById('explorer-info-drawer');
+    if (drawer) {
+        drawer.classList.add('d-none');
+        drawer.setAttribute('aria-hidden', 'true');
+    }
+    explorerInfoPath = null;
+}
+
+async function computeInfoDrawerSha256() {
+    if (!explorerInfoPath) return;
+    const core = _getExplorerCore();
+    const shaEl = document.getElementById('info-val-sha256');
+    const shaBtn = document.getElementById('btn-info-compute-sha256');
+    if (!core) {
+        showToast('SHA-256 helper unavailable.', 'error');
+        return;
+    }
+    const targetPath = explorerInfoPath;
+    if (shaBtn) { shaBtn.disabled = true; shaBtn.textContent = '...'; }
+    let rawBytes = null;
+    try {
+        const blob = await getDecryptedFileBlob(targetPath);
+        if (blob.size > core.MAX_HASH_BYTES) {
+            throw new Error('File exceeds 100 MB limit.');
+        }
+        const buf = await blob.arrayBuffer();
+        rawBytes = new Uint8Array(buf);
+        const hex = await core.computeSha256Hex(rawBytes);
+        if (explorerInfoPath === targetPath && shaEl) {
+            shaEl.textContent = hex;
+        }
+    } catch (err) {
+        if (shaEl) shaEl.textContent = err.message || 'Error';
+        showToast(err.message || 'SHA-256 failed.', 'error');
+    } finally {
+        if (rawBytes && typeof rawBytes.fill === 'function') rawBytes.fill(0);
+        if (shaBtn) { shaBtn.disabled = false; shaBtn.textContent = 'SHA-256'; }
+    }
+}
+
+function syncTextViewerSiblings() {
+    const core = _getExplorerCore();
+    if (!core || typeof core.setPreviewableSiblings !== 'function') return;
+    const source = (explorerLastDisplayFiles && explorerLastDisplayFiles.length > 0)
+        ? explorerLastDisplayFiles
+        : currentDecryptedFileList;
+    const siblings = source
+        .filter(f => f && isTextOrCodeFile(f.name) && !isPdfFile(f.name))
+        .map(f => ({ path: f.path, name: f.name }));
+    core.setPreviewableSiblings(siblings, (p) => openTextViewerByPath(p));
+}
+
+if (typeof window !== 'undefined') {
+    window.updateExplorerDirtyBanner = updateExplorerDirtyBanner;
+    window.markExplorerDirty = markExplorerDirty;
+}
 
 // Dedicated PDF Viewer State
 let currentPdfBlobUrl = null;
@@ -4802,6 +5154,9 @@ function navigateToDir(dirPath) {
         .replace(/^\/+/, '')
         .replace(/\/+$/, '');
     explorerCurrentDir = cleaned;
+    const core = _getExplorerCore();
+    explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
+    explorerSelectionAnchor = null;
 
     const searchInput = document.getElementById('explorer-search-input');
     const clearSearchBtn = document.getElementById('btn-clear-explorer-search');
@@ -4931,9 +5286,9 @@ function updateStorageBreakdownBar() {
     const totalFiles = currentDecryptedFileList.length;
     const totalBytes = currentDecryptedFileList.reduce((sum, f) => sum + (f.size || 0), 0);
     if (modalMeta && currentDecryptedFolderName) {
-        const fileWord = totalFiles === 1 ? 'file' : 'files';
-        const modeTag = currentV3Vault ? ' · v3 Streaming' : '';
-        modalMeta.textContent = `${totalFiles} ${fileWord} · ${formatBytes(totalBytes)}${modeTag}`;
+        const itemWord = totalFiles === 1 ? 'item' : 'items';
+        const modeTag = currentV3Vault ? ' · v3' : '';
+        modalMeta.textContent = `${totalFiles} ${itemWord} · ${formatBytes(totalBytes)}${modeTag}`;
     }
 
     if (!wrap || !bar || !legend) return;
@@ -5020,9 +5375,8 @@ function updateBatchBar() {
         }
         batchBar.classList.remove('d-none');
         batchBar.style.display = 'flex';
-        const fileWord = count === 1 ? 'file' : 'files';
         const sizeLabel = totalSelectedBytes > 0 ? ` · ${formatBytes(totalSelectedBytes)}` : '';
-        if (selectedCountEl) selectedCountEl.textContent = `${count} ${fileWord} selected${sizeLabel}`;
+        if (selectedCountEl) selectedCountEl.textContent = `${count} selected${sizeLabel}`;
     } else {
         batchBar.classList.add('d-none');
         batchBar.style.display = 'none';
@@ -5121,12 +5475,17 @@ function batchDeleteSelected() {
     updateStorageBreakdownBar();
     updateCategoryFilterCounts();
     updateBatchBar();
+    markExplorerDirty(count);
     renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
     showToast(`🗑️ Removed ${count} selected ${count === 1 ? 'file' : 'files'} from vault session.`, 'info');
     log(`🗑️ Batch removed ${count} file(s) from vault session.`, 'info');
 }
 
 function sortFileList(files, mode) {
+    const core = _getExplorerCore();
+    if (core && typeof core.sortEntries === 'function') {
+        return core.sortEntries(files, mode);
+    }
     const list = [...files];
     switch (mode) {
         case 'name-asc':
@@ -5163,6 +5522,7 @@ function openVaultExplorer(folderName, zipInstance, fullZipBlob, password = null
     currentV3Vault = null;
     explorerSelectedFiles.clear();
     explorerCurrentDir = '';
+    if (typeof resetExplorerUpgradeState === 'function') resetExplorerUpgradeState(new Set());
 
     const modal = document.getElementById('vault-explorer-modal');
     const modalTitle = document.getElementById('explorer-modal-title');
@@ -5368,6 +5728,9 @@ function lockVaultSession() {
         if (currentV3Vault.deletedFiles && typeof currentV3Vault.deletedFiles.clear === 'function') {
             currentV3Vault.deletedFiles.clear();
         }
+        if (currentV3Vault.virtualFolders && typeof currentV3Vault.virtualFolders.clear === 'function') {
+            currentV3Vault.virtualFolders.clear();
+        }
         currentV3Vault.masterKey = null;
         currentV3Vault.password = null;
         currentV3Vault.keyfileBytes = null;
@@ -5400,6 +5763,11 @@ function lockVaultSession() {
     currentEditingPath = '';
     isEditingText = false;
     hasUnsavedChanges = false;
+    const core = _getExplorerCore();
+    if (core && typeof core.setPreviewableSiblings === 'function') {
+        core.setPreviewableSiblings([], null);
+    }
+    if (typeof resetExplorerUpgradeState === 'function') resetExplorerUpgradeState(new Set());
 
     // 4. Revoke and scrub all tracked active blob URLs
     revokeAllActiveBlobUrls();
@@ -5644,6 +6012,7 @@ if (typeof window !== 'undefined') {
 // ============================================
 
 async function openTextViewerByPath(filePath) {
+    syncTextViewerSiblings();
     await ensureDocViewerLoaded();
     if (typeof window !== 'undefined' && window.ZevDocViewer && typeof window.ZevDocViewer.openTextViewerByPath === 'function') {
         return window.ZevDocViewer.openTextViewerByPath(filePath);
@@ -5712,6 +6081,21 @@ function _filterAndSortExplorerItems(query) {
         // ── Standard Directory Mode: Hierarchical Drill-down ──
         isFolderMode = true;
         const { subfolders, directFiles } = getItemsInDirectory(currentDecryptedFileList, explorerCurrentDir);
+
+        // Include empty virtual folders created in this session
+        const prefix = explorerCurrentDir ? (explorerCurrentDir.replace(/\/+$/, '') + '/') : '';
+        const existingPaths = new Set(subfolders.map(sf => sf.path));
+        for (const vf of explorerVirtualFolders) {
+            if (prefix && !vf.startsWith(prefix)) continue;
+            const rel = prefix ? vf.slice(prefix.length) : vf;
+            if (!rel) continue;
+            const seg = rel.split('/')[0];
+            const sfPath = prefix ? `${prefix}${seg}` : seg;
+            if (!existingPaths.has(sfPath)) {
+                existingPaths.add(sfPath);
+                subfolders.push({ isFolder: true, name: seg, path: sfPath, fileCount: 0, totalBytes: 0 });
+            }
+        }
 
         // Sort subfolders
         subfolders.sort((a, b) => {
@@ -6259,7 +6643,32 @@ function _createExplorerGridFileCard(file, isFolderMode, isSearching, query = ''
     });
     actions.appendChild(delBtn);
 
+    const moveBtn = document.createElement('button');
+    moveBtn.type = 'button';
+    moveBtn.className = 'explorer-file-move-btn';
+    moveBtn.title = `Move ${file.name}`;
+    moveBtn.setAttribute('aria-label', `Move ${file.name}`);
+    moveBtn.textContent = '📦';
+    moveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMoveModal([file.path]);
+    });
+    actions.appendChild(moveBtn);
+
+    const infoBtn = document.createElement('button');
+    infoBtn.type = 'button';
+    infoBtn.className = 'explorer-file-info-btn';
+    infoBtn.title = `Info ${file.name}`;
+    infoBtn.setAttribute('aria-label', `Info ${file.name}`);
+    infoBtn.textContent = 'ℹ️';
+    infoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openInfoDrawer(file.path);
+    });
+    actions.appendChild(infoBtn);
+
     actions.appendChild(dlBtn);
+    card.dataset.path = file.path;
     card.appendChild(actions);
 
     // Clicking card previews directly
@@ -6290,6 +6699,7 @@ function _createExplorerListFileRow(file, isFolderMode, isSearching, query = '')
 
     const row = document.createElement('div');
     row.className = `explorer-item${isSelected ? ' explorer-item--selected' : ''}`;
+    row.dataset.path = file.path;
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', isSelected ? 'true' : 'false');
     row.setAttribute('aria-label', `File: ${file.name}, ${file.size > 0 ? formatBytes(file.size) : ''}`);
@@ -6297,14 +6707,26 @@ function _createExplorerListFileRow(file, isFolderMode, isSearching, query = '')
     const left = document.createElement('div');
     left.className = 'explorer-item-left';
 
-    // Show checkboxes for file selection
+    // Show checkboxes for file selection (with Shift+Click range support)
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.className = 'explorer-item-cb';
     cb.checked = isSelected;
     cb.setAttribute('aria-label', `Select ${file.name}`);
-    cb.addEventListener('change', (e) => {
+    cb.addEventListener('click', (e) => {
         e.stopPropagation();
+        const core = _getExplorerCore();
+        if (e.shiftKey && explorerSelectionAnchor && core && typeof core.computeRangeSelection === 'function') {
+            const range = core.computeRangeSelection(explorerActiveOrderedPaths, explorerSelectionAnchor, file.path);
+            for (const p of range) {
+                if (cb.checked) explorerSelectedFiles.add(p);
+                else explorerSelectedFiles.delete(p);
+            }
+            updateBatchBar();
+            renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
+            return;
+        }
+        explorerSelectionAnchor = file.path;
         if (cb.checked) explorerSelectedFiles.add(file.path);
         else explorerSelectedFiles.delete(file.path);
         row.classList.toggle('explorer-item--selected', cb.checked);
@@ -6464,6 +6886,30 @@ function _createExplorerListFileRow(file, isFolderMode, isSearching, query = '')
     });
     right.appendChild(delBtn);
 
+    const moveBtn = document.createElement('button');
+    moveBtn.type = 'button';
+    moveBtn.className = 'explorer-file-move-btn';
+    moveBtn.title = `Move ${file.name}`;
+    moveBtn.setAttribute('aria-label', `Move ${file.name}`);
+    moveBtn.textContent = '📦';
+    moveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMoveModal([file.path]);
+    });
+    right.appendChild(moveBtn);
+
+    const infoBtn = document.createElement('button');
+    infoBtn.type = 'button';
+    infoBtn.className = 'explorer-file-info-btn';
+    infoBtn.title = `Info ${file.name}`;
+    infoBtn.setAttribute('aria-label', `Info ${file.name}`);
+    infoBtn.textContent = 'ℹ️';
+    infoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openInfoDrawer(file.path);
+    });
+    right.appendChild(infoBtn);
+
     right.appendChild(dlBtn);
 
     // Allow clicking row to play media or view document
@@ -6500,6 +6946,9 @@ function renderExplorerFileList(query = '') {
     listEl.setAttribute('aria-label', 'Decrypted vault files and directories');
 
     const { displayFiles, displayFolders, isFolderMode, isSearching } = _filterAndSortExplorerItems(query);
+    explorerLastDisplayFiles = displayFiles;
+    explorerActiveOrderedPaths = displayFiles.map(f => f.path);
+    updateExplorerDirtyBanner();
 
     // 1. Render Breadcrumbs Navigation Trail
     renderBreadcrumbs(isSearching, query);
@@ -6519,28 +6968,54 @@ function renderExplorerFileList(query = '') {
         return;
     }
 
+    const fragment = typeof document.createDocumentFragment === 'function' ? document.createDocumentFragment() : listEl;
+
     // 4. In Directory Mode: Render "Up to Parent" item if inside a subfolder
     if (isFolderMode && explorerCurrentDir) {
         const parentDir = explorerCurrentDir.includes('/')
             ? explorerCurrentDir.substring(0, explorerCurrentDir.lastIndexOf('/'))
             : '';
         const parentName = parentDir ? parentDir.split('/').pop() : 'Vault Root';
-        _renderExplorerParentItem(listEl, parentDir, parentName, explorerViewMode);
+        _renderExplorerParentItem(fragment, parentDir, parentName, explorerViewMode);
     }
 
     // 5. In Directory Mode: Render Subfolders First
     if (isFolderMode && displayFolders.length > 0) {
-        _renderExplorerSubfolders(listEl, displayFolders, explorerViewMode);
+        _renderExplorerSubfolders(fragment, displayFolders, explorerViewMode);
     }
 
-    // 6. Render Files (with PDF, media, image, text viewers, download buttons, checkboxes)
-    displayFiles.forEach(file => {
+    // 6. Paginate & Render Files (200 items per chunk using DocumentFragment)
+    const core = _getExplorerCore();
+    const pageInfo = (core && typeof core.paginateEntries === 'function')
+        ? core.paginateEntries(displayFiles, explorerDisplayLimit)
+        : { visible: displayFiles, remaining: 0, total: displayFiles.length };
+
+    pageInfo.visible.forEach(file => {
         if (explorerViewMode === 'grid') {
-            listEl.appendChild(_createExplorerGridFileCard(file, isFolderMode, isSearching, query));
+            fragment.appendChild(_createExplorerGridFileCard(file, isFolderMode, isSearching, query));
         } else {
-            listEl.appendChild(_createExplorerListFileRow(file, isFolderMode, isSearching, query));
+            fragment.appendChild(_createExplorerListFileRow(file, isFolderMode, isSearching, query));
         }
     });
+
+    if (pageInfo.remaining > 0) {
+        const moreWrap = document.createElement('div');
+        moreWrap.className = 'explorer-load-more-wrap';
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'explorer-btn-load-more';
+        moreBtn.textContent = `Load more (${pageInfo.remaining})`;
+        moreBtn.addEventListener('click', () => {
+            explorerDisplayLimit += (core ? core.PAGE_SIZE : 200);
+            renderExplorerFileList(query);
+        });
+        moreWrap.appendChild(moreBtn);
+        fragment.appendChild(moreWrap);
+    }
+
+    if (fragment !== listEl) {
+        listEl.appendChild(fragment);
+    }
 
     if (typeof window !== 'undefined' && window.ZevA11y) {
         window.ZevA11y.updateExplorerRovingTabindex(listEl);
@@ -7050,6 +7525,7 @@ async function addFilesToVault(files) {
     updateStorageBreakdownBar();
     updateCategoryFilterCounts();
     updateBatchBar();
+    if (addedCount > 0) markExplorerDirty(addedCount);
     renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
     showToast(`➕ Added ${addedCount} file(s) into current folder.`, 'success');
     log(`➕ Imported ${addedCount} file(s) into vault at "${explorerCurrentDir || 'root'}".`, 'info');
@@ -7083,6 +7559,7 @@ function deleteVaultFile(filePath) {
     updateStorageBreakdownBar();
     updateCategoryFilterCounts();
     updateBatchBar();
+    markExplorerDirty(1);
     renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
     showToast(`🗑️ Removed "${item.name}" from vault session.`, 'info');
     log(`🗑️ Removed file "${filePath}" from vault session.`, 'info');
@@ -7168,6 +7645,7 @@ async function renameVaultFile(oldPath) {
         updateStorageBreakdownBar();
         updateCategoryFilterCounts();
         updateBatchBar();
+        markExplorerDirty(1);
         renderExplorerFileList(document.getElementById('explorer-search-input')?.value || '');
         showToast(`✏️ Renamed to "${cleanNewName}".`, 'success');
         log(`✏️ Renamed "${oldPath}" -> "${newPath}".`, 'info');
@@ -7591,6 +8069,7 @@ async function reEncryptVaultToZev() {
                             triggerDownload(new Blob([rawBytes], { type: 'application/octet-stream' }), outZevName);
                         }
                         if (reencryptBtn) reencryptBtn.textContent = '✅ Saved!';
+                        resetExplorerDirtyState(true);
                         showToast(`Vault re-encrypted & saved as "${outZevName}"`, 'success');
                         log(`✅ Successfully re-encrypted vault to "${outZevName}"`, 'success');
                         setTimeout(() => {
@@ -7643,6 +8122,8 @@ function _initExplorerSearchAndFilterControls() {
     // Search
     searchInput?.addEventListener('input', () => {
         const val = searchInput.value;
+        const core = _getExplorerCore();
+        explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
         if (clearSearchBtn) {
             clearSearchBtn.classList.toggle('d-none', !val);
             clearSearchBtn.style.display = val ? 'inline-flex' : 'none';
@@ -7652,6 +8133,8 @@ function _initExplorerSearchAndFilterControls() {
     });
 
     clearSearchBtn?.addEventListener('click', () => {
+        const core = _getExplorerCore();
+        explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
         if (searchInput) searchInput.value = '';
         clearSearchBtn.classList.add('d-none');
         clearSearchBtn.style.display = 'none';
@@ -7660,12 +8143,18 @@ function _initExplorerSearchAndFilterControls() {
         searchInput?.focus();
     });
 
-    // Keyboard Ctrl+F focuses explorer search when modal is open without blocking inner viewers
+    // Keyboard shortcuts inside Explorer: Ctrl+F search, I info drawer, Escape move modal
     if (!document._explorerShortcutAttached) {
         document._explorerShortcutAttached = true;
         document.addEventListener('keydown', (e) => {
             const modal = document.getElementById('vault-explorer-modal');
             if (!modal || modal.classList.contains('d-none') || modal.style.display === 'none') return;
+            const moveModal = document.getElementById('explorer-move-modal');
+            if (e.key === 'Escape' && moveModal && !moveModal.classList.contains('d-none')) {
+                e.stopPropagation();
+                closeMoveModal();
+                return;
+            }
             const textModal = document.getElementById('vault-text-modal');
             if (textModal && !textModal.classList.contains('d-none') && textModal.style.display !== 'none') return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
@@ -7675,12 +8164,27 @@ function _initExplorerSearchAndFilterControls() {
                     inp.focus();
                     inp.select();
                 }
+                return;
+            }
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+            if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'i') {
+                const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.path;
+                const fallbackSelected = explorerSelectedFiles.size > 0 ? Array.from(explorerSelectedFiles)[0] : '';
+                const targetPath = focused || fallbackSelected;
+                if (targetPath) {
+                    e.preventDefault();
+                    if (explorerInfoPath === targetPath) closeInfoDrawer();
+                    else openInfoDrawer(targetPath);
+                }
             }
         });
     }
 
     // Sort
     sortSelect?.addEventListener('change', () => {
+        const core = _getExplorerCore();
+        explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
         explorerSortMode = sortSelect.value;
         renderExplorerFileList(searchInput ? searchInput.value : '');
     });
@@ -7713,6 +8217,8 @@ function _initExplorerSearchAndFilterControls() {
             });
             tab.classList.add('explorer-filter-tab--active');
             tab.setAttribute('aria-selected', 'true');
+            const core = _getExplorerCore();
+            explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
             explorerFilterCategory = tab.dataset.filter || 'all';
             renderExplorerFileList(searchInput ? searchInput.value : '');
         });
@@ -7754,9 +8260,19 @@ function _initExplorerSearchAndFilterControls() {
         renderExplorerFileList(searchInput ? searchInput.value : '');
     });
 
-    // Batch delete & Batch download
+    // Batch move, delete & download
+    document.getElementById('btn-batch-move')?.addEventListener('click', () => openMoveModal(Array.from(explorerSelectedFiles)));
     batchDelBtn?.addEventListener('click', batchDeleteSelected);
     batchDlBtn?.addEventListener('click', batchDownloadSelected);
+
+    // Mobile filters collapse toggle
+    const filtersToggle = document.getElementById('btn-explorer-filters-toggle');
+    const toolbar = document.getElementById('explorer-toolbar');
+    filtersToggle?.addEventListener('click', () => {
+        if (!toolbar) return;
+        const expanded = toolbar.classList.toggle('is-filters-open');
+        filtersToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
 }
 
 function _initExplorerFileActionControls() {
@@ -7831,9 +8347,40 @@ function _initExplorerFileActionControls() {
         });
     }
 
-    closeBtn?.addEventListener('click', closeVaultExplorer);
-    doneBtn?.addEventListener('click', closeVaultExplorer);
+    closeBtn?.addEventListener('click', requestCloseVaultExplorer);
+    doneBtn?.addEventListener('click', requestCloseVaultExplorer);
     verifyBtn?.addEventListener('click', verifyVaultIntegrity);
+    document.getElementById('btn-explorer-dirty-save')?.addEventListener('click', reEncryptVaultToZev);
+
+    // New folder inline bar
+    document.getElementById('btn-explorer-new-folder')?.addEventListener('click', openNewFolderBar);
+    document.getElementById('btn-explorer-create-folder')?.addEventListener('click', submitNewFolder);
+    document.getElementById('btn-explorer-cancel-folder')?.addEventListener('click', closeNewFolderBar);
+    document.getElementById('explorer-new-folder-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitNewFolder(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeNewFolderBar(); }
+    });
+
+    // Info drawer controls
+    document.getElementById('btn-close-info-drawer')?.addEventListener('click', closeInfoDrawer);
+    document.getElementById('btn-info-close')?.addEventListener('click', closeInfoDrawer);
+    document.getElementById('btn-info-compute-sha256')?.addEventListener('click', computeInfoDrawerSha256);
+    document.getElementById('btn-info-copy-path')?.addEventListener('click', async () => {
+        if (!explorerInfoPath) return;
+        try {
+            await navigator.clipboard.writeText(explorerInfoPath);
+            showToast('Path copied.', 'info');
+        } catch (_) {
+            showToast('Copy failed.', 'warning');
+        }
+    });
+
+    // Move modal controls
+    document.getElementById('btn-cancel-move')?.addEventListener('click', closeMoveModal);
+    document.getElementById('btn-confirm-move')?.addEventListener('click', executeMoveFiles);
+    document.getElementById('explorer-move-modal')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'explorer-move-modal') closeMoveModal();
+    });
 
     dlAllBtn?.addEventListener('click', async () => {
         return await withWakeLock(async () => {

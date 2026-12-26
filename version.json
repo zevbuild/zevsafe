@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.2",
+  "tag": "v2026.12.26.3",
   "branch": "main",
-  "commit": "f198f44c92bd402c71806fba7d6adf393d4d770b",
-  "releasedAt": "2026-12-26T09:59:21Z",
-  "summary": "Add sandboxed HTML code, preview, and split viewer"
+  "commit": "1a4a7aba3097c09e7e5fffd726a8ce0185f53202",
+  "releasedAt": "2026-12-26T10:27:21Z",
+  "summary": "Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt"
 }

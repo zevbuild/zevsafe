@@ -485,6 +485,23 @@
         global.currentDecryptedFileList = fileList;
         global.currentMediaPlaylist = mediaPlaylist;
         global.currentImagePlaylist = imagePlaylist;
+
+        // Wire previewable text/code/markdown/HTML siblings for Document Viewer prev/next navigation
+        const core = global.ZevExplorerCore;
+        if (core && typeof core.setPreviewableSiblings === 'function') {
+            const siblings = [];
+            for (let i = 0; i < fileList.length; i++) {
+                const f = fileList[i];
+                if (!isPdfFile(f.name) && isTextOrCodeFile(f.name)) {
+                    siblings.push({ path: f.path, name: f.name });
+                }
+            }
+            core.setPreviewableSiblings(siblings, function (siblingPath) {
+                if (global.ZevDocViewer && typeof global.ZevDocViewer.openTextViewerByPath === 'function') {
+                    return global.ZevDocViewer.openTextViewerByPath(siblingPath);
+                }
+            });
+        }
     }
 
     async function handleSaveEditedFile(filePath, newContent) {
@@ -631,6 +648,10 @@
         global.currentImagePlaylist = [];
         global.currentDecryptedZip = null;
         global.ZEV_READONLY_SESSION = false;
+
+        if (global.ZevExplorerCore && typeof global.ZevExplorerCore.setPreviewableSiblings === 'function') {
+            global.ZevExplorerCore.setPreviewableSiblings([], null);
+        }
 
         revokeAllTrackedBlobUrls();
     }

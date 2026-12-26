@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.2",
+          "softwareVersion": "2026.12.26.3",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -278,7 +278,7 @@
                     <a href="./blog/" class="nav-link-subtle" title="Comprehensive Knowledge Base, Security Journal & Service Manual">Knowledge &amp; Blog <span class="nav-badge-pill nav-badge-pill--purple">Articles</span></a>
                     <a href="./veracrypt/" class="nav-link-subtle" title="Open or Create Offline VeraCrypt (.hc) Containers">VeraCrypt <span class="nav-badge-pill nav-badge-pill--purple">.hc</span></a>
                     <a href="./security-audit/" class="nav-link-subtle" title="Formal Security Audit Report (Grade A+ 99.3/100)">Security Audit <span class="nav-badge-pill nav-badge-pill--green">99.3/100</span></a>
-                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.2)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.2</span></a>
+                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.3)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.3</span></a>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
                 <div class="nav-actions-deck">
@@ -401,7 +401,7 @@
                             <span class="mn-title">Changelog &amp; Releases</span>
                             <span class="mn-desc">Full release history</span>
                         </div>
-                        <span class="mn-badge">v2026.12.26.2</span>
+                        <span class="mn-badge">v2026.12.26.3</span>
                     </a>
                     <a href="https://github.com/zevbuild" target="_blank" rel="noopener" class="mobile-nav-link">
                         <span class="mn-icon">↗</span>
@@ -1185,7 +1185,7 @@
                 <span>·</span>
                 <a href="#install" id="footer-install-link">Install App (PWA)</a>
                 <span>·</span>
-                <a href="./change-log/">Changelog (v2026.12.26.2)</a>
+                <a href="./change-log/">Changelog (v2026.12.26.3)</a>
                 <span>·</span>
                 <a href="https://github.com/zevbuild" target="_blank">GitHub ↗</a>
                 <span>·</span>
@@ -1222,6 +1222,12 @@
                 </div>
             </header>
 
+            <!-- Unsaved Changes Banner (hidden when clean) -->
+            <div class="explorer-dirty-banner d-none" id="explorer-dirty-banner" role="status" aria-live="polite">
+                <span class="explorer-dirty-text" id="explorer-dirty-text">0 unsaved changes</span>
+                <button type="button" class="explorer-btn-dirty-save" id="btn-explorer-dirty-save">Save</button>
+            </div>
+
             <!-- Storage Category Breakdown Bar -->
             <div class="explorer-storage-wrap d-none" id="explorer-storage-wrap" aria-label="Vault storage breakdown by category">
                 <div class="explorer-storage-bar" id="explorer-storage-bar" role="presentation"></div>
@@ -1230,14 +1236,17 @@
 
             <!-- Search and Action Toolbar -->
             <div class="explorer-toolbar" id="explorer-toolbar">
-                <div class="explorer-search-wrap">
-                    <span class="explorer-search-icon" aria-hidden="true">🔍</span>
-                    <input type="text" id="explorer-search-input" class="explorer-search-input" placeholder="Search files or folders in vault..." autocomplete="off" spellcheck="false" aria-label="Search files in vault">
-                    <kbd class="explorer-search-kbd" id="explorer-search-kbd" aria-hidden="true">Ctrl+F</kbd>
-                    <button type="button" class="explorer-search-clear d-none" id="btn-clear-explorer-search" title="Clear search" aria-label="Clear file search">✕</button>
+                <div class="explorer-toolbar-top">
+                    <div class="explorer-search-wrap">
+                        <span class="explorer-search-icon" aria-hidden="true">🔍</span>
+                        <input type="text" id="explorer-search-input" class="explorer-search-input" placeholder="Search files or folders in vault..." autocomplete="off" spellcheck="false" aria-label="Search files in vault">
+                        <kbd class="explorer-search-kbd" id="explorer-search-kbd" aria-hidden="true">Ctrl+F</kbd>
+                        <button type="button" class="explorer-search-clear d-none" id="btn-clear-explorer-search" title="Clear search" aria-label="Clear file search">✕</button>
+                    </div>
+                    <button type="button" class="explorer-filters-toggle" id="btn-explorer-filters-toggle" aria-expanded="false" aria-controls="explorer-controls-wrap">Filters ▾</button>
                 </div>
 
-                <div class="explorer-controls-wrap">
+                <div class="explorer-controls-wrap" id="explorer-controls-wrap">
                     <!-- Sort dropdown -->
                     <div class="explorer-sort-wrap">
                         <span class="explorer-sort-label">Sort</span>
@@ -1274,8 +1283,16 @@
                         <input class="sr-only-file-input" type="file" id="explorer-add-files-input" multiple autocomplete="off" aria-label="Select files to add into current vault directory">
                         <input class="sr-only-file-input" type="file" id="explorer-add-folder-input" webkitdirectory directory multiple autocomplete="off" aria-label="Select a folder to import into current vault directory">
                         <button type="button" class="explorer-btn-new-file" id="btn-explorer-new-file" title="Create new text file in current folder">📝 New Note</button>
+                        <button type="button" class="explorer-btn-new-folder" id="btn-explorer-new-folder" title="Create new folder">📁+ Folder</button>
                     </div>
                 </div>
+            </div>
+
+            <!-- Inline New Folder Creation Bar (hidden by default) -->
+            <div class="explorer-new-folder-bar d-none" id="explorer-new-folder-bar">
+                <input type="text" id="explorer-new-folder-input" class="explorer-inline-input" placeholder="Folder name" autocomplete="off" spellcheck="false" maxlength="128" aria-label="New folder name">
+                <button type="button" class="explorer-inline-btn explorer-inline-btn--primary" id="btn-explorer-create-folder">Create</button>
+                <button type="button" class="explorer-inline-btn" id="btn-explorer-cancel-folder">Cancel</button>
             </div>
 
             <!-- Category Filter Tabs (shown when multiple categories exist) -->
@@ -1305,6 +1322,7 @@
                 </div>
                 <div class="explorer-batch-actions">
                     <button type="button" class="explorer-btn-batch-clear" id="btn-batch-clear" title="Clear selection">✕ Clear</button>
+                    <button type="button" class="explorer-btn-batch-move" id="btn-batch-move" title="Move selected files">📦 Move</button>
                     <button type="button" class="explorer-btn-batch-del" id="btn-batch-delete" title="Delete selected files from vault">🗑️ Delete Selected</button>
                     <button type="button" class="explorer-btn-batch-dl" id="btn-batch-download" title="Download selected files">⬇️ Download Selected</button>
                 </div>
@@ -1314,6 +1332,35 @@
             <div class="explorer-body explorer-body--list" id="explorer-file-list" role="list">
                 <!-- Dynamically populated file rows or grid cards -->
             </div>
+
+            <!-- File Info Drawer (slide-in on desktop, bottom sheet on mobile) -->
+            <aside class="explorer-info-drawer d-none" id="explorer-info-drawer" aria-hidden="true" aria-labelledby="explorer-info-title">
+                <div class="explorer-info-header">
+                    <h4 id="explorer-info-title" class="explorer-info-title">Info</h4>
+                    <button type="button" class="explorer-info-close" id="btn-close-info-drawer" aria-label="Close">✕</button>
+                </div>
+                <dl class="explorer-info-grid">
+                    <dt>Name</dt>
+                    <dd id="info-val-name">—</dd>
+                    <dt>Path</dt>
+                    <dd id="info-val-path" class="explorer-info-mono">—</dd>
+                    <dt>Type</dt>
+                    <dd id="info-val-type">—</dd>
+                    <dt>Size</dt>
+                    <dd id="info-val-size">—</dd>
+                    <dt>Status</dt>
+                    <dd id="info-val-status">—</dd>
+                    <dt>SHA-256</dt>
+                    <dd class="explorer-info-sha-cell">
+                        <span id="info-val-sha256" class="explorer-info-mono">—</span>
+                        <button type="button" class="explorer-inline-btn explorer-btn-sha256" id="btn-info-compute-sha256">SHA-256</button>
+                    </dd>
+                </dl>
+                <div class="explorer-info-actions">
+                    <button type="button" class="explorer-inline-btn" id="btn-info-copy-path">Copy Path</button>
+                    <button type="button" class="explorer-inline-btn explorer-inline-btn--primary" id="btn-info-close">Close</button>
+                </div>
+            </aside>
 
             <!-- Explorer Footer -->
             <footer class="explorer-footer">
@@ -1331,6 +1378,22 @@
                 </div>
                 <button type="button" class="pw-modal-btn pw-modal-btn--secondary" id="btn-done-explorer">Close</button>
             </footer>
+        </div>
+    </div>
+
+    <!-- Move Files Destination Modal -->
+    <div class="explorer-move-modal-overlay d-none" id="explorer-move-modal" role="dialog" aria-modal="true" aria-labelledby="explorer-move-title">
+        <div class="explorer-move-modal">
+            <div class="explorer-move-header">
+                <h4 id="explorer-move-title" class="explorer-info-title">Move</h4>
+                <span class="explorer-move-count" id="explorer-move-count">0 items</span>
+            </div>
+            <label class="explorer-move-label" for="explorer-move-dest">Destination</label>
+            <select id="explorer-move-dest" class="explorer-move-select" aria-label="Destination folder"></select>
+            <div class="explorer-move-actions">
+                <button type="button" class="explorer-inline-btn" id="btn-cancel-move">Cancel</button>
+                <button type="button" class="explorer-inline-btn explorer-inline-btn--primary" id="btn-confirm-move">Move</button>
+            </div>
         </div>
     </div>
 
@@ -1609,6 +1672,9 @@
                     <span class="media-track-counter" id="text-modal-meta">0 lines · 0 KB</span>
                 </div>
                 <div class="media-modal-actions">
+                    <button type="button" class="media-btn-action explorer-sibling-btn d-none" id="btn-text-prev" aria-label="Previous file" title="Previous file (Alt+Left)">‹</button>
+                    <span class="media-track-counter d-none" id="text-modal-counter">1 / 1</span>
+                    <button type="button" class="media-btn-action explorer-sibling-btn d-none" id="btn-text-next" aria-label="Next file" title="Next file (Alt+Right)">›</button>
                     <button class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab" >↗️ New Tab</button>
                     <button class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview" >📖 Markdown</button>
                     <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
@@ -2104,6 +2170,7 @@
     <script src="js/stream-saver.js" defer></script>
     <script src="js/worker-bridge.js" defer></script>
     <script src="js/a11y-manager.js" defer></script>
+    <script src="js/explorer-core.js" defer></script>
     <script src="app.js" defer></script>
 
     <!-- Floating Docked Audio Mini-Player -->

@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.26.2` (Service Worker internal `v2026.12.26.1`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.26.3` (Service Worker internal `v2026.12.26.2`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1030,6 +1030,15 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 - **Sitemap, Responsive Inventory & PWA Sync (`sitemap.xml`, `test/ui/test-responsive-ecosystem.js`, `sw.js`, `dist/`):**
   - Added Post 19 to `sitemap.xml` (`priority 0.88`, `lastmod 2026-12-22`), refreshed `<lastmod>` on `/veracrypt/` and `/blog/`, updated `test/ui/test-responsive-ecosystem.js` to 38 app HTML pages, and rebuilt `sw.js` & `dist/` via `tools/build-sw.js` and `tools/build-dist.js`.
 
+### 3.53 Shared Explorer Core & Cross-App File Explorer Upgrade (`js/explorer-core.js`, `js/document-viewer.js`, `index.html`, `styles.css`, `app.js`, `veracrypt/`)
+- **Shared Zero-Dependency Helper (`js/explorer-core.js`, `window.ZevExplorerCore`):**
+  - Exports `PAGE_SIZE` (`200`), `MAX_HASH_BYTES` (`104857600`), `sanitizeName`, `sortEntries` (folders first), `computeRangeSelection`, `paginateEntries`, `computeSha256Hex` (100 MB guard + temp copy `.fill(0)` in `finally`), `formatExactSize`, and `setPreviewableSiblings`/`getPreviewableSiblings`.
+- **Viewer Sibling Navigation (`js/document-viewer.js`):**
+  - Wired `#btn-text-prev`, `#btn-text-next`, `#text-modal-counter`, and `Alt+ArrowLeft`/`Alt+ArrowRight` (`navigateTextSibling(delta)`) with unsaved close check and HTML JS toggle reset to OFF on every switch.
+- **ZevSafe & VeraCrypt Explorers (`index.html`, `styles.css`, `app.js`, `veracrypt/*`):**
+  - Added minimal-copy controls across both explorers: `Shift + Click` range selection, 200-item `Load more (N)` + `DocumentFragment` rendering, slide-in/bottom-sheet Info drawer (`ℹ️` / `I`, `SHA-256`, `Copy Path`), dirty banner (`Save`) + close confirmation, sticky breadcrumbs, collapsible mobile `Filters ▾` (`<= 768px`), main vault `virtualFolders` + Move modal (`📦 Move`), and VeraCrypt sort/batch bar (read-only NTFS strictly gated).
+  - Added `./js/explorer-core.js` to `tools/shared-whitelist.js` and `js/usb-backup-kit.js`. Verified by `test/ui/test-explorer-core.js` (`10/10` passing).
+
 ---
 
 ## 4. Companion Android App Architecture (`app-zevsafe`) [Sunset Status]
@@ -1057,6 +1066,7 @@ node test/veracrypt/test-veracrypt-ntfs.js         #  13 tests: Pure-JS Read-Onl
 node test/ui/test-responsive-ecosystem.js          #  56 tests: Universal 37-Page Responsive Shell, CSS Ladder & CSP Hygiene
 node test/veracrypt/test-veracrypt-explorer.js     #  10 tests: VeraCrypt Virtual Explorer Bridge, Hooks, Markdown XSS & Hygiene
 node test/ui/test-html-preview.js                  #   7 tests: Sandboxed HTML Code/Preview/Split Viewer, CSP Injection & Teardown (ZevSafe + VeraCrypt)
+node test/ui/test-explorer-core.js                 #  10 tests: Shared Explorer Core Helpers, SHA-256 Guard, Sibling Nav & CSP Hygiene
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing

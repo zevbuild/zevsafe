@@ -1,8 +1,17 @@
 # Changelog
 
+## [v2026.12.26.3] - 2026-12-26
+
+- Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt
+
 ## [v2026.12.26.2] - 2026-12-26
 
 - Add sandboxed HTML code, preview, and split viewer
+- `New` & `UI` (`js/explorer-core.js`, `js/document-viewer.js`, `index.html`, `styles.css`, `app.js`, `veracrypt/`, `js/usb-backup-kit.js`, `tools/shared-whitelist.js`, `test/ui/test-explorer-core.js`): **Cross-App File Explorer Upgrade** (December 26, 2026).
+  - Created shared zero-dependency `js/explorer-core.js` (`window.ZevExplorerCore`: `sanitizeName`, `sortEntries`, `computeRangeSelection`, `paginateEntries` at `200`/page, `computeSha256Hex` with `100 MB` guard & `.fill(0)` cleanup, `formatExactSize`, and previewable sibling state).
+  - Wired `#btn-text-prev`, `#btn-text-next`, `#text-modal-counter`, and `Alt+ArrowLeft`/`Alt+ArrowRight` sibling navigation in `js/document-viewer.js` (unsaved check + HTML JS toggle reset on switch).
+  - Upgraded both **ZevSafe Vault Explorer** and **VeraCrypt Virtual Explorer** with minimal-copy controls: `Shift + Click` range selection, `Load more (N)` progressive `DocumentFragment` rendering, slide-in/bottom-sheet Info drawer (`ℹ️`/`I`, on-demand `SHA-256`, `Copy Path`), dirty banner (`Save`), sticky breadcrumbs, collapsible mobile `Filters ▾`, main vault `virtualFolders` + Move modal (`📦 Move`), and VeraCrypt sort/batch bar (read-only NTFS strictly gated).
+  - Bundled `js/explorer-core.js` in `tools/shared-whitelist.js` and `js/usb-backup-kit.js`; added `test/ui/test-explorer-core.js` (`10/10` passing).
 
 ## [v2026.12.26.1] - 2026-12-26
 

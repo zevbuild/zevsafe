@@ -781,7 +781,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.2</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.3</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -822,13 +822,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.26.2 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.2">
+            <!-- ── RELEASE v2026.12.26.3 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.3">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.26.2 — Add sandboxed HTML code, preview, and split viewer</h2>
+                            <h2 class="cl-version-title">v2026.12.26.3 — Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 26, 2026</span>
                         </div>
@@ -837,6 +837,38 @@
                         </div>
                     </header>
                     <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.26.3:</strong> Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.26.2 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.26.2">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.26.2 — Add sandboxed HTML code, preview, and split viewer</h2>
+                            <span class="cl-badge cl-badge--date">December 26, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Cross-App File Explorer Upgrade (<code>js/explorer-core.js</code>, <code>js/document-viewer.js</code>, <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>veracrypt/</code>, <code>js/usb-backup-kit.js</code>, <code>test/ui/test-explorer-core.js</code>):</strong>
+                                Added shared <code>ZevExplorerCore</code> helpers (<code>sanitizeName</code>, <code>sortEntries</code>, <code>computeRangeSelection</code>, <code>paginateEntries</code>, <code>computeSha256Hex</code> with 100 MB cap, <code>formatExactSize</code>, and sibling navigation). Upgraded both ZevSafe Vault Explorer and VeraCrypt Virtual Explorer with minimal-copy controls: <code>Shift+Click</code> range selection, <code>Load more (N)</code> 200-item pagination, Info drawer (<code>SHA-256</code> &amp; <code>Copy Path</code>), dirty banner (<code>Save</code>), sticky breadcrumbs, collapsible mobile <code>Filters ▾</code>, text/code sibling Prev/Next (<code>Alt+←/→</code>), main vault folder creation &amp; <code>Move</code> modal, and VeraCrypt sort/batch bar (read-only NTFS strictly gated). Added <code>test/ui/test-explorer-core.js</code> (10/10 passing).
+                            </div>
+                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>

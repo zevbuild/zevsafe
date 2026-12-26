@@ -164,6 +164,10 @@ function computeShellAssets(rootDir) {
 
     // App core scripts
     assets.push('./app.js');
+    const explorerCoreJs = path.join(rootDir, 'js', 'explorer-core.js');
+    if (fs.existsSync(explorerCoreJs)) {
+        assets.push('./js/explorer-core.js');
+    }
     const navShellJs = path.join(rootDir, 'js', 'nav-shell.js');
     if (fs.existsSync(navShellJs)) {
         assets.push('./js/nav-shell.js');
