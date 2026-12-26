@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.11] - 2026-12-26
+
+- Polish Decrypt card spacing, labels, and remove redundant info box
+
 ## [v2026.12.26.10] - 2026-12-26
 
 - Declutter hero header above Encrypt and Decrypt cards

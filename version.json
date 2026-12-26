@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.10",
+  "tag": "v2026.12.26.11",
   "branch": "main",
-  "commit": "ea5708d9a36f778ed037bc3b3450ae3d83df8050",
-  "releasedAt": "2026-12-26T11:34:35Z",
-  "summary": "Declutter hero header above Encrypt and Decrypt cards"
+  "commit": "14e093d3e17292cdccd7bb14dbf796c5783dfee6",
+  "releasedAt": "2026-12-26T11:38:17Z",
+  "summary": "Polish Decrypt card spacing, labels, and remove redundant info box"
 }

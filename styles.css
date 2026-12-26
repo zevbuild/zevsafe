@@ -10205,3 +10205,10 @@ html {
     padding-top: 0.75rem;
     padding-bottom: 0.75rem;
 }
+
+.decrypt-pw-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}

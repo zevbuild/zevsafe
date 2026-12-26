@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.10",
+          "softwareVersion": "2026.12.26.11",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.10</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.11</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -779,10 +779,10 @@
 
                     <div class="field-group">
                         <div class="field-label-row">
-                            <label class="field-label" for="decrypt-password">Password or PIN</label>
-                            <div class="u-style-zglzcgxh" >
-                                <button class="btn-pw-mgr btn-pw-mgr--teal" id="btn-scan-paper-qr" type="button" title="Scan Paper-Safe Recovery QR code with camera, drop an image, or paste from clipboard (Ctrl+V)">📷 Scan Paper QR</button>
-                                <button class="btn-pw-mgr btn-pw-mgr--teal" id="btn-autofill-pwd" type="button" title="Autofill password from your browser or password manager (Chrome, Bitwarden, 1Password, Apple Keychain)">🔑 Autofill</button>
+                            <label class="field-label" for="decrypt-password">Password</label>
+                            <div class="u-style-zglzcgxh decrypt-pw-actions">
+                                <button class="btn-pw-mgr btn-pw-mgr--teal" id="btn-scan-paper-qr" type="button" title="Scan recovery QR code">📷 Scan QR</button>
+                                <button class="btn-pw-mgr btn-pw-mgr--teal" id="btn-autofill-pwd" type="button" title="Autofill saved password">🔑 Autofill</button>
                             </div>
                         </div>
                         <div class="field-wrap">
@@ -801,24 +801,19 @@
                         </div>
                     </div>
 
-                    <!-- ── V2 KEYFILE FOR DECRYPT (auto-detected) ── -->
+                    <!-- ── KEYFILE FOR DECRYPT (auto-detected) ── -->
                     <div class="v2-decrypt-keyfile">
-                        <div class="v2-panel-header">Keyfile (for v2 vaults only)</div>
-                        <p class="v2-panel-desc">If this vault requires a keyfile, select it here. Standard vaults auto-detect.</p>
+                        <div class="v2-panel-header">Keyfile (Optional)</div>
+                        <p class="v2-panel-desc">Add only if this vault uses a keyfile.</p>
                         <div class="v2-keyfile-row">
                             <label id="v2-keyfile-label-decrypt" class="btn-keyfile btn-keyfile--teal">
-                                📄Select Keyfile
+                                📄 Select Keyfile
                                 <input class="sr-only-file-input" type="file" id="v2-keyfile-input-decrypt" aria-label="Select hardware or offline keyfile for decryption">
                             </label>
                             <button class="btn-keyfile-clear d-none" id="v2-keyfile-clear-decrypt" title="Remove keyfile"  aria-label="Remove decryption keyfile">✕</button>
                         </div>
                         <span class="v2-keyfile-badge v2-keyfile-badge--teal d-none" id="v2-keyfile-badge-decrypt" ></span>
                         <span class="v2-keyfile-badge v2-keyfile-badge--teal style-decrypt-polyglot-badge" id="decrypt-polyglot-badge" >🎭 Camouflaged Media Vault Detected</span>
-                    </div>
-
-                    <div class="alert-box">
-                        <span class="alert-icon">🛡️</span>
-                        <p>Auto-detects format. AES-GCM authenticates and checks for tampering.</p>
                     </div>
 
                     <button class="btn btn--teal" id="btn-decrypt">
