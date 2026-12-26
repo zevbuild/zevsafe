@@ -1,8 +1,15 @@
 # Changelog
 
+## [v2026.12.26.4] - 2026-12-26
+
+- Declutter ZevSafe and VeraCrypt explorers with calm action menus
+
 ## [v2026.12.26.3] - 2026-12-26
 
 - Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt
+- `UI` & `New` (`js/explorer-core.js`, `index.html`, `styles.css`, `app.js`, `veracrypt/`, `test/ui/test-explorer-core.js`): **Explorer Declutter & Shared Action Menu** (December 26, 2026).
+  - Added pure CSS-class `showActionMenu()` / `closeActionMenu()` to `js/explorer-core.js` (desktop floating popover `> 768px`, mobile slide-up bottom sheet `<= 768px` with `>= 48px` tap targets, zero `innerHTML`/`style=`/`on*=`, keyboard & Escape support).
+  - Decluttered **ZevSafe** and **VeraCrypt** explorers: kept `Download All` always visible in ZevSafe header (conditional `Save` only when dirty), 1-row compact toolbar (`Search`, `List/Grid`, `+ Add`, `Sort`), single-row scrolling filter tabs, mobile-hidden storage/shortcut chrome, and minimal `[Checkbox] [Icon] [Name · Size] [⋯]` file rows with tap-to-open and per-row action menus. Updated `test/ui/test-explorer-core.js` (`11/11` passing).
 
 ## [v2026.12.26.2] - 2026-12-26
 

@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.3",
+  "tag": "v2026.12.26.4",
   "branch": "main",
-  "commit": "1a4a7aba3097c09e7e5fffd726a8ce0185f53202",
-  "releasedAt": "2026-12-26T10:27:21Z",
-  "summary": "Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt"
+  "commit": "4d7bb8d009454ea3daf0ec9d430c4dc82e702aba",
+  "releasedAt": "2026-12-26T10:50:04Z",
+  "summary": "Declutter ZevSafe and VeraCrypt explorers with calm action menus"
 }

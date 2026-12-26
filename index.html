@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.3",
+          "softwareVersion": "2026.12.26.4",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -278,7 +278,7 @@
                     <a href="./blog/" class="nav-link-subtle" title="Comprehensive Knowledge Base, Security Journal & Service Manual">Knowledge &amp; Blog <span class="nav-badge-pill nav-badge-pill--purple">Articles</span></a>
                     <a href="./veracrypt/" class="nav-link-subtle" title="Open or Create Offline VeraCrypt (.hc) Containers">VeraCrypt <span class="nav-badge-pill nav-badge-pill--purple">.hc</span></a>
                     <a href="./security-audit/" class="nav-link-subtle" title="Formal Security Audit Report (Grade A+ 99.3/100)">Security Audit <span class="nav-badge-pill nav-badge-pill--green">99.3/100</span></a>
-                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.3)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.3</span></a>
+                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.4)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.4</span></a>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
                 <div class="nav-actions-deck">
@@ -401,7 +401,7 @@
                             <span class="mn-title">Changelog &amp; Releases</span>
                             <span class="mn-desc">Full release history</span>
                         </div>
-                        <span class="mn-badge">v2026.12.26.3</span>
+                        <span class="mn-badge">v2026.12.26.4</span>
                     </a>
                     <a href="https://github.com/zevbuild" target="_blank" rel="noopener" class="mobile-nav-link">
                         <span class="mn-icon">↗</span>
@@ -1185,7 +1185,7 @@
                 <span>·</span>
                 <a href="#install" id="footer-install-link">Install App (PWA)</a>
                 <span>·</span>
-                <a href="./change-log/">Changelog (v2026.12.26.3)</a>
+                <a href="./change-log/">Changelog (v2026.12.26.4)</a>
                 <span>·</span>
                 <a href="https://github.com/zevbuild" target="_blank">GitHub ↗</a>
                 <span>·</span>
@@ -1211,13 +1211,9 @@
                     </div>
                 </div>
                 <div class="explorer-header-actions">
-                    <button type="button" class="explorer-btn-verify" id="btn-explorer-verify" title="Verify vault cryptographic integrity and bit-rot across all chunks">🛡️ Verify Vault</button>
-                    <button type="button" class="explorer-btn-reencrypt" id="btn-explorer-reencrypt" title="Re-encrypt vault directly into a .zsafe file with active session key">
-                        🔒 Re-Encrypt (.zsafe)
-                    </button>
-                    <button type="button" class="explorer-btn-download-all" id="btn-explorer-download-all" title="Download all files as a ZIP archive">
-                        ⬇️ Download All (ZIP)
-                    </button>
+                    <button type="button" class="explorer-btn-reencrypt d-none" id="btn-explorer-reencrypt" title="Save updated vault (.zsafe)">Save</button>
+                    <button type="button" class="explorer-btn-download-all" id="btn-explorer-download-all" title="Download all files as a ZIP archive">⬇️ Download All</button>
+                    <button type="button" class="explorer-btn-menu" id="btn-explorer-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Vault options" title="More options">⋯</button>
                     <button type="button" class="explorer-btn-close" id="btn-close-explorer" title="Close Explorer (Esc)" aria-label="Close Explorer">✕</button>
                 </div>
             </header>
@@ -1234,57 +1230,45 @@
                 <div class="explorer-storage-legend" id="explorer-storage-legend"></div>
             </div>
 
-            <!-- Search and Action Toolbar -->
-            <div class="explorer-toolbar" id="explorer-toolbar">
-                <div class="explorer-toolbar-top">
-                    <div class="explorer-search-wrap">
-                        <span class="explorer-search-icon" aria-hidden="true">🔍</span>
-                        <input type="text" id="explorer-search-input" class="explorer-search-input" placeholder="Search files or folders in vault..." autocomplete="off" spellcheck="false" aria-label="Search files in vault">
-                        <kbd class="explorer-search-kbd" id="explorer-search-kbd" aria-hidden="true">Ctrl+F</kbd>
-                        <button type="button" class="explorer-search-clear d-none" id="btn-clear-explorer-search" title="Clear search" aria-label="Clear file search">✕</button>
-                    </div>
-                    <button type="button" class="explorer-filters-toggle" id="btn-explorer-filters-toggle" aria-expanded="false" aria-controls="explorer-controls-wrap">Filters ▾</button>
+            <!-- Search and Action Toolbar (Single Compact Row) -->
+            <div class="explorer-toolbar explorer-toolbar--compact" id="explorer-toolbar">
+                <div class="explorer-search-wrap">
+                    <span class="explorer-search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" id="explorer-search-input" class="explorer-search-input" placeholder="Search..." autocomplete="off" spellcheck="false" aria-label="Search files in vault">
+                    <kbd class="explorer-search-kbd" id="explorer-search-kbd" aria-hidden="true">Ctrl+F</kbd>
+                    <button type="button" class="explorer-search-clear d-none" id="btn-clear-explorer-search" title="Clear search" aria-label="Clear file search">✕</button>
                 </div>
 
                 <div class="explorer-controls-wrap" id="explorer-controls-wrap">
-                    <!-- Sort dropdown -->
-                    <div class="explorer-sort-wrap">
-                        <span class="explorer-sort-label">Sort</span>
-                        <select id="explorer-sort-select" class="explorer-sort-select" aria-label="Sort files">
-                            <option value="name-asc">Name (A-Z)</option>
-                            <option value="name-desc">Name (Z-A)</option>
-                            <option value="size-desc">Size (Largest)</option>
-                            <option value="size-asc">Size (Smallest)</option>
-                            <option value="type">File Type</option>
-                        </select>
-                    </div>
-
-                    <!-- View Toggle: List / Grid -->
                     <div class="explorer-view-toggle" role="group" aria-label="View mode">
                         <button type="button" class="explorer-view-btn explorer-view-btn--active" id="btn-view-list" title="List View" aria-pressed="true" aria-label="Switch to list view">☰</button>
                         <button type="button" class="explorer-view-btn" id="btn-view-grid" title="Grid View" aria-pressed="false" aria-label="Switch to grid view">⊞</button>
                     </div>
+                    <button type="button" class="explorer-btn-add-menu" id="btn-explorer-add-menu" aria-haspopup="menu" aria-expanded="false" title="Add files, folder, or note">+ Add</button>
+                    <select id="explorer-sort-select" class="explorer-sort-select explorer-sort-select--pill" aria-label="Sort files">
+                        <option value="name-asc">Name A–Z</option>
+                        <option value="name-desc">Name Z–A</option>
+                        <option value="size-desc">Largest</option>
+                        <option value="size-asc">Smallest</option>
+                        <option value="type">Type</option>
+                    </select>
+                </div>
 
-                    <!-- Auto-Lock Timer selector -->
-                    <div class="explorer-autolock-wrap" title="Auto-lock vault session after inactivity">
-                        <span class="explorer-autolock-label">⏱️</span>
-                        <select id="explorer-autolock-select" class="explorer-autolock-select" aria-label="Auto-lock timeout">
-                            <option value="0">Off</option>
-                            <option value="5" selected>5 min</option>
-                            <option value="15">15 min</option>
-                            <option value="30">30 min</option>
-                        </select>
-                    </div>
-
-                    <!-- Quick Add & Create Actions -->
-                    <div class="explorer-quick-actions">
-                        <button type="button" class="explorer-btn-add-files" id="btn-explorer-add-files" title="Import files from device into current folder">➕ Add Files</button>
-                        <button type="button" class="explorer-btn-add-folder" id="btn-explorer-add-folder" title="Import an entire folder preserving subfolders">📂 Add Folder</button>
-                        <input class="sr-only-file-input" type="file" id="explorer-add-files-input" multiple autocomplete="off" aria-label="Select files to add into current vault directory">
-                        <input class="sr-only-file-input" type="file" id="explorer-add-folder-input" webkitdirectory directory multiple autocomplete="off" aria-label="Select a folder to import into current vault directory">
-                        <button type="button" class="explorer-btn-new-file" id="btn-explorer-new-file" title="Create new text file in current folder">📝 New Note</button>
-                        <button type="button" class="explorer-btn-new-folder" id="btn-explorer-new-folder" title="Create new folder">📁+ Folder</button>
-                    </div>
+                <!-- Hidden backing inputs & preserved test hooks (triggered via + Add / ⋯ menus) -->
+                <div class="d-none" aria-hidden="true">
+                    <button type="button" id="btn-explorer-verify" tabindex="-1">Verify Vault</button>
+                    <button type="button" id="btn-explorer-add-files" tabindex="-1">Add Files</button>
+                    <button type="button" id="btn-explorer-add-folder" tabindex="-1">Add Folder</button>
+                    <button type="button" id="btn-explorer-new-file" tabindex="-1">New Note</button>
+                    <button type="button" id="btn-explorer-new-folder" tabindex="-1">New Folder</button>
+                    <input class="sr-only-file-input" type="file" id="explorer-add-files-input" multiple autocomplete="off" tabindex="-1" aria-label="Select files to add into current vault directory">
+                    <input class="sr-only-file-input" type="file" id="explorer-add-folder-input" webkitdirectory directory multiple autocomplete="off" tabindex="-1" aria-label="Select a folder to import into current vault directory">
+                    <select id="explorer-autolock-select" tabindex="-1" aria-label="Auto-lock timeout">
+                        <option value="0">Off</option>
+                        <option value="5" selected>5 min</option>
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                    </select>
                 </div>
             </div>
 

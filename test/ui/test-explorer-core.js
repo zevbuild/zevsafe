@@ -290,7 +290,103 @@ runTest('9. ZevDocViewer sibling navigation cycles, updates counter, checks unsa
     assert.strictEqual(env.elements['text-modal-counter'].classList.contains('d-none'), true);
 });
 
-runTest('10. js/explorer-core.js passes strict CSP & XSS static hygiene', () => {
+runTest('10. showActionMenu filters hidden items, triggers onClick, handles Escape/arrows, and cleans up', () => {
+    const docListeners = {};
+    function mkNode(tag) {
+        const attrs = {};
+        const listeners = {};
+        const children = [];
+        return {
+            tagName: tag,
+            type: '',
+            className: '',
+            textContent: '',
+            disabled: false,
+            parentNode: null,
+            children,
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return k in attrs ? attrs[k] : null; },
+            addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+            appendChild(child) { child.parentNode = this; children.push(child); return child; },
+            removeChild(child) {
+                const idx = children.indexOf(child);
+                if (idx >= 0) { children.splice(idx, 1); child.parentNode = null; }
+            },
+            querySelectorAll(sel) {
+                if (sel !== '.zs-action-menu-item') return [];
+                const found = [];
+                for (const c of children) {
+                    if (String(c.className).includes('zs-action-menu-item')) found.push(c);
+                }
+                return found;
+            },
+            focus() { mockDoc.activeElement = this; },
+            click() { (listeners.click || []).forEach(fn => fn({ target: this, stopPropagation() {} })); },
+            _listeners: listeners
+        };
+    }
+    const body = mkNode('BODY');
+    const anchor = mkNode('BUTTON');
+    let focusedAnchor = false;
+    anchor.focus = () => { focusedAnchor = true; mockDoc.activeElement = anchor; };
+    const mockDoc = {
+        body,
+        activeElement: null,
+        createElement: mkNode,
+        addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); },
+        removeEventListener(ev, fn) {
+            if (!docListeners[ev]) return;
+            docListeners[ev] = docListeners[ev].filter(x => x !== fn);
+        }
+    };
+    const ctx = { console, window: null, globalThis: null, document: mockDoc, innerWidth: 390 };
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/explorer-core.js'), 'utf8'), ctx);
+    const core = ctx.ZevExplorerCore;
+
+    let clicked = [];
+    const opened = core.showActionMenu(anchor, [
+        { label: 'Hidden', hidden: true, onClick: () => clicked.push('hidden') },
+        { label: 'Download', icon: '⬇️', onClick: () => clicked.push('download') },
+        { label: 'Delete', icon: '🗑️', danger: true, onClick: () => clicked.push('delete') }
+    ], 'File Actions');
+
+    assert.ok(opened && opened.menu, 'Menu must open');
+    assert.strictEqual(anchor.getAttribute('aria-expanded'), 'true');
+    assert.ok(opened.menu.className.includes('zs-action-menu--sheet'), 'Mobile width uses sheet class');
+    assert.strictEqual(body.children.length, 1, 'Backdrop appended to body');
+    const buttons = opened.menu.querySelectorAll('.zs-action-menu-item');
+    assert.strictEqual(buttons.length, 2, 'Hidden item must be filtered out');
+    assert.ok(buttons[1].className.includes('zs-action-menu-item--danger'), 'Danger class applied');
+
+    // ArrowDown moves focus from Download -> Delete
+    assert.strictEqual(mockDoc.activeElement, buttons[0]);
+    docListeners.keydown[0]({ key: 'ArrowDown', preventDefault() {} });
+    assert.strictEqual(mockDoc.activeElement, buttons[1]);
+
+    // Click triggers onClick and closes cleanly
+    buttons[0].click();
+    assert.deepStrictEqual(clicked, ['download']);
+    assert.strictEqual(body.children.length, 0, 'Backdrop removed after click');
+    assert.strictEqual(anchor.getAttribute('aria-expanded'), 'false');
+    assert.strictEqual((docListeners.keydown || []).length, 0, 'Keydown listener removed');
+
+    // Desktop popover + Escape closes and restores focus to anchor
+    ctx.innerWidth = 1280;
+    const pop = core.showActionMenu(anchor, [{ label: 'Info', onClick: () => {} }]);
+    assert.ok(pop.menu.className.includes('zs-action-menu--popover'), 'Desktop width uses popover class');
+    docListeners.keydown[0]({ key: 'Escape', preventDefault() {} });
+    assert.strictEqual(body.children.length, 0, 'Backdrop removed after Escape');
+    assert.strictEqual(focusedAnchor, true, 'Focus restored to anchor on Escape');
+
+    // All-hidden list returns null without mounting
+    assert.strictEqual(core.showActionMenu(anchor, [{ label: 'No', hidden: true }]), null);
+    assert.strictEqual(core.closeActionMenu(), false);
+});
+
+runTest('11. js/explorer-core.js passes strict CSP & XSS static hygiene', () => {
     const src = fs.readFileSync(path.join(ROOT, 'js/explorer-core.js'), 'utf8');
     assert.ok(!/\binnerHTML\b|\bouterHTML\b|document\.write/i.test(src), 'No raw HTML injection');
     assert.ok(!/\beval\s*\(|\bnew\s+Function\b/.test(src), 'No dynamic eval');

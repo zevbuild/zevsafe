@@ -781,7 +781,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.3</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.26.4</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -822,13 +822,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.26.3 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.3">
+            <!-- ── RELEASE v2026.12.26.4 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.26.4">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.26.3 — Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt</h2>
+                            <h2 class="cl-version-title">v2026.12.26.4 — Declutter ZevSafe and VeraCrypt explorers with calm action menus</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 26, 2026</span>
                         </div>
@@ -837,6 +837,38 @@
                         </div>
                     </header>
                     <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.26.4:</strong> Declutter ZevSafe and VeraCrypt explorers with calm action menus
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.26.3 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.26.3">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.26.3 — Unify Vault File Explorer with js/explorer-core.js across ZevSafe and VeraCrypt</h2>
+                            <span class="cl-badge cl-badge--date">December 26, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--ui">UI</span>
+                            <div>
+                                <strong>Explorer Declutter &amp; Shared Action Menu (<code>js/explorer-core.js</code>, <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>veracrypt/</code>, <code>test/ui/test-explorer-core.js</code>):</strong>
+                                Added pure CSS-class <code>showActionMenu()</code> / <code>closeActionMenu()</code> (desktop popover / mobile bottom sheet, zero <code>innerHTML</code>/<code>style=</code>/<code>on*=</code>). Decluttered both ZevSafe Vault Explorer and VeraCrypt Virtual Explorer: kept <strong>Download All</strong> always visible (conditional <strong>Save</strong> only when dirty), 1-row compact toolbar (<code>Search</code>, <code>List/Grid</code>, <code>+ Add</code>, <code>Sort</code>), single-row scrolling filter tabs, and minimal <code>[Checkbox] [Icon] [Name · Size] [⋯]</code> rows with tap-to-open. Updated <code>test/ui/test-explorer-core.js</code> (11/11 passing).
+                            </div>
+                        </li>
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>

@@ -4645,15 +4645,27 @@ function getExplorerDirtyCount() {
 function updateExplorerDirtyBanner() {
     const banner = document.getElementById('explorer-dirty-banner');
     const textEl = document.getElementById('explorer-dirty-text');
-    if (!banner) return;
+    const saveHeaderBtn = document.getElementById('btn-explorer-reencrypt');
     const count = getExplorerDirtyCount();
     if (count > 0) {
         if (textEl) textEl.textContent = `${count} unsaved ${count === 1 ? 'change' : 'changes'}`;
-        banner.classList.remove('d-none');
-        banner.style.display = 'flex';
+        if (banner) {
+            banner.classList.remove('d-none');
+            banner.style.display = 'flex';
+        }
+        if (saveHeaderBtn) {
+            saveHeaderBtn.classList.remove('d-none');
+            saveHeaderBtn.textContent = `Save (${count})`;
+        }
     } else {
-        banner.classList.add('d-none');
-        banner.style.display = 'none';
+        if (banner) {
+            banner.classList.add('d-none');
+            banner.style.display = 'none';
+        }
+        if (saveHeaderBtn) {
+            saveHeaderBtn.classList.add('d-none');
+            saveHeaderBtn.textContent = 'Save';
+        }
     }
 }
 
@@ -4687,6 +4699,7 @@ function resetExplorerUpgradeState(virtualSet = null) {
     if (typeof closeInfoDrawer === 'function') closeInfoDrawer();
     if (typeof closeMoveModal === 'function') closeMoveModal();
     if (typeof closeNewFolderBar === 'function') closeNewFolderBar();
+    if (core && typeof core.closeActionMenu === 'function') core.closeActionMenu(false);
     const toolbar = document.getElementById('explorer-toolbar');
     const filtersToggle = document.getElementById('btn-explorer-filters-toggle');
     if (toolbar) toolbar.classList.remove('is-filters-open');
@@ -5155,6 +5168,7 @@ function navigateToDir(dirPath) {
         .replace(/\/+$/, '');
     explorerCurrentDir = cleaned;
     const core = _getExplorerCore();
+    if (core && typeof core.closeActionMenu === 'function') core.closeActionMenu(false);
     explorerDisplayLimit = core ? core.PAGE_SIZE : 200;
     explorerSelectionAnchor = null;
 
@@ -5764,6 +5778,7 @@ function lockVaultSession() {
     isEditingText = false;
     hasUnsavedChanges = false;
     const core = _getExplorerCore();
+    if (core && typeof core.closeActionMenu === 'function') core.closeActionMenu(false);
     if (core && typeof core.setPreviewableSiblings === 'function') {
         core.setPreviewableSiblings([], null);
     }
@@ -6548,142 +6563,57 @@ function _createExplorerGridFileCard(file, isFolderMode, isSearching, query = ''
     const actions = document.createElement('div');
     actions.className = 'explorer-grid-actions';
 
-    if (mediaCategory) {
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'explorer-file-play-btn';
-        playBtn.title = `Play ${file.name}`;
-        playBtn.setAttribute('aria-label', `Play ${file.name}`);
-        playBtn.innerHTML = '▶️';
-        playBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openMediaPlayerByPath(file.path);
-        });
-        actions.appendChild(playBtn);
-    } else if (isPhoto) {
-        const viewBtn = document.createElement('button');
-        viewBtn.type = 'button';
-        viewBtn.className = 'explorer-file-view-btn';
-        viewBtn.title = `View ${file.name}`;
-        viewBtn.setAttribute('aria-label', `View ${file.name}`);
-        viewBtn.innerHTML = '👁️';
-        viewBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openImageViewerByPath(file.path);
-        });
-        actions.appendChild(viewBtn);
-    } else if (isPdf) {
-        const pdfBtn = document.createElement('button');
-        pdfBtn.type = 'button';
-        pdfBtn.className = 'explorer-file-view-btn explorer-file-view-btn--doc';
-        pdfBtn.title = `View ${file.name} PDF document`;
-        pdfBtn.setAttribute('aria-label', `View ${file.name} PDF document`);
-        pdfBtn.innerHTML = '📄';
-        pdfBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openPdfViewerByPath(file.path);
-        });
-        actions.appendChild(pdfBtn);
-    } else if (isTextDoc) {
-        const readBtn = document.createElement('button');
-        readBtn.type = 'button';
-        readBtn.className = 'explorer-file-view-btn explorer-file-view-btn--doc';
-        readBtn.title = `Read ${file.name}`;
-        readBtn.setAttribute('aria-label', `Read ${file.name}`);
-        readBtn.innerHTML = '📄';
-        readBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openTextViewerByPath(file.path);
-        });
-        actions.appendChild(readBtn);
-    }
-
-    const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'explorer-file-dl-btn';
-    dlBtn.title = `Download ${file.name}`;
-    dlBtn.setAttribute('aria-label', `Download ${file.name}`);
-    dlBtn.innerHTML = '⬇️';
-    dlBtn.addEventListener('click', async (e) => {
+    const gridMenuBtn = document.createElement('button');
+    gridMenuBtn.type = 'button';
+    gridMenuBtn.className = 'explorer-file-menu-btn';
+    gridMenuBtn.title = `Actions for ${file.name}`;
+    gridMenuBtn.setAttribute('aria-label', `Actions for ${file.name}`);
+    gridMenuBtn.setAttribute('aria-haspopup', 'menu');
+    gridMenuBtn.setAttribute('aria-expanded', 'false');
+    gridMenuBtn.textContent = '⋯';
+    gridMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        try {
-            dlBtn.textContent = '⏳';
-            const fileBlob = await getDecryptedFileBlob(file.path);
-            triggerDownload(fileBlob, file.name || sanitizeFilenamePart(file.name, 'file'));
-            dlBtn.textContent = '✅';
-            setTimeout(() => { dlBtn.innerHTML = '⬇️'; }, 2000);
-        } catch (err) {
-            console.error('[Explorer Download]', err);
-            showToast(`Failed to extract file: ${err.message}`, 'error');
-            dlBtn.innerHTML = '⬇️';
-        }
+        _openExplorerFileActionMenu(gridMenuBtn, file);
     });
+    actions.appendChild(gridMenuBtn);
 
-    const renameBtn = document.createElement('button');
-    renameBtn.type = 'button';
-    renameBtn.className = 'explorer-file-rename-btn';
-    renameBtn.title = `Rename ${file.name}`;
-    renameBtn.setAttribute('aria-label', `Rename ${file.name}`);
-    renameBtn.innerHTML = '✏️';
-    renameBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        renameVaultFile(file.path);
-    });
-    actions.appendChild(renameBtn);
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'explorer-file-del-btn';
-    delBtn.title = `Delete ${file.name} from vault`;
-    delBtn.setAttribute('aria-label', `Delete ${file.name} from vault`);
-    delBtn.innerHTML = '🗑️';
-    delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteVaultFile(file.path);
-    });
-    actions.appendChild(delBtn);
-
-    const moveBtn = document.createElement('button');
-    moveBtn.type = 'button';
-    moveBtn.className = 'explorer-file-move-btn';
-    moveBtn.title = `Move ${file.name}`;
-    moveBtn.setAttribute('aria-label', `Move ${file.name}`);
-    moveBtn.textContent = '📦';
-    moveBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openMoveModal([file.path]);
-    });
-    actions.appendChild(moveBtn);
-
-    const infoBtn = document.createElement('button');
-    infoBtn.type = 'button';
-    infoBtn.className = 'explorer-file-info-btn';
-    infoBtn.title = `Info ${file.name}`;
-    infoBtn.setAttribute('aria-label', `Info ${file.name}`);
-    infoBtn.textContent = 'ℹ️';
-    infoBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openInfoDrawer(file.path);
-    });
-    actions.appendChild(infoBtn);
-
-    actions.appendChild(dlBtn);
     card.dataset.path = file.path;
     card.appendChild(actions);
 
-    // Clicking card previews directly
-    if (mediaCategory || isPhoto || isTextDoc || isPdf) {
-        card.classList.add('explorer-item-clickable');
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('button') || e.target.closest('input')) return;
-            if (mediaCategory) openMediaPlayerByPath(file.path);
-            else if (isPhoto) openImageViewerByPath(file.path);
-            else if (isPdf) openPdfViewerByPath(file.path);
-            else if (isTextDoc) openTextViewerByPath(file.path);
-        });
-    }
+    // Clicking card opens preview/player or downloads immediately
+    card.classList.add('explorer-item-clickable');
+    card.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        if (mediaCategory) openMediaPlayerByPath(file.path);
+        else if (isPhoto) openImageViewerByPath(file.path);
+        else if (isPdf) openPdfViewerByPath(file.path);
+        else if (isTextDoc) openTextViewerByPath(file.path);
+        else _downloadExplorerFile(file);
+    });
 
     return card;
+}
+
+async function _downloadExplorerFile(file) {
+    try {
+        const fileBlob = await getDecryptedFileBlob(file.path);
+        triggerDownload(fileBlob, file.name || sanitizeFilenamePart(file.name, 'file'));
+    } catch (err) {
+        console.error('[Explorer Download]', err);
+        showToast(`Failed to extract file: ${err.message}`, 'error');
+    }
+}
+
+function _openExplorerFileActionMenu(anchorEl, file) {
+    const core = _getExplorerCore();
+    if (!core || typeof core.showActionMenu !== 'function') return;
+    core.showActionMenu(anchorEl, [
+        { label: 'Save / Download', icon: '⬇️', onClick: () => _downloadExplorerFile(file) },
+        { label: 'Info', icon: 'ℹ️', onClick: () => openInfoDrawer(file.path) },
+        { label: 'Rename', icon: '✏️', onClick: () => renameVaultFile(file.path) },
+        { label: 'Move', icon: '📦', onClick: () => openMoveModal([file.path]) },
+        { label: 'Delete', icon: '🗑️', danger: true, onClick: () => deleteVaultFile(file.path) }
+    ], file.name);
 }
 
 /**
@@ -6791,139 +6721,31 @@ function _createExplorerListFileRow(file, isFolderMode, isSearching, query = '')
     size.textContent = file.size > 0 ? formatBytes(file.size) : '';
     right.appendChild(size);
 
-    if (mediaCategory) {
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'explorer-file-play-btn';
-        playBtn.title = `Play ${file.name} directly in browser`;
-        playBtn.setAttribute('aria-label', `Play ${file.name} directly in browser`);
-        playBtn.innerHTML = '▶️ Play';
-        playBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openMediaPlayerByPath(file.path);
-        });
-        right.appendChild(playBtn);
-    } else if (isPhoto) {
-        const viewBtn = document.createElement('button');
-        viewBtn.type = 'button';
-        viewBtn.className = 'explorer-file-view-btn';
-        viewBtn.title = `View ${file.name} in high-res lightbox`;
-        viewBtn.setAttribute('aria-label', `View ${file.name} in high-res lightbox`);
-        viewBtn.innerHTML = '👁️ View';
-        viewBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openImageViewerByPath(file.path);
-        });
-        right.appendChild(viewBtn);
-    } else if (isPdf) {
-        const pdfBtn = document.createElement('button');
-        pdfBtn.type = 'button';
-        pdfBtn.className = 'explorer-file-view-btn explorer-file-view-btn--doc';
-        pdfBtn.title = `View ${file.name} PDF document`;
-        pdfBtn.setAttribute('aria-label', `View ${file.name} PDF document`);
-        pdfBtn.innerHTML = '📄 View';
-        pdfBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openPdfViewerByPath(file.path);
-        });
-        right.appendChild(pdfBtn);
-    } else if (isTextDoc) {
-        const readBtn = document.createElement('button');
-        readBtn.type = 'button';
-        readBtn.className = 'explorer-file-view-btn explorer-file-view-btn--doc';
-        readBtn.title = `Read ${file.name} document`;
-        readBtn.setAttribute('aria-label', `Read ${file.name} document`);
-        readBtn.innerHTML = '📄 Read';
-        readBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openTextViewerByPath(file.path);
-        });
-        right.appendChild(readBtn);
-    }
-
-    const dlBtn = document.createElement('button');
-    dlBtn.type = 'button';
-    dlBtn.className = 'explorer-file-dl-btn';
-    dlBtn.title = `Download ${file.name}`;
-    dlBtn.setAttribute('aria-label', `Save ${file.name}`);
-    dlBtn.innerHTML = '⬇️ Save';
-    dlBtn.addEventListener('click', async (e) => {
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'explorer-file-menu-btn';
+    menuBtn.title = `Actions for ${file.name}`;
+    menuBtn.setAttribute('aria-label', `Actions for ${file.name}`);
+    menuBtn.setAttribute('aria-haspopup', 'menu');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.textContent = '⋯';
+    menuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        try {
-            dlBtn.textContent = '⏳ ...';
-            const fileBlob = await getDecryptedFileBlob(file.path);
-            triggerDownload(fileBlob, file.name || sanitizeFilenamePart(file.name, 'file'));
-            dlBtn.textContent = '✅ Saved';
-            setTimeout(() => { dlBtn.innerHTML = '⬇️ Save'; }, 2000);
-        } catch (err) {
-            console.error('[Explorer Download]', err);
-            showToast(`Failed to extract file: ${err.message}`, 'error');
-            dlBtn.innerHTML = '⬇️ Save';
-        }
+        _openExplorerFileActionMenu(menuBtn, file);
     });
+    right.appendChild(menuBtn);
 
-    const renameBtn = document.createElement('button');
-    renameBtn.type = 'button';
-    renameBtn.className = 'explorer-file-rename-btn';
-    renameBtn.title = `Rename ${file.name}`;
-    renameBtn.setAttribute('aria-label', `Rename ${file.name}`);
-    renameBtn.innerHTML = '✏️ Rename';
-    renameBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        renameVaultFile(file.path);
+    // Clicking row opens file preview/player or downloads immediately
+    row.classList.add('explorer-item-clickable');
+    row.title = isPhoto ? 'Click to view photo' : (isPdf ? 'Click to view PDF' : (isTextDoc ? 'Click to read document' : (mediaCategory ? 'Click to play media' : 'Click to download')));
+    row.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        if (mediaCategory) openMediaPlayerByPath(file.path);
+        else if (isPhoto) openImageViewerByPath(file.path);
+        else if (isPdf) openPdfViewerByPath(file.path);
+        else if (isTextDoc) openTextViewerByPath(file.path);
+        else _downloadExplorerFile(file);
     });
-    right.appendChild(renameBtn);
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'explorer-file-del-btn';
-    delBtn.title = `Delete ${file.name} from vault`;
-    delBtn.setAttribute('aria-label', `Delete ${file.name} from vault`);
-    delBtn.innerHTML = '🗑️ Delete';
-    delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteVaultFile(file.path);
-    });
-    right.appendChild(delBtn);
-
-    const moveBtn = document.createElement('button');
-    moveBtn.type = 'button';
-    moveBtn.className = 'explorer-file-move-btn';
-    moveBtn.title = `Move ${file.name}`;
-    moveBtn.setAttribute('aria-label', `Move ${file.name}`);
-    moveBtn.textContent = '📦';
-    moveBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openMoveModal([file.path]);
-    });
-    right.appendChild(moveBtn);
-
-    const infoBtn = document.createElement('button');
-    infoBtn.type = 'button';
-    infoBtn.className = 'explorer-file-info-btn';
-    infoBtn.title = `Info ${file.name}`;
-    infoBtn.setAttribute('aria-label', `Info ${file.name}`);
-    infoBtn.textContent = 'ℹ️';
-    infoBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openInfoDrawer(file.path);
-    });
-    right.appendChild(infoBtn);
-
-    right.appendChild(dlBtn);
-
-    // Allow clicking row to play media or view document
-    if (mediaCategory || isPhoto || isTextDoc || isPdf) {
-        row.classList.add('explorer-item-clickable');
-        row.title = isPhoto ? 'Click to view photo' : (isPdf ? 'Click to view PDF' : (isTextDoc ? 'Click to read document' : 'Click to play media'));
-        row.addEventListener('click', (e) => {
-            if (e.target.closest('button') || e.target.closest('input')) return;
-            if (mediaCategory) openMediaPlayerByPath(file.path);
-            else if (isPhoto) openImageViewerByPath(file.path);
-            else if (isPdf) openPdfViewerByPath(file.path);
-            else if (isTextDoc) openTextViewerByPath(file.path);
-        });
-    }
 
     row.appendChild(left);
     row.appendChild(right);
@@ -8351,6 +8173,49 @@ function _initExplorerFileActionControls() {
     doneBtn?.addEventListener('click', requestCloseVaultExplorer);
     verifyBtn?.addEventListener('click', verifyVaultIntegrity);
     document.getElementById('btn-explorer-dirty-save')?.addEventListener('click', reEncryptVaultToZev);
+
+    // Header overflow menu (⋯): Re-Encrypt, Verify Vault, Auto-lock
+    const headerMenuBtn = document.getElementById('btn-explorer-menu');
+    headerMenuBtn?.addEventListener('click', () => {
+        const core = _getExplorerCore();
+        if (!core || typeof core.showActionMenu !== 'function') return;
+        const lockLabel = explorerAutoLockMinutes > 0 ? `Auto-lock: ${explorerAutoLockMinutes} min` : 'Auto-lock: Off';
+        const cycleValues = [0, 5, 15, 30];
+        core.showActionMenu(headerMenuBtn, [
+            { label: 'Re-Encrypt (.zsafe)', icon: '🔒', onClick: () => reEncryptVaultToZev() },
+            { label: 'Verify Vault', icon: '🛡️', onClick: () => verifyVaultIntegrity() },
+            {
+                label: lockLabel,
+                icon: '⏱️',
+                onClick: () => {
+                    const idx = cycleValues.indexOf(explorerAutoLockMinutes);
+                    const next = cycleValues[(idx + 1) % cycleValues.length];
+                    explorerAutoLockMinutes = next;
+                    if (autoLockSelect) autoLockSelect.value = String(next);
+                    if (next > 0) {
+                        showToast(`Auto-lock set to ${next} minutes.`, 'info');
+                        startExplorerIdleWatcher();
+                    } else {
+                        showToast('Auto-lock disabled for this session.', 'warning');
+                        stopExplorerIdleWatcher();
+                    }
+                }
+            }
+        ], 'Vault');
+    });
+
+    // Toolbar + Add menu: Add Files, Add Folder, New Folder, New Note
+    const addMenuBtn = document.getElementById('btn-explorer-add-menu');
+    addMenuBtn?.addEventListener('click', () => {
+        const core = _getExplorerCore();
+        if (!core || typeof core.showActionMenu !== 'function') return;
+        core.showActionMenu(addMenuBtn, [
+            { label: 'Add Files', icon: '➕', onClick: () => addFilesInput?.click() },
+            { label: 'Add Folder', icon: '📂', onClick: () => addFolderInput?.click() },
+            { label: 'New Folder', icon: '📁', onClick: () => openNewFolderBar() },
+            { label: 'New Note', icon: '📝', onClick: () => createNewTextFile() }
+        ], 'Add');
+    });
 
     // New folder inline bar
     document.getElementById('btn-explorer-new-folder')?.addEventListener('click', openNewFolderBar);

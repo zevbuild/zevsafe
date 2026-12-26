@@ -77,7 +77,7 @@
           "applicationCategory": "SecurityApplication",
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires a modern browser with Web Crypto API and WebAssembly support (Chrome, Edge, Firefox, Safari)",
-          "softwareVersion": "2026.12.26.3",
+          "softwareVersion": "2026.12.26.4",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "description": "100% offline, client-side VeraCrypt (.hc) container tool for Android and desktop browsers — decrypt and browse containers with no native app install, APK, root, or cloud uploads. Supports AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, commutative keyfiles, Virtual Explorer previews, FAT12/16/32/exFAT editing, and read-only NTFS browsing.",
           "featureList": [
@@ -435,8 +435,9 @@
                         </div>
                     </div>
                     <div class="vc-session-actions">
-                        <button type="button" class="vc-btn vc-btn--secondary is-hidden" id="btn-session-export-img">Download .img</button>
-                        <button type="button" class="vc-btn vc-btn--primary" id="btn-save-hc">Save &amp; Download .hc</button>
+                        <button type="button" class="vc-btn vc-btn--secondary is-hidden" id="btn-session-export-img">Export .img</button>
+                        <button type="button" class="vc-btn vc-btn--primary is-hidden" id="btn-save-hc">Save</button>
+                        <button type="button" class="vc-btn vc-btn--secondary vc-menu-trigger" id="btn-vc-menu" aria-label="Container menu" aria-haspopup="menu" title="More actions">⋯</button>
                         <button type="button" class="vc-btn vc-btn--danger" id="btn-lock-hc">Lock &amp; Wipe RAM</button>
                     </div>
                 </div>
@@ -467,21 +468,21 @@
 
                     <div class="vc-browser-toolbar">
                         <nav class="vc-breadcrumbs" id="vc-breadcrumbs" aria-label="Folder path"></nav>
-                        <div class="vc-browser-buttons">
-                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-dir-up" disabled>↑ Up</button>
-                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-vc-new-note">+ New Note</button>
-                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-new-folder">+ New Folder</button>
-                            <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-add-files">+ Add File(s)</button>
-                            <input type="file" id="browser-upload-input" class="vc-file-input-hidden" multiple tabindex="-1" aria-hidden="true">
-                        </div>
+                        <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm" id="btn-dir-up" disabled>↑ Up</button>
+                        <input type="file" id="browser-upload-input" class="vc-file-input-hidden" multiple tabindex="-1" aria-hidden="true">
                     </div>
 
-                    <!-- Search, Sort, View Mode & Mobile Filters Toggle -->
+                    <!-- Compact Single-Row Toolbar: Search + List/Grid + + Add Menu + Sort -->
                     <div class="vc-explorer-controls">
                         <div class="vc-search-wrap">
                             <input type="search" id="vc-search-input" class="vc-input vc-search-input" placeholder="Search…" aria-label="Search files and folders" autocomplete="off" spellcheck="false">
                             <button type="button" class="vc-search-clear is-hidden" id="btn-vc-search-clear" aria-label="Clear search" title="Clear search">✕</button>
                         </div>
+                        <div class="vc-view-switch" role="group" aria-label="View mode">
+                            <button type="button" class="vc-view-btn is-active" id="btn-vc-view-list" aria-pressed="true" title="List view">≡</button>
+                            <button type="button" class="vc-view-btn" id="btn-vc-view-grid" aria-pressed="false" title="Grid view">⊞</button>
+                        </div>
+                        <button type="button" class="vc-btn vc-btn--primary vc-btn--sm" id="btn-vc-add-menu" aria-haspopup="menu">+ Add</button>
                         <select id="vc-sort-select" class="vc-input vc-sort-select" aria-label="Sort items">
                             <option value="name-asc">Name (A-Z)</option>
                             <option value="name-desc">Name (Z-A)</option>
@@ -489,11 +490,6 @@
                             <option value="size-asc">Size (Smallest)</option>
                             <option value="type">File Type</option>
                         </select>
-                        <button type="button" class="vc-btn vc-btn--secondary vc-btn--sm vc-filters-toggle" id="vc-filters-toggle" aria-expanded="false" aria-controls="vc-filter-tabs">Filters ▾</button>
-                        <div class="vc-view-switch" role="group" aria-label="View mode">
-                            <button type="button" class="vc-view-btn is-active" id="btn-vc-view-list" aria-pressed="true" title="List view">≡ List</button>
-                            <button type="button" class="vc-view-btn" id="btn-vc-view-grid" aria-pressed="false" title="Grid view">⊞ Grid</button>
-                        </div>
                     </div>
 
                     <div class="vc-filter-tabs" id="vc-filter-tabs" role="tablist" aria-label="Filter files by category">
@@ -542,8 +538,7 @@
                                 <tr>
                                     <th scope="col" class="vc-col-check"><input type="checkbox" id="vc-select-all" class="vc-checkbox" aria-label="Select all visible items"></th>
                                     <th scope="col">Name</th>
-                                    <th scope="col" class="vc-col-size">Size</th>
-                                    <th scope="col" class="vc-col-actions">Actions</th>
+                                    <th scope="col" class="vc-col-actions"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody id="vc-file-list"></tbody>

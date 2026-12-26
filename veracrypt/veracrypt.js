@@ -82,12 +82,12 @@
             'vc-progress', 'vc-progress-label', 'vc-progress-pct', 'vc-progress-bar',
             'btn-vc-submit', 'btn-vc-submit-label',
             'vc-session', 'session-filename', 'meta-size', 'meta-fs', 'meta-readonly', 'meta-backup', 'meta-dirty',
-            'btn-session-export-img', 'btn-save-hc', 'btn-lock-hc',
+            'btn-session-export-img', 'btn-save-hc', 'btn-vc-menu', 'btn-lock-hc',
             'session-progress', 'session-progress-label', 'session-progress-pct', 'session-progress-bar',
             'vc-browser', 'readonly-notice', 'readonly-notice-text', 'vc-breadcrumbs',
             'vc-dirty-banner', 'vc-dirty-text', 'btn-vc-dirty-save',
-            'btn-dir-up', 'btn-vc-new-note', 'btn-new-folder', 'btn-add-files', 'browser-upload-input',
-            'vc-search-input', 'btn-vc-search-clear', 'vc-sort-select', 'vc-filters-toggle',
+            'btn-dir-up', 'btn-vc-add-menu', 'browser-upload-input',
+            'vc-search-input', 'btn-vc-search-clear', 'vc-sort-select',
             'btn-vc-view-list', 'btn-vc-view-grid', 'vc-filter-tabs',
             'vc-count-all', 'vc-count-video', 'vc-count-audio', 'vc-count-photo', 'vc-count-doc', 'vc-count-code', 'vc-count-other',
             'vc-batch-bar', 'vc-batch-count', 'btn-vc-batch-download', 'btn-vc-batch-delete', 'btn-vc-batch-clear',
@@ -337,8 +337,8 @@
         const idsToDisable = [
             'btn-vc-submit', 'tab-open', 'tab-create',
             'btn-browse-hc', 'btn-clear-hc', 'btn-add-keyfiles',
-            'btn-save-hc', 'btn-vc-dirty-save', 'btn-lock-hc', 'btn-export-img', 'btn-session-export-img',
-            'btn-add-files', 'btn-new-folder', 'btn-vc-new-note',
+            'btn-save-hc', 'btn-vc-menu', 'btn-vc-dirty-save', 'btn-lock-hc', 'btn-export-img', 'btn-session-export-img',
+            'btn-vc-add-menu',
             'btn-confirm-new-folder', 'btn-confirm-delete',
             'btn-vc-batch-download', 'btn-vc-batch-delete', 'btn-vc-compute-hash',
             'btn-vc-view-list', 'btn-vc-view-grid', 'vc-sort-select', 'btn-vc-load-more'
@@ -764,8 +764,6 @@
         state.filtersOpen = false;
         if (el['vc-search-input']) el['vc-search-input'].value = '';
         setHidden(el['btn-vc-search-clear'], true);
-        if (el['vc-filter-tabs']) el['vc-filter-tabs'].classList.remove('is-open');
-        if (el['vc-filters-toggle']) el['vc-filters-toggle'].setAttribute('aria-expanded', 'false');
         closeInfoDrawer();
         syncBatchBarUI();
         syncFilterTabUI();
@@ -802,10 +800,8 @@
             setHidden(el['vc-fallback'], true);
             setHidden(el['fallback-mount-error'], true);
 
-            setHidden(el['btn-save-hc'], readOnly);
-            setHidden(el['btn-new-folder'], readOnly);
-            setHidden(el['btn-vc-new-note'], readOnly);
-            setHidden(el['btn-add-files'], readOnly);
+            setHidden(el['btn-save-hc'], readOnly || !session.isDirty);
+            setHidden(el['btn-vc-add-menu'], readOnly);
             setHidden(el['btn-session-export-img'], !readOnly);
             setHidden(el['readonly-notice'], !readOnly);
             if (readOnly && el['readonly-notice-text']) {
@@ -818,8 +814,8 @@
         } else {
             setHidden(el['vc-browser'], true);
             setHidden(el['vc-fallback'], false);
-            setHidden(el['btn-save-hc'], readOnly);
-            setHidden(el['btn-vc-new-note'], true);
+            setHidden(el['btn-save-hc'], true);
+            setHidden(el['btn-vc-add-menu'], true);
             setHidden(el['btn-session-export-img'], true);
             setHidden(el['readonly-notice'], true);
             const fsLabel = (session.fsType || 'Unknown').toUpperCase();
@@ -850,11 +846,121 @@
         setHidden(el['meta-backup'], !s.usedBackupHeader);
         const showDirty = !s.isReadOnly && !!s.isDirty;
         setHidden(el['meta-dirty'], !showDirty);
+        setHidden(el['btn-save-hc'], !showDirty);
         setHidden(el['vc-dirty-banner'], !showDirty);
         if (showDirty && el['vc-dirty-text']) {
             el['vc-dirty-text'].textContent = 'Unsaved changes';
         }
         setHidden(el['btn-vc-batch-delete'], !!s.isReadOnly);
+    }
+
+    function closeActiveMenu() {
+        const core = getCore();
+        if (core && typeof core.closeActionMenu === 'function') {
+            core.closeActionMenu();
+        }
+    }
+
+    function openHeaderMenu(anchorEl) {
+        if (state.busy || !state.session) return;
+        const core = getCore();
+        if (!core || typeof core.showActionMenu !== 'function') return;
+        const readOnly = !!state.session.isReadOnly;
+        core.showActionMenu(anchorEl, [
+            {
+                icon: '💾',
+                label: 'Save & Download .hc',
+                hidden: readOnly,
+                onClick: function () { handleSaveContainer(); }
+            },
+            {
+                icon: '💿',
+                label: 'Export .img',
+                onClick: function () { handleExportDecryptedImage(); }
+            },
+            {
+                icon: '🔒',
+                label: 'Lock & Wipe RAM',
+                danger: true,
+                onClick: function () { wipeAllSensitiveMemory(true, false); }
+            }
+        ], state.containerFilename);
+    }
+
+    function openAddMenu(anchorEl) {
+        if (state.busy || !state.session || state.session.isReadOnly) return;
+        const core = getCore();
+        if (!core || typeof core.showActionMenu !== 'function') return;
+        core.showActionMenu(anchorEl, [
+            {
+                icon: '📄',
+                label: 'Add File(s)',
+                onClick: function () {
+                    if (el['browser-upload-input']) el['browser-upload-input'].click();
+                }
+            },
+            {
+                icon: '📁',
+                label: 'New Folder',
+                onClick: function () {
+                    state.pendingDelete = null;
+                    setHidden(el['delete-confirm-bar'], true);
+                    setHidden(el['new-folder-bar'], false);
+                    if (el['new-folder-name']) el['new-folder-name'].focus();
+                }
+            },
+            {
+                icon: '📝',
+                label: 'New Note',
+                onClick: function () {
+                    const bridge = getBridge();
+                    if (bridge && typeof bridge.openNewNoteDialog === 'function') {
+                        bridge.openNewNoteDialog();
+                    }
+                }
+            }
+        ], 'Add to folder');
+    }
+
+    function openRowMenu(anchorEl, entry, fullPath, name, isDir, meta, readOnly) {
+        if (state.busy || !state.session) return;
+        const core = getCore();
+        if (!core || typeof core.showActionMenu !== 'function') return;
+        const items = [];
+        if (isDir) {
+            items.push({
+                icon: '📂',
+                label: 'Open',
+                onClick: function () { renderDirectory(fullPath); }
+            });
+        } else {
+            if (meta.previewable) {
+                items.push({
+                    icon: meta.icon,
+                    label: meta.action,
+                    onClick: function () { handlePreviewOrOpen(entry, fullPath, name, false); }
+                });
+            }
+            items.push({
+                icon: '⬇️',
+                label: 'Download',
+                onClick: function () { handleDownloadFile(fullPath, name); }
+            });
+        }
+        items.push({
+            icon: 'ℹ️',
+            label: 'Info',
+            onClick: function () { openInfoDrawer(entry, fullPath, name, isDir, meta); }
+        });
+        if (!readOnly) {
+            items.push({
+                icon: '🗑️',
+                label: 'Delete',
+                danger: true,
+                onClick: function () { promptDelete(fullPath, name, isDir); }
+            });
+        }
+        core.showActionMenu(anchorEl, items, name);
     }
 
     // ── Batch Selection & Info Drawer Helpers ───────────
@@ -1290,6 +1396,7 @@
         check.setAttribute('aria-label', 'Select ' + name);
         check.addEventListener('click', (function (p) {
             return function (e) {
+                e.stopPropagation();
                 togglePathSelection(p, this.checked, !!e.shiftKey);
             };
         })(fullPath));
@@ -1297,106 +1404,53 @@
 
         const tdName = document.createElement('td');
         tdName.className = 'vc-cell-name';
-        tdName.setAttribute('data-label', 'Name');
-        const nameWrap = document.createElement('div');
-        nameWrap.className = 'vc-entry-name';
+        const rowMain = document.createElement('button');
+        rowMain.type = 'button';
+        rowMain.className = 'vc-row-main';
+        rowMain.addEventListener('click', (function (ent, p, n, d) {
+            return function () { handlePreviewOrOpen(ent, p, n, d); };
+        })(entry, fullPath, name, isDir));
 
         const iconSpan = document.createElement('span');
+        iconSpan.className = 'vc-row-icon';
         iconSpan.setAttribute('aria-hidden', 'true');
         iconSpan.textContent = meta.icon;
-        nameWrap.appendChild(iconSpan);
 
-        if (isDir || meta.previewable) {
-            const openLink = document.createElement('button');
-            openLink.type = 'button';
-            openLink.className = 'vc-entry-link';
-            openLink.textContent = name;
-            openLink.addEventListener('click', (function (ent, p, n, d) {
-                return function () { handlePreviewOrOpen(ent, p, n, d); };
-            })(entry, fullPath, name, isDir));
-            nameWrap.appendChild(openLink);
-        } else {
-            const textSpan = document.createElement('span');
-            textSpan.className = 'vc-entry-text';
-            textSpan.textContent = name;
-            nameWrap.appendChild(textSpan);
-        }
+        const textWrap = document.createElement('span');
+        textWrap.className = 'vc-row-text';
 
-        if (!isDir) {
-            const catBadge = document.createElement('span');
-            catBadge.className = 'vc-cat-badge vc-cat-badge--' + meta.key;
-            catBadge.textContent = meta.label;
-            nameWrap.appendChild(catBadge);
-        }
-        tdName.appendChild(nameWrap);
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'vc-entry-text';
+        nameSpan.textContent = name;
 
-        const tdSize = document.createElement('td');
-        tdSize.className = 'vc-col-size';
-        tdSize.setAttribute('data-label', 'Size');
-        tdSize.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
+        const subSpan = document.createElement('span');
+        subSpan.className = 'vc-row-sub';
+        subSpan.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
+
+        textWrap.appendChild(nameSpan);
+        textWrap.appendChild(subSpan);
+        rowMain.appendChild(iconSpan);
+        rowMain.appendChild(textWrap);
+        tdName.appendChild(rowMain);
 
         const tdActions = document.createElement('td');
         tdActions.className = 'vc-col-actions';
-        tdActions.setAttribute('data-label', 'Actions');
-        const actionsWrap = document.createElement('div');
-        actionsWrap.className = 'vc-row-actions';
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs vc-row-more-btn';
+        moreBtn.textContent = '⋯';
+        moreBtn.setAttribute('aria-label', 'Actions for ' + name);
+        moreBtn.setAttribute('aria-haspopup', 'menu');
+        moreBtn.addEventListener('click', (function (ent, p, n, d, m, ro) {
+            return function (e) {
+                e.stopPropagation();
+                openRowMenu(this, ent, p, n, d, m, ro);
+            };
+        })(entry, fullPath, name, isDir, meta, readOnly));
+        tdActions.appendChild(moreBtn);
 
-        if (isDir) {
-            const openBtn = document.createElement('button');
-            openBtn.type = 'button';
-            openBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            openBtn.textContent = 'Open';
-            openBtn.addEventListener('click', (function (p) {
-                return function () { renderDirectory(p); };
-            })(fullPath));
-            actionsWrap.appendChild(openBtn);
-        } else {
-            if (meta.previewable) {
-                const viewBtn = document.createElement('button');
-                viewBtn.type = 'button';
-                viewBtn.className = 'vc-btn vc-btn--primary vc-btn--xs';
-                viewBtn.textContent = meta.action;
-                viewBtn.addEventListener('click', (function (ent, p, n) {
-                    return function () { handlePreviewOrOpen(ent, p, n, false); };
-                })(entry, fullPath, name));
-                actionsWrap.appendChild(viewBtn);
-            }
-            const dlBtn = document.createElement('button');
-            dlBtn.type = 'button';
-            dlBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            dlBtn.textContent = 'Download';
-            dlBtn.addEventListener('click', (function (p, n) {
-                return function () { handleDownloadFile(p, n); };
-            })(fullPath, name));
-            actionsWrap.appendChild(dlBtn);
-        }
-
-        const infoBtn = document.createElement('button');
-        infoBtn.type = 'button';
-        infoBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs';
-        infoBtn.textContent = 'ℹ️';
-        infoBtn.title = 'Details (I)';
-        infoBtn.setAttribute('aria-label', 'Info for ' + name);
-        infoBtn.addEventListener('click', (function (ent, p, n, d, m) {
-            return function () { openInfoDrawer(ent, p, n, d, m); };
-        })(entry, fullPath, name, isDir, meta));
-        actionsWrap.appendChild(infoBtn);
-
-        if (!readOnly) {
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
-            delBtn.textContent = 'Delete';
-            delBtn.addEventListener('click', (function (p, n, d) {
-                return function () { promptDelete(p, n, d); };
-            })(fullPath, name, isDir));
-            actionsWrap.appendChild(delBtn);
-        }
-
-        tdActions.appendChild(actionsWrap);
         tr.appendChild(tdCheck);
         tr.appendChild(tdName);
-        tr.appendChild(tdSize);
         tr.appendChild(tdActions);
         parent.appendChild(tr);
     }
@@ -1454,82 +1508,39 @@
         const info = document.createElement('div');
         info.className = 'vc-grid-info';
 
+        const nameRow = document.createElement('div');
+        nameRow.className = 'vc-grid-name-row';
+
         const nameEl = document.createElement('span');
         nameEl.className = 'vc-grid-name';
         nameEl.textContent = name;
         nameEl.title = name;
 
-        const subRow = document.createElement('div');
-        subRow.className = 'vc-grid-meta';
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs vc-row-more-btn';
+        moreBtn.textContent = '⋯';
+        moreBtn.setAttribute('aria-label', 'Actions for ' + name);
+        moreBtn.setAttribute('aria-haspopup', 'menu');
+        moreBtn.addEventListener('click', (function (ent, p, n, d, m, ro) {
+            return function (e) {
+                e.stopPropagation();
+                openRowMenu(this, ent, p, n, d, m, ro);
+            };
+        })(entry, fullPath, name, isDir, meta, readOnly));
+
+        nameRow.appendChild(nameEl);
+        nameRow.appendChild(moreBtn);
+
         const sizeEl = document.createElement('span');
+        sizeEl.className = 'vc-row-sub';
         sizeEl.textContent = isDir ? 'Folder' : formatBytes(entry.size || 0);
-        const catBadge = document.createElement('span');
-        catBadge.className = 'vc-cat-badge vc-cat-badge--' + meta.key;
-        catBadge.textContent = meta.label;
-        subRow.appendChild(sizeEl);
-        subRow.appendChild(catBadge);
 
-        info.appendChild(nameEl);
-        info.appendChild(subRow);
-
-        const actions = document.createElement('div');
-        actions.className = 'vc-grid-actions';
-
-        if (isDir) {
-            const openBtn = document.createElement('button');
-            openBtn.type = 'button';
-            openBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            openBtn.textContent = 'Open';
-            openBtn.addEventListener('click', (function (p) {
-                return function () { renderDirectory(p); };
-            })(fullPath));
-            actions.appendChild(openBtn);
-        } else {
-            if (meta.previewable) {
-                const viewBtn = document.createElement('button');
-                viewBtn.type = 'button';
-                viewBtn.className = 'vc-btn vc-btn--primary vc-btn--xs';
-                viewBtn.textContent = meta.action;
-                viewBtn.addEventListener('click', (function (ent, p, n) {
-                    return function () { handlePreviewOrOpen(ent, p, n, false); };
-                })(entry, fullPath, name));
-                actions.appendChild(viewBtn);
-            }
-            const dlBtn = document.createElement('button');
-            dlBtn.type = 'button';
-            dlBtn.className = 'vc-btn vc-btn--secondary vc-btn--xs';
-            dlBtn.textContent = 'Download';
-            dlBtn.addEventListener('click', (function (p, n) {
-                return function () { handleDownloadFile(p, n); };
-            })(fullPath, name));
-            actions.appendChild(dlBtn);
-        }
-
-        const infoBtn = document.createElement('button');
-        infoBtn.type = 'button';
-        infoBtn.className = 'vc-btn vc-btn--ghost vc-btn--xs';
-        infoBtn.textContent = 'ℹ️';
-        infoBtn.title = 'Details (I)';
-        infoBtn.setAttribute('aria-label', 'Info for ' + name);
-        infoBtn.addEventListener('click', (function (ent, p, n, d, m) {
-            return function () { openInfoDrawer(ent, p, n, d, m); };
-        })(entry, fullPath, name, isDir, meta));
-        actions.appendChild(infoBtn);
-
-        if (!readOnly) {
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'vc-btn vc-btn--danger-ghost vc-btn--xs';
-            delBtn.textContent = 'Delete';
-            delBtn.addEventListener('click', (function (p, n, d) {
-                return function () { promptDelete(p, n, d); };
-            })(fullPath, name, isDir));
-            actions.appendChild(delBtn);
-        }
+        info.appendChild(nameRow);
+        info.appendChild(sizeEl);
 
         card.appendChild(thumbBtn);
         card.appendChild(info);
-        card.appendChild(actions);
         parent.appendChild(card);
     }
 
@@ -1539,6 +1550,7 @@
         if (!s || !s.isBrowsable) return;
 
         const targetDir = normalizeDir(dir);
+        closeActiveMenu();
         if (targetDir !== state.currentDir) {
             clearSelection();
             closeInfoDrawer();
@@ -1744,6 +1756,7 @@
     }
 
     function wipeAllSensitiveMemory(showLockedNotice, revokeActiveDownloads) {
+        closeActiveMenu();
         const bridge = getBridge();
         if (bridge && typeof bridge.closeAllViewersAndCleanup === 'function') {
             try { bridge.closeAllViewersAndCleanup(); } catch (_) {}
@@ -1776,8 +1789,6 @@
         setHidden(el['btn-vc-search-clear'], true);
         setHidden(el['vc-dirty-banner'], true);
         setHidden(el['vc-load-more-wrap'], true);
-        if (el['vc-filter-tabs']) el['vc-filter-tabs'].classList.remove('is-open');
-        if (el['vc-filters-toggle']) el['vc-filters-toggle'].setAttribute('aria-expanded', 'false');
         closeInlineBars();
         state.currentDir = '/';
 
@@ -1804,10 +1815,8 @@
         setHidden(el['readonly-notice'], true);
         setHidden(el['meta-readonly'], true);
         setHidden(el['btn-session-export-img'], true);
-        setHidden(el['btn-save-hc'], false);
-        setHidden(el['btn-new-folder'], false);
-        setHidden(el['btn-vc-new-note'], false);
-        setHidden(el['btn-add-files'], false);
+        setHidden(el['btn-save-hc'], true);
+        setHidden(el['btn-vc-add-menu'], false);
         setHidden(el['fallback-mount-error'], true);
         hideProgress('form');
         hideProgress('session');
@@ -1908,6 +1917,12 @@
         // Session actions
         el['btn-session-export-img'].addEventListener('click', handleExportDecryptedImage);
         el['btn-save-hc'].addEventListener('click', handleSaveContainer);
+        if (el['btn-vc-menu']) {
+            el['btn-vc-menu'].addEventListener('click', function (e) {
+                e.stopPropagation();
+                openHeaderMenu(el['btn-vc-menu']);
+            });
+        }
         if (el['btn-vc-dirty-save']) {
             el['btn-vc-dirty-save'].addEventListener('click', handleSaveContainer);
         }
@@ -1918,22 +1933,12 @@
         el['btn-dir-up'].addEventListener('click', function () {
             renderDirectory(parentDir(state.currentDir));
         });
-        if (el['btn-vc-new-note']) {
-            el['btn-vc-new-note'].addEventListener('click', function () {
-                if (state.busy || !state.session || state.session.isReadOnly) return;
-                const bridge = getBridge();
-                if (bridge && typeof bridge.openNewNoteDialog === 'function') {
-                    bridge.openNewNoteDialog();
-                }
+        if (el['btn-vc-add-menu']) {
+            el['btn-vc-add-menu'].addEventListener('click', function (e) {
+                e.stopPropagation();
+                openAddMenu(el['btn-vc-add-menu']);
             });
         }
-        el['btn-new-folder'].addEventListener('click', function () {
-            if (state.busy || !state.session || state.session.isReadOnly) return;
-            state.pendingDelete = null;
-            setHidden(el['delete-confirm-bar'], true);
-            setHidden(el['new-folder-bar'], false);
-            el['new-folder-name'].focus();
-        });
         el['btn-cancel-new-folder'].addEventListener('click', function () {
             el['new-folder-name'].value = '';
             setHidden(el['new-folder-bar'], true);
@@ -1979,13 +1984,6 @@
                 if (state.busy) return;
                 state.sortMode = el['vc-sort-select'].value || 'name-asc';
                 renderEntries();
-            });
-        }
-        if (el['vc-filters-toggle'] && el['vc-filter-tabs']) {
-            el['vc-filters-toggle'].addEventListener('click', function () {
-                state.filtersOpen = !state.filtersOpen;
-                el['vc-filter-tabs'].classList.toggle('is-open', state.filtersOpen);
-                el['vc-filters-toggle'].setAttribute('aria-expanded', state.filtersOpen ? 'true' : 'false');
             });
         }
         if (el['vc-filter-tabs']) {
@@ -2083,10 +2081,6 @@
             }
         });
 
-        el['btn-add-files'].addEventListener('click', function () {
-            if (state.busy) return;
-            el['browser-upload-input'].click();
-        });
         el['browser-upload-input'].addEventListener('change', function () {
             handleAddFiles(el['browser-upload-input'].files);
         });
