@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.19",
+  "tag": "v2026.12.26.20",
   "branch": "main",
-  "commit": "7ee49ac2ef7bf36af0a24c46fa83fa09e91600d9",
-  "releasedAt": "2026-12-26T12:13:00Z",
-  "summary": "Fix mobile overflow in downloaded Paper-Safe HTML certificate"
+  "commit": "df002b1ce1a3b5988c5e9a287aabf1f3609b60d8",
+  "releasedAt": "2026-12-26T12:19:04Z",
+  "summary": "Update decrypt error tip to match Recover Damaged Vault button"
 }

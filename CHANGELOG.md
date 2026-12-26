@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.20] - 2026-12-26
+
+- Update decrypt error tip to match Recover Damaged Vault button
+
 ## [v2026.12.26.19] - 2026-12-26
 
 - Fix mobile overflow in downloaded Paper-Safe HTML certificate

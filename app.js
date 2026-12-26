@@ -3268,7 +3268,7 @@ btnDecrypt.addEventListener('click', async () => {
             showToast('Decryption failed: Wrong password, wrong keyfile, or corrupted vault.', 'error');
             if (typeof shakeField === 'function') shakeField('decrypt-password');
             log('❌ Decryption failed: Wrong password, wrong keyfile, or the file has been tampered with.', 'error');
-            log('💡 Tip: If this archive suffered bit-rot or disk damage, click "Salvage Corrupted / Bit-Rot Vault" below to rescue all intact files.', 'info');
+            log('If the file is damaged, tap "Recover Damaged Vault" to rescue intact files.', 'info');
         } else {
             ProgressTracker.onError('crypto');
             showToast(`Decryption error: ${err.message}`, 'error');
