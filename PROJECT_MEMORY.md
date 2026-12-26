@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.26.21` (Service Worker internal `v2026.12.26.20`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.26.22` (Service Worker internal `v2026.12.26.21`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -55,6 +55,7 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 - **Credit Flow Control:** Adaptive credit window $W = \max(2, \min(12, N \times 2))$ with deferred release: credits are released only after chunks are written to the sink, bounding peak process heap strictly below 105 MB.
 - **Zero-Copy Transferable Buffers:** Eliminates redundant `.slice()` duplications across worker boundaries using `toTransferableArrayBuffer(data)`, saving over 20 GB of memory allocations on 5 GB vaults.
 - **Ephemeral Session Key Caching:** `readVaultManifest` returns non-extractable `CryptoKey` in catalog result; Vault Explorer reuses this cached key for single-file extractions, image lightbox viewing, and media playback, reducing file access latency from ~2,500 ms to < 15 ms (> 150× faster).
+- **Single-Derivation Pool Key Distribution (`js/crypto-worker.js`, `js/worker-bridge.js`, `v2026.12.26.17`):** `INIT_KEY` accepts `returnCryptoKey: true` so `startEncryption()` and `startDecryption()` derive the non-extractable `CryptoKey` **once** on `workers[0]` and broadcast it to remaining workers via `INIT_SESSION` (`< 1 ms`), reducing Argon2id RAM on 8-core phones from `~512 MB` to `64 MB` and preventing 120s mobile timeouts (with a `180s` Argon2id safety timeout).
 - **Zero-Knowledge Session Teardown (`lockV3VaultSession`):** Explicitly wipes keyfile bytes via `.fill(0)`, nullifies all key/catalog references, revokes media/image blob URLs, and scrubs password fields on modal close, file clear, or window unload.
 
 ### 3.2 Defensive Security Hardening & Audit Attestation (v6.9)
