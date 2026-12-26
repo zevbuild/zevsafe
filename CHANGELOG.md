@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.19] - 2026-12-26
+
+- Fix mobile overflow in downloaded Paper-Safe HTML certificate
+
 ## [v2026.12.26.18] - 2026-12-26
 
 - Fix blank print preview and polish Paper-Safe recovery modal
@@ -7,7 +11,7 @@
 ## [v2026.12.26.17] - 2026-12-26
 
 - Derive Argon2id and PBKDF2 key once per pool to fix Android timeout
-- `Fix` & `UI` (`index.html`, `styles.css`): Fixed **blank white pages on Print Preview** (`@media print` previously set `display: none !important` on `.pw-modal-overlay`, hiding `#paper-safe-modal` and the recovery sheet inside it; now prints `#paper-safe-sheet-container` cleanly on white paper), fixed cramped checkbox/action spacing and long-filename wrapping inside `#paper-safe-modal`, added spacing above `.pw-modal-note` in `#pw-save-modal`, and tightened Recovery Sheet copy (`Recovery Sheet`, `Optional Hint`, `Include password in QR`, `Print`, `Save HTML`).
+- `Fix` & `UI` (`index.html`, `styles.css`, `js/qr-engine.js`): Fixed **blank white pages on Print Preview** (`@media print` previously set `display: none !important` on `.pw-modal-overlay`, hiding `#paper-safe-modal` and the recovery sheet inside it; now prints `#paper-safe-sheet-container` cleanly on white paper), fixed cramped checkbox/action spacing and long-filename wrapping inside `#paper-safe-modal`, fixed the **downloaded offline `.html` recovery certificate** overflowing its border on mobile (responsive stacking below `680px`, `minmax(0, 1fr)` grid columns, `6×2` mobile handwrite cells, contained QR box & wrapping filename/salt), added spacing above `.pw-modal-note` in `#pw-save-modal`, and tightened Recovery Sheet copy.
 
 ## [v2026.12.26.16] - 2026-12-26
 

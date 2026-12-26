@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.18",
+  "tag": "v2026.12.26.19",
   "branch": "main",
-  "commit": "8426afb7aeb13bbd158f77634642605b230c58b4",
-  "releasedAt": "2026-12-26T12:07:02Z",
-  "summary": "Fix blank print preview and polish Paper-Safe recovery modal"
+  "commit": "7ee49ac2ef7bf36af0a24c46fa83fa09e91600d9",
+  "releasedAt": "2026-12-26T12:13:00Z",
+  "summary": "Fix mobile overflow in downloaded Paper-Safe HTML certificate"
 }

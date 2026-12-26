@@ -963,12 +963,16 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: 1fr 200px;
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    gap: 28px;
     margin-bottom: 24px;
+  }
+  .grid > * {
+    min-width: 0;
   }
   .field {
     margin-bottom: 16px;
+    min-width: 0;
   }
   .field-label {
     font-size: 11px;
@@ -980,9 +984,11 @@
     display: block;
   }
   .field-val {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     font-family: var(--mono);
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .fp-box {
     background: #f8fafc;
@@ -990,26 +996,33 @@
     border-radius: 4px;
     padding: 8px 12px;
     font-family: var(--mono);
-    font-size: 14px;
-    letter-spacing: 0.08em;
+    font-size: 13px;
+    letter-spacing: 0.06em;
     font-weight: 800;
-    display: inline-block;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-all;
   }
   .handwrite-wrap {
     border: 1px solid var(--border);
     background: #f8fafc;
     border-radius: 6px;
-    padding: 14px;
+    padding: 12px;
     margin-top: 8px;
+    max-width: 100%;
+    overflow: hidden;
   }
   .handwrite-grid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 5px;
     margin: 8px 0;
   }
   .char-cell {
-    height: 38px;
+    height: 36px;
+    min-width: 0;
     border: 1.5px solid #94a3b8;
     border-radius: 4px;
     background: #fff;
@@ -1024,17 +1037,27 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
   }
-  .qr-box svg { max-width: 170px; height: auto; }
+  .qr-box svg { width: 100%; max-width: 170px; height: auto; }
   .instructions {
     border-top: 1px solid var(--border);
     padding-top: 18px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
     font-size: 12px;
     color: #475569;
     line-height: 1.5;
+  }
+  @media (max-width: 680px) {
+    body { padding: 12px; }
+    .print-controls { position: static; justify-content: flex-end; margin-bottom: 10px; }
+    .sheet { padding: 26px 20px; }
+    .header { flex-direction: column; gap: 10px; }
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .handwrite-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .instructions { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   }
   .instructions h4 {
     color: var(--ink);
