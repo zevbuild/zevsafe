@@ -8075,40 +8075,79 @@ body {
 
 /* Dedicated Print Stylesheet */
 @media print {
-    body * {
-        visibility: hidden !important; /* Retained: strictly hides all web elements during paper recovery sheet print */
-    }
-
-    #paper-safe-sheet-container,
-    #paper-safe-sheet-container * {
-        visibility: visible !important; /* Retained: guarantees paper recovery sheet is the sole printed element */
-    }
-
-    #paper-safe-sheet-container {
-        position: absolute !important; /* Retained: aligns sheet to paper top-left margin */
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
+    html,
+    body {
+        background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
     }
 
-    .paper-safe-sheet {
-        box-shadow: none !important; /* Retained: eliminates printer ink waste on drop-shadows */
-        border: 1px solid #cbd5e1 !important; /* Retained: provides clean boundary on paper sheet */
-        max-width: 100% !important;
-        padding: 24px !important;
+    body * {
+        visibility: hidden !important;
     }
 
-    .pw-modal-overlay,
+    .pw-modal-overlay:not(#paper-safe-modal),
     .pw-modal-header,
     .pw-modal-footer,
     .paper-safe-custom-bar,
     .app-header,
     .tab-bar,
     .site-nav,
-    .site-footer {
-        display: none !important; /* Retained: completely strips screen chrome during print */
+    .site-footer,
+    .orb,
+    .noise {
+        display: none !important;
+    }
+
+    #paper-safe-modal {
+        display: block !important;
+        position: static !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+    }
+
+    #paper-safe-modal .pw-modal,
+    #paper-safe-modal .pw-modal-body {
+        display: block !important;
+        position: static !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+    }
+
+    #paper-safe-sheet-container,
+    #paper-safe-sheet-container * {
+        visibility: visible !important;
+    }
+
+    #paper-safe-sheet-container {
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    .paper-safe-sheet {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        max-width: 100% !important;
+        padding: 20px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
     }
 }
 
@@ -10320,4 +10359,43 @@ html {
     justify-content: center;
     padding: 0.5rem 0.4rem;
     font-size: 0.8rem;
+}
+
+/* Paper-Safe Recovery Sheet & Save Password Modal spacing fixes */
+.pw-modal-note {
+    margin-top: 0.75rem;
+}
+
+.paper-safe-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.paper-safe-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: #e2e8f0;
+    cursor: pointer;
+}
+
+.paper-safe-checkbox-row input[type="checkbox"] {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+.paper-safe-bar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.paper-safe-sheet-preview,
+.paper-safe-sheet-preview * {
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }

@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.17",
+          "softwareVersion": "2026.12.26.18",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.17</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.18</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -1769,8 +1769,7 @@
                 <div class="u-flex-center-gap-md" >
                     <div class="u-style-d2lkdgg6" >🖨️</div>
                     <div>
-                        <h3 class="modal-heading--light" id="paper-safe-modal-title" >Paper-Safe Cold-Storage Recovery Sheet</h3>
-                        <span class="u-style-zm9udc1z" >● Air-Gapped Printable Physical Vault Backup</span>
+                        <h3 class="modal-heading--light" id="paper-safe-modal-title">Recovery Sheet</h3>
                     </div>
                 </div>
                 <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-paper-modal" title="Close"  aria-label="Close paper backup safe modal">✕</button>
@@ -1779,17 +1778,17 @@
             <div class="pw-modal-body u-style-cgfkzglu" >
                 <!-- Sheet customization bar -->
                 <div class="paper-safe-custom-bar">
-                    <div class="u-style-zmxledog" >
-                        <label class="u-style-zm9udc1z" for="paper-hint-input" >Optional Passphrase Hint / Location</label>
-                        <input type="text" id="paper-hint-input" class="field-input style-paper-hint-input" placeholder="e.g. 4 Diceware words in the blue safe ledger"  maxlength="80">
-                        <label class="u-style-zglzcgxh" >
+                    <div class="u-style-zmxledog paper-safe-fields">
+                        <label class="u-style-zm9udc1z" for="paper-hint-input">Optional Hint</label>
+                        <input type="text" id="paper-hint-input" class="field-input style-paper-hint-input" placeholder="e.g. Stored in blue notebook" maxlength="80">
+                        <label class="paper-safe-checkbox-row">
                             <input class="style-chk-paper-embed-password" type="checkbox" id="chk-paper-embed-password" aria-label="Include plaintext password in paper backup">
-                            <span>⚡ <strong class="u-style-y29sb3i6" >Master Key QR:</strong> Embed plaintext password into QR for 1-scan unlock (off by default)</span>
+                            <span><strong>Include password in QR</strong> (1-scan unlock)</span>
                         </label>
                     </div>
-                    <div class="u-style-zglzcgxh" >
-                        <button class="pw-modal-btn pw-modal-btn--primary" id="btn-print-paper-safe">🖨️ Print Sheet</button>
-                        <button class="pw-modal-btn pw-modal-btn--secondary" id="btn-download-paper-html">💾 Save Offline (.html)</button>
+                    <div class="paper-safe-bar-actions">
+                        <button class="pw-modal-btn pw-modal-btn--primary" id="btn-print-paper-safe">🖨️ Print</button>
+                        <button class="pw-modal-btn pw-modal-btn--secondary" id="btn-download-paper-html">💾 Save HTML</button>
                     </div>
                 </div>
 
@@ -1799,8 +1798,8 @@
                 </div>
             </div>
             
-            <div class="pw-modal-footer u-justify-between" >
-                <span class="u-style-zm9udc1z" >🔒 Store printed sheet in a fireproof safe. Contains salt fingerprint and metadata by default (or plaintext password if "Master Key QR" is checked).</span>
+            <div class="pw-modal-footer u-justify-between">
+                <span class="u-style-zm9udc1z">Keep this sheet somewhere safe.</span>
                 <button class="pw-modal-btn pw-modal-btn--secondary" id="btn-dismiss-paper-modal">Close</button>
             </div>
         </div>

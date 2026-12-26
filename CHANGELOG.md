@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.26.18] - 2026-12-26
+
+- Fix blank print preview and polish Paper-Safe recovery modal
+
 ## [v2026.12.26.17] - 2026-12-26
 
 - Derive Argon2id and PBKDF2 key once per pool to fix Android timeout
+- `Fix` & `UI` (`index.html`, `styles.css`): Fixed **blank white pages on Print Preview** (`@media print` previously set `display: none !important` on `.pw-modal-overlay`, hiding `#paper-safe-modal` and the recovery sheet inside it; now prints `#paper-safe-sheet-container` cleanly on white paper), fixed cramped checkbox/action spacing and long-filename wrapping inside `#paper-safe-modal`, added spacing above `.pw-modal-note` in `#pw-save-modal`, and tightened Recovery Sheet copy (`Recovery Sheet`, `Optional Hint`, `Include password in QR`, `Print`, `Save HTML`).
 
 ## [v2026.12.26.16] - 2026-12-26
 
