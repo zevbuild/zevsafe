@@ -1,8 +1,16 @@
 # Changelog
 
+## [v2026.12.26.6] - 2026-12-26
+
+- Simplify UI copy and collapse secondary buttons into generic menus site-wide
+
 ## [v2026.12.26.5] - 2026-12-26
 
 - Declutter video player controls into More and Advanced drawer
+- `UI` (`index.html`, `styles.css`, `css/media-player.css`, `js/document-viewer.js`, `js/image-viewer.js`, `veracrypt/index.html`, `veracrypt/veracrypt.js`, `device-power/index.html`, `how-to-use-zevsafe/index.html`, `blog/index.html`, `knowledge/index.html`): **Human-Friendly Simplification (Waves 1–4)** (December 26, 2026).
+  - Simplified navbar links (`Guides`, `VeraCrypt`, `Security`, `Updates`, `Tools ▾`), single-line mobile drawer items, hero badge (`Private · Works Offline`), 3-step ribbon (`Pick files` → `Add password` → `Save .zsafe`), and card CTA buttons with zero features removed.
+  - Decluttered `#vault-text-modal` and `#vault-image-modal` headers across ZevSafe and VeraCrypt into `#btn-text-more` / `#btn-image-more` (`⋯`) powered by `ZevExplorerCore.showActionMenu`; shortened loading/status strings (`Opening…`, `Safe Preview`, `JS On (Isolated)`).
+  - Shortened VeraCrypt hero & buttons (`Create`, `Unlock`, `Lock`, `Save .hc`), simplified `device-power/` labels (keeping technical captions & IDs), added 4-line quickstart box to `how-to-use-zevsafe/`, and tightened `blog/index.html` (19) and `knowledge/index.html` (10) card blurbs. Preserved strict `script-src 'self'` CSP and SEO JSON-LD.
 
 ## [v2026.12.26.4] - 2026-12-26
 

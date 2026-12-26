@@ -77,7 +77,7 @@
           "applicationCategory": "SecurityApplication",
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires a modern browser with Web Crypto API and WebAssembly support (Chrome, Edge, Firefox, Safari)",
-          "softwareVersion": "2026.12.26.5",
+          "softwareVersion": "2026.12.26.6",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "description": "100% offline, client-side VeraCrypt (.hc) container tool for Android and desktop browsers — decrypt and browse containers with no native app install, APK, root, or cloud uploads. Supports AES-256-XTS, PBKDF2-HMAC-SHA-512, optional PIM, commutative keyfiles, Virtual Explorer previews, FAT12/16/32/exFAT editing, and read-only NTFS browsing.",
           "featureList": [
@@ -236,12 +236,10 @@
             <header class="vc-hero">
                 <div class="vc-hero-badge">
                     <span class="status-pulse-dot vc-nav-pulse" aria-hidden="true"></span>
-                    100% Offline · Zero-Knowledge · AES-256-XTS
+                    Private · Works Offline
                 </div>
                 <h1>VeraCrypt (<code>.hc</code>) Containers</h1>
-                <p>
-                    Open, inspect, edit, and create standard VeraCrypt encrypted container files directly in browser RAM — zero uploads, zero external servers, zero disk leaks.
-                </p>
+                <p>Open and create encrypted <code>.hc</code> containers offline in your browser.</p>
             </header>
 
             <!-- Status / Feedback Banners -->
@@ -438,7 +436,7 @@
                         <button type="button" class="vc-btn vc-btn--secondary is-hidden" id="btn-session-export-img">Export .img</button>
                         <button type="button" class="vc-btn vc-btn--primary is-hidden" id="btn-save-hc">Save</button>
                         <button type="button" class="vc-btn vc-btn--secondary vc-menu-trigger" id="btn-vc-menu" aria-label="Container menu" aria-haspopup="menu" title="More actions">⋯</button>
-                        <button type="button" class="vc-btn vc-btn--danger" id="btn-lock-hc">Lock &amp; Wipe RAM</button>
+                        <button type="button" class="vc-btn vc-btn--danger" id="btn-lock-hc">Lock</button>
                     </div>
                 </div>
 
@@ -589,7 +587,7 @@
                     <div class="vc-fallback-actions">
                         <button type="button" class="vc-btn vc-btn--primary" id="btn-export-img">Download Decrypted Disk Image (.img)</button>
                     </div>
-                    <p class="vc-hint">Treat the downloaded <code>.img</code> file as plaintext data. Remember to click <strong>Lock &amp; Wipe RAM</strong> when finished.</p>
+                    <p class="vc-hint">Treat <code>.img</code> as unencrypted. Click <strong>Lock</strong> when done.</p>
                 </div>
             </section>
 
@@ -597,8 +595,8 @@
             <section class="vc-card vc-android-card" id="android-guide" aria-labelledby="vc-android-heading">
                 <div class="vc-android-header">
                     <div class="vc-android-title-wrap">
-                        <span class="vc-badge vc-badge--teal">Android &amp; Mobile</span>
-                        <h2 id="vc-android-heading">Use on Android Without Installing a Full App</h2>
+                        <span class="vc-badge vc-badge--teal">Android</span>
+                        <h2 id="vc-android-heading">Use on Android Without Installing an App</h2>
                     </div>
                     <div class="vc-browser-pills" aria-label="Supported Android browsers">
                         <span class="vc-browser-pill">Chrome</span>
@@ -607,62 +605,55 @@
                         <span class="vc-browser-pill">Edge</span>
                     </div>
                 </div>
-                <p class="vc-android-lead">
-                    No APK, no root access, and no cloud uploads required. Decrypt standard VeraCrypt (<code>.hc</code>) containers locally inside Android browser RAM — and optionally install to your home screen as an offline PWA.
-                </p>
                 <div class="vc-android-steps">
                     <div class="vc-android-step">
                         <span class="vc-step-num" aria-hidden="true">1</span>
-                        <h3>Pick Your <code>.hc</code> File</h3>
-                        <p>Tap <strong>Browse .hc File</strong> above to select a container from Android Files, SD card, or USB OTG storage.</p>
+                        <h3>Pick <code>.hc</code> file</h3>
+                        <p>From Files, SD card, or USB OTG.</p>
                     </div>
                     <div class="vc-android-step">
                         <span class="vc-step-num" aria-hidden="true">2</span>
-                        <h3>Enter Credentials</h3>
-                        <p>Type your password, optional PIM, and any keyfiles. Keys are derived 100% locally via WebCrypto PBKDF2-SHA-512.</p>
+                        <h3>Enter password</h3>
+                        <p>Optional PIM and keyfiles.</p>
                     </div>
                     <div class="vc-android-step">
                         <span class="vc-step-num" aria-hidden="true">3</span>
-                        <h3>Preview or Save Locally</h3>
-                        <p>Play video/audio, view photos, read PDFs &amp; notes in Virtual Explorer, edit FAT/exFAT, or download from read-only NTFS.</p>
+                        <h3>Open &amp; save</h3>
+                        <p>Preview, edit FAT/exFAT, or read NTFS.</p>
                     </div>
                 </div>
                 <div class="vc-android-footer">
                     <p class="vc-android-note">
-                        <strong>RAM &amp; format note:</strong> Best for containers up to a few hundred MB (creation capped at 512 MB). FAT12/16/32 &amp; exFAT support read/write; uncompressed, unencrypted NTFS is read-only. Tap <strong>Lock &amp; Wipe RAM</strong> when done.
+                        Best up to ~256 MB (max 512 MB create). Click <strong>Lock</strong> when done.
                     </p>
-                    <a href="../blog/posts/19-open-veracrypt-hc-android-without-app.html" class="vc-btn vc-btn--secondary vc-android-cta">Read Full Android Guide →</a>
+                    <a href="../blog/posts/19-open-veracrypt-hc-android-without-app.html" class="vc-btn vc-btn--secondary vc-android-cta">Android Guide →</a>
                 </div>
             </section>
 
             <!-- Disclaimer & Scope Card -->
             <section class="vc-card vc-disclaimer" aria-label="Implementation Disclaimer and Scope">
-                <h2>Independent Implementation &amp; Supported Scope</h2>
-                <p>
-                    This tool is a local, independent client-side implementation of the standard VeraCrypt container format (<code>.hc</code>). All key derivation, encryption, decryption, and filesystem operations execute strictly in your browser memory with zero uploads, zero cookies, and zero telemetry. It is not affiliated with or audited by the VeraCrypt project.
-                </p>
+                <h2>Supported &amp; Out of Scope</h2>
+                <p>Independent, local VeraCrypt (<code>.hc</code>) implementation. Not affiliated with VeraCrypt.</p>
                 <div class="vc-scope-grid">
                     <div class="vc-scope-col">
                         <h3 class="vc-scope-heading vc-scope-heading--ok">Supported</h3>
                         <ul>
-                            <li>AES-256-XTS (512-byte sectors)</li>
-                            <li>PBKDF2-HMAC-SHA-512 (default 500,000 rounds)</li>
-                            <li>Optional PIM &amp; multi-keyfiles (commutative 64-byte pool, first 1 MiB)</li>
-                            <li>Primary header + automatic backup header fallback</li>
-                            <li>FAT12 / FAT16 / FAT32 / exFAT browsing &amp; editing</li>
-                            <li>NTFS read-only browsing &amp; file download (uncompressed, unencrypted)</li>
-                            <li>Decrypted <code>.img</code> export fallback for unsupported volumes</li>
+                            <li>AES-256-XTS · PBKDF2-SHA-512</li>
+                            <li>Optional PIM &amp; keyfiles (first 1 MiB)</li>
+                            <li>Primary &amp; backup headers</li>
+                            <li>FAT12/16/32 &amp; exFAT (read/write)</li>
+                            <li>NTFS (read-only, uncompressed)</li>
+                            <li><code>.img</code> export fallback</li>
                         </ul>
                     </div>
                     <div class="vc-scope-col">
-                        <h3 class="vc-scope-heading vc-scope-heading--no">Out of Scope (Not Supported)</h3>
+                        <h3 class="vc-scope-heading vc-scope-heading--no">Not Supported</h3>
                         <ul>
                             <li>Argon2id, SHA-256, Whirlpool, Streebog, BLAKE2s</li>
-                            <li>Serpent, Twofish &amp; cipher cascades</li>
-                            <li>Hidden volumes &amp; plausible-deniability headers</li>
-                            <li>System / boot partitions &amp; full-disk encryption</li>
-                            <li>NTFS write/edit, compressed files &amp; EFS-encrypted files (NTFS is read-only browsable)</li>
-                            <li>Multi-GB containers (browser RAM bound)</li>
+                            <li>Serpent, Twofish &amp; cascades</li>
+                            <li>Hidden volumes &amp; system partitions</li>
+                            <li>NTFS write, compression &amp; EFS</li>
+                            <li>Multi-GB containers</li>
                         </ul>
                     </div>
                 </div>
@@ -910,9 +901,12 @@
                     <span class="image-dim-badge" id="image-modal-dims">-- × --</span>
                 </div>
                 <div class="media-modal-actions">
-                    <button type="button" class="media-btn-action" id="btn-image-open-tab" aria-label="Open image in new tab" title="Open image in separate browser tab">↗️ New Tab</button>
-                    <button type="button" class="media-btn-action" id="btn-image-download" aria-label="Save image to device" title="Save image to device">⬇️ Save</button>
+                    <button type="button" class="media-btn-action" id="btn-image-download" aria-label="Save image to device" title="Save image">⬇️ Save</button>
+                    <button type="button" class="media-btn-action" id="btn-image-more" aria-label="More actions" aria-haspopup="menu" title="More actions">⋯</button>
                     <button type="button" class="explorer-btn-close" id="btn-close-image-modal" title="Close Image Viewer" aria-label="Close Image Viewer">✕</button>
+                    <div class="d-none" aria-hidden="true">
+                        <button type="button" class="media-btn-action" id="btn-image-open-tab" aria-label="Open image in new tab" title="Open image in separate browser tab">↗️ New Tab</button>
+                    </div>
                 </div>
             </header>
 
@@ -922,7 +916,7 @@
                 </div>
                 <div class="style-image-loading-indicator" id="image-loading-indicator">
                     <div class="status-dot u-style-d2lkdgg6"></div>
-                    <span id="image-loading-text">Extracting image on demand…</span>
+                    <span id="image-loading-text">Opening…</span>
                 </div>
             </div>
 
@@ -960,27 +954,30 @@
                     </div>
                 </div>
                 <div class="media-modal-actions">
-                    <button type="button" class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab">↗️ New Tab</button>
-                    <button type="button" class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview">📖 Markdown</button>
-                    <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
-                        <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" title="View or edit raw HTML code">&lt;/&gt; Code</button>
-                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" title="Preview rendered HTML in isolated sandbox">👁️ Preview</button>
-                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" title="Side-by-side HTML code and live sandboxed preview">Split</button>
-                        <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" title="Enable JavaScript inside the isolated sandbox (no origin or network access)">🛡️ JS: Off</button>
-                    </div>
-                    <button type="button" class="media-btn-action" id="btn-text-edit" title="Edit document in browser">✏️ Edit</button>
-                    <button type="button" class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes to decrypted session">💾 Save</button>
-                    <button type="button" class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
-                    <button type="button" class="media-btn-action" id="btn-text-copy" title="Copy entire document to clipboard">📋 Copy</button>
-                    <button type="button" class="media-btn-action" id="btn-text-download" title="Save document to device">⬇️ Save</button>
+                    <button type="button" class="media-btn-action" id="btn-text-edit" title="Edit">✏️ Edit</button>
+                    <button type="button" class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save">💾 Save</button>
+                    <button type="button" class="media-btn-action" id="btn-text-more" aria-label="More actions" aria-haspopup="menu" title="More actions">⋯</button>
                     <button type="button" class="explorer-btn-close" id="btn-close-text-modal" title="Close Document Viewer" aria-label="Close Document Viewer">✕</button>
+                    <div class="d-none" aria-hidden="true">
+                        <button type="button" class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab">↗️ New Tab</button>
+                        <button type="button" class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview">📖 Markdown</button>
+                        <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
+                            <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" title="View or edit raw HTML code">&lt;/&gt; Code</button>
+                            <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" title="Preview rendered HTML in isolated sandbox">👁️ Preview</button>
+                            <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" title="Side-by-side HTML code and live sandboxed preview">Split</button>
+                            <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" title="Enable JavaScript inside the isolated sandbox (no origin or network access)">🛡️ JS: Off</button>
+                        </div>
+                        <button type="button" class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
+                        <button type="button" class="media-btn-action" id="btn-text-copy" title="Copy entire document to clipboard">📋 Copy</button>
+                        <button type="button" class="media-btn-action" id="btn-text-download" title="Save document to device">⬇️ Save</button>
+                    </div>
                 </div>
             </header>
 
             <div class="text-modal-body" id="text-modal-body">
                 <div class="style-image-loading-indicator" id="text-loading-indicator">
                     <div class="status-dot u-style-d2lkdgg6"></div>
-                    <span>Extracting document on demand…</span>
+                    <span>Opening…</span>
                 </div>
                 <div class="text-editor-view" id="text-editor-view">
                     <div class="text-line-numbers" id="text-line-numbers" aria-hidden="true"></div>
@@ -989,7 +986,7 @@
                 </div>
                 <iframe class="pdf-preview-frame d-none" id="pdf-preview-frame" title="PDF Document Preview"></iframe>
                 <div class="html-preview-pane d-none" id="html-preview-pane">
-                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Sandboxed Static Preview · No Scripts · No Network</div>
+                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Safe Preview</div>
                     <iframe class="html-preview-frame" id="html-preview-frame" title="Sandboxed HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
                 </div>
                 <div class="markdown-preview-body d-none" id="markdown-preview-body" tabindex="0"></div>

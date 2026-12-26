@@ -170,6 +170,9 @@
     }
 
     function closeImageViewer() {
+        if (global.ZevExplorerCore && typeof global.ZevExplorerCore.closeActionMenu === 'function') {
+            global.ZevExplorerCore.closeActionMenu(false);
+        }
         const modal = document.getElementById('vault-image-modal');
         const img = document.getElementById('lightbox-image');
         if (modal) {
@@ -218,27 +221,48 @@
         const imageZoomResetBtn = document.getElementById('btn-image-zoom-reset');
         const imageRotateBtn = document.getElementById('btn-image-rotate');
         const imageFullscreenBtn = document.getElementById('btn-image-fullscreen');
+        const imageMoreBtn = document.getElementById('btn-image-more');
         const imageViewport = document.getElementById('image-viewport');
+
+        function openCurrentImageInNewTab() {
+            if (!currentImageBlobUrl) return;
+            const lowerName = (currentImageFilename || '').toLowerCase();
+            const blobType = (currentImageBlob && currentImageBlob.type ? currentImageBlob.type : '').toLowerCase().split(';')[0].trim();
+            const isBlocked = /\.(svgz?|html?|xhtml)$/.test(lowerName) ||
+                blobType === 'image/svg+xml' ||
+                blobType === 'text/html' ||
+                blobType === 'application/xhtml+xml';
+            if (isBlocked) {
+                showToast('Opening SVG/HTML in a new tab is restricted for security. Please save to inspect.', 'info');
+                return;
+            }
+            window.open(currentImageBlobUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function toggleImageFullscreen() {
+            const container = document.querySelector('.image-modal-container') || imageViewport;
+            if (!container) return;
+            if (!document.fullscreenElement) {
+                container.requestFullscreen?.() || container.webkitRequestFullscreen?.();
+            } else {
+                document.exitFullscreen?.() || document.webkitExitFullscreen?.();
+            }
+        }
 
         closeImageBtn?.addEventListener('click', closeImageViewer);
         imageModal?.addEventListener('click', (e) => {
             if (e.target.id === 'vault-image-modal') closeImageViewer();
         });
 
-        imageOpenTabBtn?.addEventListener('click', () => {
-            if (currentImageBlobUrl) {
-                const lowerName = (currentImageFilename || '').toLowerCase();
-                const blobType = (currentImageBlob && currentImageBlob.type ? currentImageBlob.type : '').toLowerCase().split(';')[0].trim();
-                const isBlocked = /\.(svgz?|html?|xhtml)$/.test(lowerName) ||
-                    blobType === 'image/svg+xml' ||
-                    blobType === 'text/html' ||
-                    blobType === 'application/xhtml+xml';
-                if (isBlocked) {
-                    showToast('Opening SVG/HTML in a new tab is restricted for security. Please save to inspect.', 'info');
-                    return;
-                }
-                window.open(currentImageBlobUrl, '_blank', 'noopener,noreferrer');
-            }
+        imageOpenTabBtn?.addEventListener('click', openCurrentImageInNewTab);
+
+        imageMoreBtn?.addEventListener('click', () => {
+            if (!global.ZevExplorerCore || typeof global.ZevExplorerCore.showActionMenu !== 'function') return;
+            global.ZevExplorerCore.showActionMenu(imageMoreBtn, [
+                { label: 'New Tab', icon: '↗️', disabled: !currentImageBlobUrl, onClick: openCurrentImageInNewTab },
+                { label: 'Rotate 90°', icon: '↻', onClick: () => rotateImage(90) },
+                { label: 'Fullscreen', icon: '⛶', onClick: toggleImageFullscreen }
+            ], 'Actions');
         });
 
         imageDlBtn?.addEventListener('click', () => {
@@ -261,15 +285,7 @@
         imageZoomResetBtn?.addEventListener('click', resetImageZoom);
         imageRotateBtn?.addEventListener('click', () => rotateImage(90));
 
-        imageFullscreenBtn?.addEventListener('click', () => {
-            const container = document.querySelector('.image-modal-container') || imageViewport;
-            if (!container) return;
-            if (!document.fullscreenElement) {
-                container.requestFullscreen?.() || container.webkitRequestFullscreen?.();
-            } else {
-                document.exitFullscreen?.() || document.webkitExitFullscreen?.();
-            }
-        });
+        imageFullscreenBtn?.addEventListener('click', toggleImageFullscreen);
 
         imageViewport?.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;

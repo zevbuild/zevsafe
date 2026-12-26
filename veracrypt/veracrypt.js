@@ -364,7 +364,7 @@
     // ── Tabs & Mode ─────────────────────────────────────
     function syncSubmitLabel() {
         if (!el['btn-vc-submit-label']) return;
-        el['btn-vc-submit-label'].textContent = state.mode === 'open' ? 'Unlock Container' : 'Create & Format Container';
+        el['btn-vc-submit-label'].textContent = state.mode === 'open' ? 'Unlock' : 'Create';
     }
 
     function setMode(mode) {
@@ -736,9 +736,9 @@
             enterSession(session);
             if (pim !== null && pim >= 1 && pim <= 484) {
                 const rounds = 15000 + pim * 1000;
-                showNotice('Container created in RAM with custom PIM ' + pim + ' (' + rounds.toLocaleString() + ' PBKDF2 rounds, below the 500,000 default). Add files or click "Save & Download .hc" to store it on disk.');
+                showNotice('Created with PIM ' + pim + ' (' + rounds.toLocaleString() + ' rounds). Click "Save .hc" when ready.');
             } else {
-                showNotice('Container created in RAM. Add files or click "Save & Download .hc" to store it on disk.');
+                showNotice('Container created. Click "Save .hc" when ready.');
             }
         } catch (err) {
             showError('Unable to Create Container', formatActionableError(err, 'create'));
@@ -777,8 +777,8 @@
                     syncSessionMeta();
                     renderDirectory(state.currentDir, true);
                     const msg = action === 'create'
-                        ? 'Note created in container. Click "Save & Download .hc" to persist changes.'
-                        : 'File saved in container. Click "Save & Download .hc" to persist changes.';
+                        ? 'Note created. Click "Save .hc" to persist.'
+                        : 'File saved. Click "Save .hc" to persist.';
                     showNotice(msg);
                 },
                 onDownloadFallback: function (fullPath, name) {
@@ -869,7 +869,7 @@
         core.showActionMenu(anchorEl, [
             {
                 icon: '💾',
-                label: 'Save & Download .hc',
+                label: 'Save .hc',
                 hidden: readOnly,
                 onClick: function () { handleSaveContainer(); }
             },
@@ -880,7 +880,7 @@
             },
             {
                 icon: '🔒',
-                label: 'Lock & Wipe RAM',
+                label: 'Lock',
                 danger: true,
                 onClick: function () { wipeAllSensitiveMemory(true, false); }
             }
@@ -1697,7 +1697,7 @@
                     bytes.fill(0);
                 }
             }
-            showNotice('Added ' + added + ' file(s). Click "Save & Download .hc" to keep your changes.');
+            showNotice('Added ' + added + ' file(s). Click "Save .hc" to persist.');
         } catch (err) {
             const baseMsg = formatActionableError(err, 'fs');
             const detail = added > 0 ? (' (' + added + ' file(s) were added before the error.)') : '';

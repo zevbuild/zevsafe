@@ -10152,3 +10152,26 @@ html {
         animation: none;
     }
 }
+
+/* Calm viewer overflow button (⋯) & single-line mobile nav items */
+.media-btn-more {
+    min-width: 36px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    justify-content: center;
+    padding: 0.32rem 0.55rem;
+}
+
+.mobile-nav-link .mn-title {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+    .media-btn-more {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

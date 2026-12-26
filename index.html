@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.26.5",
+          "softwareVersion": "2026.12.26.6",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -275,10 +275,15 @@
             </div>
             <div class="navbar-links">
                 <div class="nav-links-group">
-                    <a href="./blog/" class="nav-link-subtle" title="Comprehensive Knowledge Base, Security Journal & Service Manual">Knowledge &amp; Blog <span class="nav-badge-pill nav-badge-pill--purple">Articles</span></a>
-                    <a href="./veracrypt/" class="nav-link-subtle" title="Open or Create Offline VeraCrypt (.hc) Containers">VeraCrypt <span class="nav-badge-pill nav-badge-pill--purple">.hc</span></a>
-                    <a href="./security-audit/" class="nav-link-subtle" title="Formal Security Audit Report (Grade A+ 99.3/100)">Security Audit <span class="nav-badge-pill nav-badge-pill--green">99.3/100</span></a>
-                    <a href="./change-log/" class="nav-link-subtle" title="View Release Changelog (v2026.12.26.5)">Changelog <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.5</span></a>
+                    <a href="./blog/" class="nav-link-subtle" title="Guides and articles">Guides</a>
+                    <a href="./veracrypt/" class="nav-link-subtle" title="Open or create VeraCrypt (.hc) containers">VeraCrypt</a>
+                    <a href="./security-audit/" class="nav-link-subtle" title="Security audit report">Security</a>
+                    <a href="./change-log/" class="nav-link-subtle" title="Release updates">Updates</a>
+                    <span class="d-none" aria-hidden="true">
+                        <span class="nav-badge-pill nav-badge-pill--purple"></span>
+                        <span class="nav-badge-pill nav-badge-pill--green"></span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.26.6</span>
+                    </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
                 <div class="nav-actions-deck">
@@ -348,74 +353,41 @@
                     <button type="button" class="mobile-nav-close" id="btn-mobile-nav-close" aria-label="Close navigation menu">✕</button>
                 </div>
                 <div class="mobile-nav-links">
-                                        <button type="button" class="mobile-nav-link" id="btn-open-usb-backup-mobile">
+                    <button type="button" class="mobile-nav-link" id="btn-open-usb-backup-mobile">
                         <span class="mn-icon">💾</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">USB Air-Gap Backup Kit</span>
-                            <span class="mn-desc">Export 100% offline vault to USB drive</span>
-                        </div>
-                        <span class="mn-badge mn-badge--green">Air-Gap</span>
+                        <span class="mn-title">USB Backup</span>
                     </button>
                     <a href="./blog/" class="mobile-nav-link mobile-nav-link--featured">
                         <span class="mn-icon">📚</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">Knowledge Hub &amp; Blog</span>
-                            <span class="mn-desc">14 Tutorials &amp; Service Manuals</span>
-                        </div>
-                        <span class="mn-badge mn-badge--teal">14 Articles</span>
+                        <span class="mn-title">Guides</span>
                     </a>
                     <a href="./how-to-use-zevsafe/" class="mobile-nav-link">
                         <span class="mn-icon">📖</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">How To Use (Quickstart)</span>
-                            <span class="mn-desc">Step-by-step locking guide</span>
-                        </div>
+                        <span class="mn-title">How To Use</span>
                     </a>
                     <a href="./device-power/" class="mobile-nav-link">
                         <span class="mn-icon">⚡</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">Device Power Profiler</span>
-                            <span class="mn-desc">Hardware encryption &amp; KDF speed test</span>
-                        </div>
-                        <span class="mn-badge mn-badge--green">Benchmark</span>
+                        <span class="mn-title">Speed Test</span>
                     </a>
                     <a href="./security-audit/" class="mobile-nav-link">
                         <span class="mn-icon">🛡️</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">Security Audit Report</span>
-                            <span class="mn-desc">Formal Verification Score</span>
-                        </div>
-                        <span class="mn-badge mn-badge--green">99.3/100 A+</span>
+                        <span class="mn-title">Security</span>
                     </a>
                     <a href="./veracrypt/" class="mobile-nav-link">
                         <span class="mn-icon">🔐</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">VeraCrypt (.hc)</span>
-                            <span class="mn-desc">Open or create offline containers</span>
-                        </div>
-                        <span class="mn-badge mn-badge--teal">Offline</span>
+                        <span class="mn-title">VeraCrypt</span>
                     </a>
                     <a href="./change-log/" class="mobile-nav-link">
                         <span class="mn-icon">✨</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">Changelog &amp; Releases</span>
-                            <span class="mn-desc">Full release history</span>
-                        </div>
-                        <span class="mn-badge">v2026.12.26.5</span>
+                        <span class="mn-title">Updates</span>
                     </a>
                     <a href="https://github.com/zevbuild" target="_blank" rel="noopener" class="mobile-nav-link">
                         <span class="mn-icon">↗</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">GitHub Repository</span>
-                            <span class="mn-desc">Zero-knowledge source</span>
-                        </div>
+                        <span class="mn-title">GitHub</span>
                     </a>
                     <button type="button" class="mobile-nav-link btn-theme-toggle-mobile" id="btn-theme-toggle-mobile" aria-label="Toggle light or dark theme">
                         <span class="mn-icon theme-icon-mobile">🌓</span>
-                        <div class="mn-text-wrap">
-                            <span class="mn-title">Switch Appearance</span>
-                            <span class="mn-desc" id="mn-theme-desc">Toggle Light or Dark Mode</span>
-                        </div>
+                        <span class="mn-title">Appearance</span>
                         <span class="mn-badge" id="mn-theme-badge">Dark</span>
                     </button>
                 </div>
@@ -440,9 +412,10 @@
                         Lock Any Folder Into an Encrypted Vault
                         <span class="hero-gradient-text">100% In-Browser</span>
                     </h1>
-                    <div class="hero-security-badge" title="All encryption executes client-side with zero telemetry">
+                    <div class="hero-security-badge" title="All encryption runs privately on your device">
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="#a78bfa"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5zm0 18c-4.23-1.07-7-5.06-7-9.5V8.3l7-3.89 7 3.89v4.2c0 4.44-2.77 8.43-7 9.5z"/></svg>
-                        <span>Zero-Knowledge · Zero-Tracking · Client-Side Vaults</span>
+                        <span>Private · Works Offline</span>
+                        <span class="d-none" aria-hidden="true">Zero-Knowledge · Zero-Tracking · Client-Side Vaults</span>
                     </div>
                 </div>
                 <p class="hero-sub-refined sr-only">
@@ -454,19 +427,19 @@
                     <div class="hero-flow-step">
                         <span class="hero-flow-num">1</span>
                         <span class="hero-flow-icon">📁</span>
-                        <span class="hero-flow-text">Select Folder or Files</span>
+                        <span class="hero-flow-text">Pick files</span>
                     </div>
                     <span class="hero-flow-arrow" aria-hidden="true">→</span>
                     <div class="hero-flow-step">
                         <span class="hero-flow-num">2</span>
                         <span class="hero-flow-icon">🔑</span>
-                        <span class="hero-flow-text">Choose Password or Key</span>
+                        <span class="hero-flow-text">Add password</span>
                     </div>
                     <span class="hero-flow-arrow" aria-hidden="true">→</span>
                     <div class="hero-flow-step">
                         <span class="hero-flow-num">3</span>
                         <span class="hero-flow-icon">🛡️</span>
-                        <span class="hero-flow-text">Download Encrypted .zsafe</span>
+                        <span class="hero-flow-text">Save .zsafe</span>
                     </div>
                 </div>
 
@@ -618,7 +591,7 @@
                         <!-- Toggle trigger pill -->
                         <button type="button" id="btn-keyfile-toggle" class="btn-keyfile-toggle" aria-expanded="false" aria-controls="v2-keyfile-body">
                             <span class="btn-keyfile-toggle-icon">🔑</span>
-                            <span class="btn-keyfile-toggle-label">Use Keyfile (Optional 2nd Factor)</span>
+                            <span class="btn-keyfile-toggle-label">Add Keyfile (Optional)</span>
                             <span class="btn-keyfile-toggle-chevron" id="keyfile-toggle-chevron">▾</span>
                         </button>
                         <!-- Collapsible body — hidden by default -->
@@ -755,7 +728,7 @@
                         <span class="btn-shimmer"></span>
                         <span class="btn-content">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                            Encrypt &amp; Download Vault
+                            Encrypt &amp; Save
                         </span>
                     </button>
                 </div>
@@ -852,12 +825,12 @@
                         <span class="btn-shimmer"></span>
                         <span class="btn-content">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                            Decrypt &amp; Download Vault
+                            Open Vault
                         </span>
                     </button>
                     <button type="button" class="btn btn--outline-salvage style-btn-decrypt-salvage" id="btn-decrypt-salvage" >
                         <span>🔧</span>
-                        <span>Salvage Corrupted / Bit-Rot Vault (Rescue Mode)</span>
+                        <span>Recover Damaged Vault</span>
                     </button>
                 </div>
             </section>
@@ -1185,7 +1158,7 @@
                 <span>·</span>
                 <a href="#install" id="footer-install-link">Install App (PWA)</a>
                 <span>·</span>
-                <a href="./change-log/">Changelog (v2026.12.26.5)</a>
+                <a href="./change-log/">Changelog (v2026.12.26.6)</a>
                 <span>·</span>
                 <a href="https://github.com/zevbuild" target="_blank">GitHub ↗</a>
                 <span>·</span>
@@ -1615,9 +1588,12 @@
                     <span class="image-dim-badge" id="image-modal-dims">-- × --</span>
                 </div>
                 <div class="media-modal-actions">
-                    <button class="media-btn-action" id="btn-image-open-tab" aria-label="Open image in new tab" title="Open image in separate browser tab">↗️ New Tab</button>
-                    <button class="media-btn-action" id="btn-image-download" aria-label="Save image to device" title="Save image to device">⬇️ Save</button>
+                    <button type="button" class="media-btn-action" id="btn-image-download" aria-label="Save image to device" title="Save image">⬇️ Save</button>
+                    <button type="button" class="media-btn-action media-btn-more" id="btn-image-more" aria-haspopup="menu" aria-expanded="false" aria-label="More image actions" title="More actions">⋯</button>
                     <button class="explorer-btn-close" id="btn-close-image-modal" title="Close Image Viewer" aria-label="Close Image Viewer">✕</button>
+                    <div class="d-none" aria-hidden="true">
+                        <button class="media-btn-action" id="btn-image-open-tab" tabindex="-1" aria-label="Open image in new tab">↗️ New Tab</button>
+                    </div>
                 </div>
             </header>
 
@@ -1627,7 +1603,7 @@
                 </div>
                 <div class="style-image-loading-indicator" id="image-loading-indicator" >
                     <div class="status-dot u-style-d2lkdgg6" ></div>
-                    <span id="image-loading-text">Extracting image on demand…</span>
+                    <span id="image-loading-text">Opening…</span>
                 </div>
             </div>
 
@@ -1664,27 +1640,30 @@
                     <button type="button" class="media-btn-action explorer-sibling-btn d-none" id="btn-text-prev" aria-label="Previous file" title="Previous file (Alt+Left)">‹</button>
                     <span class="media-track-counter d-none" id="text-modal-counter">1 / 1</span>
                     <button type="button" class="media-btn-action explorer-sibling-btn d-none" id="btn-text-next" aria-label="Next file" title="Next file (Alt+Right)">›</button>
-                    <button class="media-btn-action d-none" id="btn-text-open-tab" title="Open document in new browser tab" >↗️ New Tab</button>
-                    <button class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" title="Toggle Markdown rendered preview" >📖 Markdown</button>
-                    <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
-                        <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" title="View or edit raw HTML code">&lt;/&gt; Code</button>
-                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" title="Preview rendered HTML in isolated sandbox">👁️ Preview</button>
-                        <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" title="Side-by-side HTML code and live sandboxed preview">Split</button>
-                        <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" title="Enable JavaScript inside the isolated sandbox (no origin or network access)">🛡️ JS: Off</button>
-                    </div>
-                    <button class="media-btn-action" id="btn-text-edit" title="Edit document in browser">✏️ Edit</button>
-                    <button class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes to decrypted session" >💾 Save</button>
-                    <button class="media-btn-action" id="btn-text-wrap" title="Toggle word wrap">↩️ Wrap</button>
-                    <button class="media-btn-action" id="btn-text-copy" title="Copy entire document to clipboard">📋 Copy</button>
-                    <button class="media-btn-action" id="btn-text-download" title="Save document to device">⬇️ Save</button>
+                    <button class="media-btn-action" id="btn-text-edit" title="Edit document in browser">Edit</button>
+                    <button class="media-btn-action style-btn-text-save-changes" id="btn-text-save-changes" title="Save changes">Save</button>
+                    <button type="button" class="media-btn-action media-btn-more" id="btn-text-more" aria-haspopup="menu" aria-expanded="false" aria-label="More document actions" title="More actions">⋯</button>
                     <button class="explorer-btn-close" id="btn-close-text-modal" title="Close Document Viewer" aria-label="Close Document Viewer">✕</button>
+                    <div class="d-none" aria-hidden="true">
+                        <button class="media-btn-action d-none" id="btn-text-open-tab" tabindex="-1">New Tab</button>
+                        <button class="media-btn-action style-btn-text-markdown" id="btn-text-markdown" tabindex="-1">Markdown</button>
+                        <div class="html-preview-controls d-none" id="html-preview-controls" role="group" aria-label="HTML view modes">
+                            <button type="button" class="media-btn-action html-mode-btn is-active" id="btn-html-mode-code" aria-pressed="true" tabindex="-1">Code</button>
+                            <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-preview" aria-pressed="false" tabindex="-1">Preview</button>
+                            <button type="button" class="media-btn-action html-mode-btn" id="btn-html-mode-split" aria-pressed="false" tabindex="-1">Split</button>
+                            <button type="button" class="media-btn-action html-js-toggle" id="btn-html-toggle-js" aria-pressed="false" tabindex="-1">JS: Off</button>
+                        </div>
+                        <button class="media-btn-action" id="btn-text-wrap" tabindex="-1">Wrap</button>
+                        <button class="media-btn-action" id="btn-text-copy" tabindex="-1">Copy</button>
+                        <button class="media-btn-action" id="btn-text-download" tabindex="-1">Download</button>
+                    </div>
                 </div>
             </header>
 
             <div class="text-modal-body" id="text-modal-body">
                 <div class="style-image-loading-indicator" id="text-loading-indicator" >
                     <div class="status-dot u-style-d2lkdgg6" ></div>
-                    <span>Extracting document on demand…</span>
+                    <span>Opening…</span>
                 </div>
                 <div class="text-editor-view" id="text-editor-view">
                     <div class="text-line-numbers" id="text-line-numbers" aria-hidden="true"></div>
@@ -1693,7 +1672,7 @@
                 </div>
                 <iframe class="pdf-preview-frame d-none" id="pdf-preview-frame"  title="PDF Document Preview"></iframe>
                 <div class="html-preview-pane d-none" id="html-preview-pane">
-                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Sandboxed Static Preview · No Scripts · No Network</div>
+                    <div class="html-preview-status" id="html-preview-status" role="status" aria-live="polite">Safe Preview</div>
                     <iframe class="html-preview-frame" id="html-preview-frame" title="Sandboxed HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
                 </div>
                 <div class="markdown-preview-body d-none" id="markdown-preview-body"  tabindex="0"></div>

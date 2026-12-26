@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.5",
+  "tag": "v2026.12.26.6",
   "branch": "main",
-  "commit": "c0c2a2ed63a96c9f8e0d45e15671729245bda2cb",
-  "releasedAt": "2026-12-26T10:58:43Z",
-  "summary": "Declutter video player controls into More and Advanced drawer"
+  "commit": "ddadc6e55d2f03f8c60a70e108c7125658dc6b2e",
+  "releasedAt": "2026-12-26T11:08:22Z",
+  "summary": "Simplify UI copy and collapse secondary buttons into generic menus site-wide"
 }

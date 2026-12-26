@@ -19,6 +19,7 @@
     let isEditingText = false;
     let hasUnsavedChanges = false;
     let currentPdfBlobUrl = null;
+    let isCurrentPdf = false;
     let isHtmlMode = false;
     let htmlViewMode = 'code'; // 'code' | 'preview' | 'split'
     let htmlAllowJs = false;
@@ -72,8 +73,8 @@
         }
         if (statusEl) {
             statusEl.textContent = htmlAllowJs
-                ? 'Sandboxed JS Enabled · No Origin · No Network'
-                : 'Sandboxed Static Preview · No Scripts · No Network';
+                ? 'JS On (Isolated)'
+                : 'Safe Preview';
             statusEl.classList.toggle('is-js-enabled', htmlAllowJs);
         }
     }
@@ -387,6 +388,7 @@
 
         currentEditingPath = filePath;
         currentViewingPath = filePath;
+        isCurrentPdf = false;
         isEditingText = false;
         hasUnsavedChanges = false;
         updateTextSiblingNav();
@@ -558,6 +560,7 @@
 
         currentEditingPath = '';
         currentViewingPath = filePath;
+        isCurrentPdf = true;
         isEditingText = false;
         hasUnsavedChanges = false;
         updateTextSiblingNav();
@@ -696,6 +699,9 @@
         if (saveBtn) saveBtn.style.display = 'none';
         clearHtmlPreview();
 
+        if (global.ZevExplorerCore && typeof global.ZevExplorerCore.closeActionMenu === 'function') {
+            global.ZevExplorerCore.closeActionMenu(false);
+        }
         if (currentPdfBlobUrl) {
             revokeTrackedBlobUrl(currentPdfBlobUrl);
             currentPdfBlobUrl = null;
@@ -705,6 +711,7 @@
         currentTextContent = '';
         currentEditingPath = '';
         currentViewingPath = '';
+        isCurrentPdf = false;
         isEditingText = false;
         hasUnsavedChanges = false;
         updateTextSiblingNav();
@@ -768,9 +775,31 @@
         const htmlPreviewBtn = document.getElementById('btn-html-mode-preview');
         const htmlSplitBtn = document.getElementById('btn-html-mode-split');
         const htmlJsBtn = document.getElementById('btn-html-toggle-js');
+        const textMoreBtn = document.getElementById('btn-text-more');
         const prevBtn = document.getElementById('btn-text-prev');
         const nextBtn = document.getElementById('btn-text-next');
         const textareaEl = document.getElementById('text-code-textarea');
+
+        function downloadCurrentDocument() {
+            if (currentTextBlob && currentTextFilename) {
+                const safeName = currentTextFilename || (typeof sanitizeFilenamePart === 'function' ? sanitizeFilenamePart(currentTextFilename, 'document') : 'document.txt');
+                triggerDownload(currentTextBlob, safeName);
+                showToast(`Saved "${currentTextFilename}"`, 'success');
+            }
+        }
+
+        function openCurrentPdfInNewTab() {
+            if (currentPdfBlobUrl) {
+                window.open(currentPdfBlobUrl, '_blank', 'noopener,noreferrer');
+            }
+        }
+
+        function toggleMarkdownFromMenu() {
+            const btnMd = document.getElementById('btn-text-markdown');
+            if (btnMd && typeof btnMd.onclick === 'function') {
+                btnMd.onclick();
+            }
+        }
 
         htmlCodeBtn?.addEventListener('click', () => setHtmlViewMode('code'));
         htmlPreviewBtn?.addEventListener('click', () => setHtmlViewMode('preview'));
@@ -778,6 +807,36 @@
         htmlJsBtn?.addEventListener('click', toggleHtmlJsExecution);
         prevBtn?.addEventListener('click', () => navigateTextSibling(-1));
         nextBtn?.addEventListener('click', () => navigateTextSibling(1));
+
+        textMoreBtn?.addEventListener('click', () => {
+            if (!global.ZevExplorerCore || typeof global.ZevExplorerCore.showActionMenu !== 'function') return;
+            const isMd = !isCurrentPdf && /\.(md|markdown)$/i.test(currentTextFilename || '');
+            const mdBody = document.getElementById('markdown-preview-body');
+            const isMdOpen = Boolean(mdBody && mdBody.style.display !== 'none' && !mdBody.classList.contains('d-none'));
+            const items = [
+                { label: 'Download', icon: '⬇️', disabled: !currentTextBlob, onClick: downloadCurrentDocument }
+            ];
+            if (isCurrentPdf) {
+                items.push({ label: 'New Tab', icon: '↗️', disabled: !currentPdfBlobUrl, onClick: openCurrentPdfInNewTab });
+            } else {
+                items.push({ label: 'Copy', icon: '📋', disabled: !currentTextContent, onClick: copyTextToClipboard });
+                items.push({ label: isTextWordWrapped ? 'Unwrap' : 'Wrap', icon: '↩️', onClick: toggleTextWrap });
+                if (isMd) {
+                    items.push({ label: isMdOpen ? 'Raw View' : 'Markdown', icon: '📖', onClick: toggleMarkdownFromMenu });
+                }
+                if (isHtmlMode) {
+                    items.push({ label: 'Code', icon: '</>', onClick: () => setHtmlViewMode('code') });
+                    items.push({ label: 'Preview', icon: '👁️', onClick: () => setHtmlViewMode('preview') });
+                    items.push({ label: 'Split', icon: '◫', onClick: () => setHtmlViewMode('split') });
+                    items.push({
+                        label: htmlAllowJs ? 'JS: On' : 'JS: Off',
+                        icon: htmlAllowJs ? '⚠️' : '🛡️',
+                        onClick: toggleHtmlJsExecution
+                    });
+                }
+            }
+            global.ZevExplorerCore.showActionMenu(textMoreBtn, items, 'Actions');
+        });
 
         document.addEventListener('keydown', (e) => {
             if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
@@ -823,19 +882,9 @@
         textWrapBtn?.addEventListener('click', toggleTextWrap);
         textCopyBtn?.addEventListener('click', copyTextToClipboard);
 
-        textOpenTabBtn?.addEventListener('click', () => {
-            if (currentPdfBlobUrl) {
-                window.open(currentPdfBlobUrl, '_blank', 'noopener,noreferrer');
-            }
-        });
+        textOpenTabBtn?.addEventListener('click', openCurrentPdfInNewTab);
 
-        textDlBtn?.addEventListener('click', () => {
-            if (currentTextBlob && currentTextFilename) {
-                const safeName = currentTextFilename || (typeof sanitizeFilenamePart === 'function' ? sanitizeFilenamePart(currentTextFilename, 'document') : 'document.txt');
-                triggerDownload(currentTextBlob, safeName);
-                showToast(`Saved "${currentTextFilename}"`, 'success');
-            }
-        });
+        textDlBtn?.addEventListener('click', downloadCurrentDocument);
     }
 
     // Public API

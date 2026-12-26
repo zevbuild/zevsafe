@@ -2164,3 +2164,27 @@ audio.media-player-element {
         outline-offset: 2px !important;
     }
 }
+
+/* Calm viewer overflow button (⋯) visibility & touch sizing */
+#btn-image-more,
+#btn-text-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+@media (max-width: 768px), (max-height: 500px), (hover: none) and (pointer: coarse) {
+    #btn-image-more,
+    #btn-text-more,
+    #btn-image-download {
+        display: inline-flex !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+}

@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.26.5` (Service Worker internal `v2026.12.26.4`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.26.6` (Service Worker internal `v2026.12.26.5`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1046,6 +1046,16 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
   - Kept **`Download All`** always visible in ZevSafe's header (alongside `⋯` menu and `✕`), showing **`Save`** only when dirty. Kept `Export .img` (RO NTFS) / conditional `Save` (RW dirty) + `⋯` menu + Lock in VeraCrypt.
   - Collapsed toolbars into 1 compact row (`Search`, `List/Grid`, `+ Add`, `Sort`), made filter tabs single-row horizontal scrollers, hid desktop storage/shortcut chrome on `<= 768px`, and simplified file rows to `[Checkbox] [Icon] [Name · Size] [⋯]` with full tap-to-open and per-row action menus.
   - Verified by `test/ui/test-explorer-core.js` (`11/11`), `test/ui/test-explorer-folder-nav.js` (`43/43`), and `test/veracrypt/test-veracrypt-explorer.js` (`10/10`).
+
+### 3.55 Human-Friendly Simplification — Waves 1–4 (`index.html`, `styles.css`, `css/media-player.css`, `js/document-viewer.js`, `js/image-viewer.js`, `veracrypt/`, `device-power/`, `how-to-use-zevsafe/`, `blog/index.html`, `knowledge/index.html`)
+- **Navbar, Mobile Drawer, Hero & Cards (`index.html`, `styles.css`):**
+  - Simplified primary nav links to `Guides`, `VeraCrypt`, `Security`, `Updates`, `Tools ▾` (dropped distracting pill badges); flattened mobile drawer rows to single-line `Icon + Name`; shortened hero badge (`Private · Works Offline`), 3-step ribbon (`Pick files` → `Add password` → `Save .zsafe`), and card CTA labels (`Encrypt & Save`, `Open Vault`, `Recover Damaged Vault`, `Add Keyfile (Optional)`).
+- **Calm Viewers with Overflow Menus (`js/document-viewer.js`, `js/image-viewer.js`, `index.html`, `veracrypt/index.html`, `veracrypt/veracrypt.js`):**
+  - `#vault-text-modal` header shows only `‹`/counter/`›` (when >1 sibling), `Edit`, `Save`, `#btn-text-more` (`⋯`), and `✕`; `#vault-image-modal` shows only `Save`, `#btn-image-more` (`⋯`), and `✕`. Backing buttons stay inside `.d-none` containers so hooks/tests keep working.
+  - Wired `#btn-text-more` (`Download`, `Copy`, `Wrap`/`Unwrap`, `New Tab`, `Markdown`/`Raw View`, HTML `Code`/`Preview`/`Split` + `JS: Off`/`On`) and `#btn-image-more` (`New Tab`, `Rotate 90°`, `Fullscreen`) via `ZevExplorerCore.showActionMenu`; calls `closeActionMenu(false)` on close; shortened status strings (`Opening…`, `Safe Preview`, `JS On (Isolated)`).
+- **VeraCrypt & Subpages (`veracrypt/`, `device-power/`, `how-to-use-zevsafe/`, `blog/index.html`, `knowledge/index.html`):**
+  - Shortened VeraCrypt hero subtitle & buttons (`Create`, `Unlock`, `Lock`, `Save .hc`), tightened `#android-guide` & Supported/Not Supported bullets.
+  - Simplified `device-power/index.html` labels (keeping exact technical captions & all IDs), added 4-line `.guide-quickstart` box to `how-to-use-zevsafe/index.html`, and tightened `blog/index.html` (19) and `knowledge/index.html` (10) listing card blurbs to 1 plain-English sentence while keeping SEO JSON-LD, search attributes, and strict `script-src 'self'` intact.
 
 ---
 

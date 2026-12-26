@@ -721,7 +721,53 @@
         @media (prefers-reduced-motion: reduce) {
             .guide-hero-icon, .guide-shell * { animation: none !important; transition: none !important; }
         }
+        /* 4-Line Quickstart Summary Box */
+        .guide-quickstart {
+            background: rgba(20, 184, 166, 0.08);
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+        .guide-quickstart-title {
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--teal-light);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.01em;
+        }
+        .guide-quickstart-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.65rem 1rem;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .guide-quickstart-list li {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .guide-quickstart-num {
+            color: var(--teal-light);
+            font-family: var(--font-mono);
+            font-weight: 800;
+        }
+        html.light-theme .guide-quickstart {
+            background: rgba(13, 148, 136, 0.08);
+            border-color: rgba(13, 148, 136, 0.32);
+        }
+        html.light-theme .guide-quickstart-title,
+        html.light-theme .guide-quickstart-num {
+            color: #0f766e;
+        }
         @media (forced-colors: active) {
+            .guide-quickstart { border: 1px solid CanvasText; }
             .guide-hero h1 { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; }
             .guide-nav-btn, .cta-btn, .crypto-table { border: 1px solid CanvasText; }
             .cta-btn:focus-visible, .guide-nav-btn:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
@@ -819,6 +865,17 @@
             </div>
         </header>
     <main id="main-content" tabindex="-1">
+
+        <!-- Quickstart Summary -->
+        <section class="guide-quickstart" aria-label="Quickstart">
+            <h2 class="guide-quickstart-title">Quickstart</h2>
+            <ol class="guide-quickstart-list">
+                <li><span class="guide-quickstart-num">1.</span> Pick files</li>
+                <li><span class="guide-quickstart-num">2.</span> Add password</li>
+                <li><span class="guide-quickstart-num">3.</span> Save .zsafe</li>
+                <li><span class="guide-quickstart-num">4.</span> Open anytime offline</li>
+            </ol>
+        </section>
 
         <!-- ========================================================= -->
         <!-- PART 1: SIMPLE STEP-BY-STEP GUIDE (EVERYDAY USERS)       -->
