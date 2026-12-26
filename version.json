@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.20",
+  "tag": "v2026.12.26.21",
   "branch": "main",
-  "commit": "df002b1ce1a3b5988c5e9a287aabf1f3609b60d8",
-  "releasedAt": "2026-12-26T12:19:04Z",
+  "commit": "7fca14b77f133f0e8e2bd7723013f61bda379208",
+  "releasedAt": "2026-12-26T12:22:43Z",
   "summary": "Update decrypt error tip to match Recover Damaged Vault button"
 }

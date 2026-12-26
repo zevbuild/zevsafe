@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.26.21] - 2026-12-26
+
+- Update decrypt error tip to match Recover Damaged Vault button
+
 ## [v2026.12.26.20] - 2026-12-26
 
 - Update decrypt error tip to match Recover Damaged Vault button
