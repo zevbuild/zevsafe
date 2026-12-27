@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.27.1] - 2026-12-27
+
+- Align manifest.json app name with offline file and folder encryption
+
 ## [v2026.12.26.24] - 2026-12-26
 
 - Add auto-synced version pill button to footer

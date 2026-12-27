@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.26.24",
+  "tag": "v2026.12.27.1",
   "branch": "main",
-  "commit": "72c99bc0d4a22e8c24016f511658710c6d423291",
-  "releasedAt": "2026-12-26T12:33:40Z",
-  "summary": "Add auto-synced version pill button to footer"
+  "commit": "ed7a0d89f9e369a121a9dfdfbee4fb9f388cd317",
+  "releasedAt": "2026-12-27T10:30:40Z",
+  "summary": "Align manifest.json app name with offline file and folder encryption"
 }

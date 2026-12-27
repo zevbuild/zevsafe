@@ -1,6 +1,6 @@
 {
     "id": "https://zevsafe.pages.dev/",
-    "name": "ZevSafe — Offline File Encryption",
+    "name": "ZevSafe — Offline File & Folder Encryption",
     "short_name": "ZevSafe",
     "description": "100% client-side AES-256-GCM folder encryption. Your files and passwords never leave your device.",
     "start_url": "./index.html",
