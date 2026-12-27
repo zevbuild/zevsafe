@@ -57,6 +57,18 @@ const SUITE_CATALOG = [
         description: 'V3_FLAG_ARGON2ID container header bit 2 (0x04), unpacker auto-resolution, 2FA keyfile'
     },
     {
+        file: 'test-pqc-mlkem.js',
+        category: 'crypto',
+        name: 'FIPS 203 ML-KEM-1024 Unit & Interop',
+        description: 'FIPS 202 SHA3/SHAKE KATs, ML-KEM-1024/768, OpenSSL 3.5 cross-interop, PQ1\\0 envelope, .zpk/.zsk armor'
+    },
+    {
+        file: 'test-pqc-streaming.js',
+        category: 'crypto',
+        name: 'Post-Quantum Vault Streaming E2E',
+        description: 'V3_FLAG_PQC (0x08) pure & hybrid ML-KEM-1024 encrypt/decrypt, range streaming, tamper rejection'
+    },
+    {
         file: 'test-stream-crypto.js',
         category: 'crypto',
         name: 'STREAM AEAD v3 Crypto Engine',

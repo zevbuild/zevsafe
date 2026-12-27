@@ -70,6 +70,8 @@
         'js/nav-shell.js',
         'js/a11y-manager.js',
         'js/argon2id.js',
+        'js/ml-kem.js',
+        'js/pqc-envelope.js',
         'js/stream-crypto.js',
         'js/stream-packer.js',
         'js/stream-unpacker.js',

@@ -67,6 +67,7 @@
     const FLAG_KEYFILE = 0x01;
     const FLAG_DURESS = 0x02;
     const FLAG_ARGON2ID = 0x04;
+    const FLAG_PQC = 0x08;
 
     /** Standard PKWARE ZIP signatures */
     const ZIP_SIGNATURES = {
@@ -101,6 +102,211 @@
         return err;
     }
 
+    function isCryptoKeyObject(v) {
+        return Boolean(v && typeof v === 'object' && v.algorithm);
+    }
+
+    function validatePqcSuiteAndKdf(pqcEnvelope) {
+        const isPure = pqcEnvelope.suiteId === 0x01 && pqcEnvelope.kdfMode === 0x00;
+        const isHybrid = pqcEnvelope.suiteId === 0x02 && (pqcEnvelope.kdfMode === 0x01 || pqcEnvelope.kdfMode === 0x02);
+        if (!isPure && !isHybrid) {
+            throw createOperationError(`Invalid PQC suite/KDF combination: suiteId=0x${Number(pqcEnvelope.suiteId).toString(16)}, kdfMode=0x${Number(pqcEnvelope.kdfMode).toString(16)}`);
+        }
+    }
+
+    function isRandomAccessSource(source) {
+        return Boolean(
+            source && (
+                typeof source === 'function' ||
+                typeof source.readRange === 'function' ||
+                typeof source.slice === 'function' ||
+                source instanceof Uint8Array ||
+                source instanceof ArrayBuffer ||
+                ArrayBuffer.isView(source)
+            )
+        );
+    }
+
+    async function tryDecryptManifestWithKey(envelopeBytes, env0TotalLen, testKey) {
+        const env0Bytes = (envelopeBytes.byteLength > env0TotalLen)
+            ? envelopeBytes.subarray(0, env0TotalLen)
+            : envelopeBytes;
+        try {
+            const parsedRaw = await parseManifestEnvelope(env0Bytes, testKey);
+            return { parsedRaw, isDuressDecoy: false };
+        } catch (env0Err) {
+            if (envelopeBytes.byteLength >= env0TotalLen + MANIFEST_HEADER_SIZE + TAG_LENGTH) {
+                const env1Bytes = envelopeBytes.subarray(env0TotalLen);
+                const parsedRaw = await parseManifestEnvelope(env1Bytes, testKey);
+                return { parsedRaw, isDuressDecoy: true };
+            }
+            throw env0Err;
+        }
+    }
+
+    /**
+     * Resolves a v3 container's master AES-GCM CryptoKey from either a pre-derived
+     * CryptoKey, a Post-Quantum ML-KEM-1024 envelope + .zsk secret key (+ optional
+     * password for Hybrid mode), or a classical Argon2id / PBKDF2-SHA512 password.
+     *
+     * @param {*} vaultSource - Vault source (seekable required for PQC unless pre-parsed)
+     * @param {Object} header - Parsed v3 container header
+     * @param {string|CryptoKey} passwordOrKey - Password string or CryptoKey
+     * @param {Object} [opts={}] - Options (keyfileBytes, pqcSecretKey, pqc, iterations, argonParams, kdf, allowFallbackOnManifestFail)
+     * @returns {Promise<CryptoKey>}
+     */
+    async function resolveV3MasterKey(vaultSource, header, passwordOrKey, opts = {}) {
+        const options = opts || {};
+        if (isCryptoKeyObject(passwordOrKey)) {
+            return passwordOrKey;
+        }
+
+        const keyfileBytes = options.keyfileBytes || null;
+        const hasKeyfile = Boolean(header && (header.hasKeyfile || (header.flags & FLAG_KEYFILE) !== 0));
+        if (hasKeyfile && !keyfileBytes) {
+            throw createOperationError('This v3 vault was encrypted with a keyfile. Please provide the keyfile.');
+        }
+
+        const StreamCrypto = getStreamCrypto();
+        const hasPqc = Boolean(header && (header.hasPqc || (header.flags & FLAG_PQC) !== 0));
+
+        if (hasPqc) {
+            let pqcEnvelope = options.pqcEnvelope || null;
+            let envelopeBytes = options.manifestEnvelopeBytes || null;
+
+            if (!pqcEnvelope || (!envelopeBytes && !options.iterations)) {
+                if (!isRandomAccessSource(vaultSource)) {
+                    throw createOperationError('Cannot decrypt a Post-Quantum vault from a non-seekable stream without a pre-derived CryptoKey masterKey. Call readVaultManifest first or pass a File/Blob/Uint8Array source.');
+                }
+                const manifestStart = Number(header.manifestOffset);
+                const totalVaultSize = getSourceTotalSize(vaultSource);
+                const manifestEnd = totalVaultSize !== null ? totalVaultSize : undefined;
+                const rawTrailerBytes = await readRange(vaultSource, manifestStart, manifestEnd);
+                pqcEnvelope = getPqcEnvelope().parsePqcEnvelope(rawTrailerBytes);
+                envelopeBytes = rawTrailerBytes.subarray(pqcEnvelope.totalLength);
+            }
+
+            validatePqcSuiteAndKdf(pqcEnvelope);
+
+            const pqcSk = options.pqcSecretKey || (options.pqc && options.pqc.secretKey);
+            if (!pqcSk) {
+                throw createOperationError(`This vault uses Post-Quantum ML-KEM-1024 encryption (Key ID: ${pqcEnvelope.keyFpFormatted}). Please provide the matching .zsk secret key.`);
+            }
+
+            let sharedSecret = null;
+            try {
+                sharedSecret = getMLKEM().decapsulate(pqcSk, pqcEnvelope.ciphertext);
+
+                if (pqcEnvelope.kdfMode === 0x00) {
+                    return await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: null,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x00,
+                        keyfileBytes
+                    });
+                }
+
+                if (typeof passwordOrKey !== 'string' || passwordOrKey.length === 0) {
+                    throw createOperationError('Password is required for Hybrid Post-Quantum vault.');
+                }
+
+                if (pqcEnvelope.kdfMode === 0x02) {
+                    return await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: passwordOrKey,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x02,
+                        argonParams: options.argonParams || {},
+                        keyfileBytes
+                    });
+                }
+
+                // Hybrid PBKDF2-SHA512 (kdfMode === 0x01)
+                if (options.iterations) {
+                    return await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: passwordOrKey,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x01,
+                        iterations: options.iterations,
+                        keyfileBytes
+                    });
+                }
+
+                if (!envelopeBytes || envelopeBytes.byteLength < MANIFEST_HEADER_SIZE + TAG_LENGTH) {
+                    if (options.allowFallbackOnManifestFail) {
+                        return await StreamCrypto.deriveMasterKeyPqc({
+                            sharedSecret,
+                            password: passwordOrKey,
+                            salt: header.salt,
+                            suiteId: pqcEnvelope.suiteId,
+                            kdfMode: 0x01,
+                            iterations: 600000,
+                            keyfileBytes
+                        });
+                    }
+                    throw createOperationError('Manifest envelope at trailer is truncated or missing');
+                }
+
+                const envView = new DataView(envelopeBytes.buffer, envelopeBytes.byteOffset, envelopeBytes.byteLength);
+                const declaredLen0 = envView.getUint32(MANIFEST_SALT_LENGTH + MANIFEST_IV_LENGTH, false);
+                const env0TotalLen = MANIFEST_HEADER_SIZE + declaredLen0 + TAG_LENGTH;
+                const candidateTiers = [600000, 1200000, 2400000];
+                let lastAuthError = null;
+                let firstKey = null;
+
+                for (const tierRounds of candidateTiers) {
+                    const testKey = await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: passwordOrKey,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x01,
+                        iterations: tierRounds,
+                        keyfileBytes
+                    });
+                    if (!firstKey) firstKey = testKey;
+                    try {
+                        await tryDecryptManifestWithKey(envelopeBytes, env0TotalLen, testKey);
+                        return testKey;
+                    } catch (err) {
+                        lastAuthError = err;
+                    }
+                }
+
+                if (options.allowFallbackOnManifestFail && firstKey) {
+                    return firstKey;
+                }
+                throw lastAuthError || createOperationError('Failed to decrypt Post-Quantum vault manifest (wrong .zsk secret key, password, keyfile, or corrupted trailer)');
+            } finally {
+                if (sharedSecret) sharedSecret.fill(0);
+            }
+        }
+
+        if (typeof passwordOrKey !== 'string') {
+            throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
+        }
+
+        const isArgon = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0 || options.kdf === 'argon2id';
+        return isArgon
+            ? await StreamCrypto.deriveMasterKeyArgon2id(
+                passwordOrKey,
+                header.salt,
+                options.argonParams || {},
+                keyfileBytes
+            )
+            : await StreamCrypto.deriveMasterKey(
+                passwordOrKey,
+                header.salt,
+                options.iterations || 600000,
+                keyfileBytes
+            );
+    }
+
     function getStreamCrypto() {
         if (typeof StreamCrypto !== 'undefined') {
             return StreamCrypto;
@@ -118,6 +324,28 @@
             }
         }
         throw new Error('StreamCrypto module is required but could not be loaded');
+    }
+
+    function getMLKEM() {
+        if (typeof MLKEM !== 'undefined') return MLKEM;
+        if (typeof globalThis !== 'undefined' && globalThis.MLKEM) return globalThis.MLKEM;
+        if (typeof window !== 'undefined' && window.MLKEM) return window.MLKEM;
+        if (typeof require === 'function') {
+            try { return require('./ml-kem.js'); } catch (_) {}
+            try { return require('../js/ml-kem.js'); } catch (_) {}
+        }
+        throw new Error('MLKEM module is required for Post-Quantum vaults but could not be loaded');
+    }
+
+    function getPqcEnvelope() {
+        if (typeof PqcEnvelope !== 'undefined') return PqcEnvelope;
+        if (typeof globalThis !== 'undefined' && globalThis.PqcEnvelope) return globalThis.PqcEnvelope;
+        if (typeof window !== 'undefined' && window.PqcEnvelope) return window.PqcEnvelope;
+        if (typeof require === 'function') {
+            try { return require('./pqc-envelope.js'); } catch (_) {}
+            try { return require('../js/pqc-envelope.js'); } catch (_) {}
+        }
+        throw new Error('PqcEnvelope module is required for Post-Quantum vaults but could not be loaded');
     }
 
     function concatBuffers(a, b) {
@@ -465,6 +693,7 @@
             const hasKeyfile = (flags & FLAG_KEYFILE) !== 0;
             const isDuress = (flags & FLAG_DURESS) !== 0;
             const hasArgon2id = (flags & FLAG_ARGON2ID) !== 0;
+            const hasPqc = (flags & FLAG_PQC) !== 0;
             const view = new DataView(initial.buffer, initial.byteOffset, initial.byteLength);
             const chunkSize = view.getUint32(6, false);
             const salt = initial.slice(10, 42);
@@ -483,6 +712,7 @@
                 hasKeyfile,
                 isDuress,
                 hasArgon2id,
+                hasPqc,
                 chunkSize,
                 salt,
                 baseIVPrefix,
@@ -970,7 +1200,7 @@
             throw createOperationError('Vault does not contain a valid manifest offset');
         }
 
-        if (header.hasKeyfile && !keyfileBytes && !(passwordOrKey instanceof CryptoKey)) {
+        if (header.hasKeyfile && !keyfileBytes && !isCryptoKeyObject(passwordOrKey)) {
             throw createOperationError('This v3 vault was encrypted with a keyfile. Please provide the keyfile.');
         }
 
@@ -978,12 +1208,21 @@
         let parsedRaw = null;
         let isDuressDecoy = false;
 
-        // 3. Slice and read manifest envelope from vault trailer
+        // 3. Slice and read manifest envelope (and optional PQC encapsulation envelope) from vault trailer
         const manifestStart = Number(header.manifestOffset);
         const totalVaultSize = getSourceTotalSize(vaultSource);
         const manifestEnd = totalVaultSize !== null ? totalVaultSize : undefined;
 
-        const envelopeBytes = await readRange(vaultSource, manifestStart, manifestEnd);
+        const rawTrailerBytes = await readRange(vaultSource, manifestStart, manifestEnd);
+        let envelopeBytes = rawTrailerBytes;
+        let pqcEnvelope = null;
+
+        if (header.hasPqc) {
+            pqcEnvelope = getPqcEnvelope().parsePqcEnvelope(rawTrailerBytes);
+            validatePqcSuiteAndKdf(pqcEnvelope);
+            envelopeBytes = rawTrailerBytes.subarray(pqcEnvelope.totalLength);
+        }
+
         if (!envelopeBytes || envelopeBytes.byteLength < MANIFEST_HEADER_SIZE + TAG_LENGTH) {
             throw createOperationError('Manifest envelope at trailer is truncated or missing');
         }
@@ -993,23 +1232,83 @@
         const declaredLen0 = envView.getUint32(MANIFEST_SALT_LENGTH + MANIFEST_IV_LENGTH, false);
         const env0TotalLen = MANIFEST_HEADER_SIZE + declaredLen0 + TAG_LENGTH;
 
-        if (passwordOrKey && typeof passwordOrKey === 'object' && passwordOrKey.algorithm) {
+        if (isCryptoKeyObject(passwordOrKey)) {
             // Master CryptoKey supplied directly
             masterKey = passwordOrKey;
+            const res = await tryDecryptManifestWithKey(envelopeBytes, env0TotalLen, masterKey);
+            parsedRaw = res.parsedRaw;
+            isDuressDecoy = res.isDuressDecoy;
+        } else if (header.hasPqc && pqcEnvelope) {
+            const pqcSk = opts.pqcSecretKey || (opts.pqc && opts.pqc.secretKey);
+            if (!pqcSk) {
+                throw createOperationError(`This vault uses Post-Quantum ML-KEM-1024 encryption (Key ID: ${pqcEnvelope.keyFpFormatted}). Please provide the matching .zsk secret key.`);
+            }
+            const StreamCrypto = getStreamCrypto();
+            let sharedSecret = null;
+            let lastAuthError = null;
             try {
-                const env0Bytes = (envelopeBytes.byteLength > env0TotalLen)
-                    ? envelopeBytes.subarray(0, env0TotalLen)
-                    : envelopeBytes;
-                parsedRaw = await parseManifestEnvelope(env0Bytes, masterKey);
-                isDuressDecoy = false;
-            } catch (env0Err) {
-                if (envelopeBytes.byteLength >= env0TotalLen + MANIFEST_HEADER_SIZE + TAG_LENGTH) {
-                    const env1Bytes = envelopeBytes.subarray(env0TotalLen);
-                    parsedRaw = await parseManifestEnvelope(env1Bytes, masterKey);
-                    isDuressDecoy = true;
+                sharedSecret = getMLKEM().decapsulate(pqcSk, pqcEnvelope.ciphertext);
+                const tryManifest = async (testKey) => {
+                    try {
+                        const res = await tryDecryptManifestWithKey(envelopeBytes, env0TotalLen, testKey);
+                        parsedRaw = res.parsedRaw;
+                        isDuressDecoy = res.isDuressDecoy;
+                        masterKey = testKey;
+                        return true;
+                    } catch (err) {
+                        lastAuthError = err;
+                        return false;
+                    }
+                };
+
+                if (pqcEnvelope.kdfMode === 0x00) {
+                    const testKey = await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: null,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x00,
+                        keyfileBytes
+                    });
+                    await tryManifest(testKey);
+                } else if (pqcEnvelope.kdfMode === 0x02) {
+                    if (typeof passwordOrKey !== 'string' || passwordOrKey.length === 0) {
+                        throw createOperationError('Password is required for Hybrid Post-Quantum vault.');
+                    }
+                    const testKey = await StreamCrypto.deriveMasterKeyPqc({
+                        sharedSecret,
+                        password: passwordOrKey,
+                        salt: header.salt,
+                        suiteId: pqcEnvelope.suiteId,
+                        kdfMode: 0x02,
+                        argonParams: opts.argonParams || {},
+                        keyfileBytes
+                    });
+                    await tryManifest(testKey);
                 } else {
-                    throw env0Err;
+                    if (typeof passwordOrKey !== 'string' || passwordOrKey.length === 0) {
+                        throw createOperationError('Password is required for Hybrid Post-Quantum vault.');
+                    }
+                    const candidateTiers = opts.iterations ? [opts.iterations] : [600000, 1200000, 2400000];
+                    for (const tierRounds of candidateTiers) {
+                        const testKey = await StreamCrypto.deriveMasterKeyPqc({
+                            sharedSecret,
+                            password: passwordOrKey,
+                            salt: header.salt,
+                            suiteId: pqcEnvelope.suiteId,
+                            kdfMode: 0x01,
+                            iterations: tierRounds,
+                            keyfileBytes
+                        });
+                        if (await tryManifest(testKey)) break;
+                    }
                 }
+            } finally {
+                if (sharedSecret) sharedSecret.fill(0);
+            }
+
+            if (!masterKey || !parsedRaw) {
+                throw lastAuthError || createOperationError('Failed to decrypt Post-Quantum vault manifest (wrong .zsk secret key, password, keyfile, or corrupted trailer)');
             }
         } else if (typeof passwordOrKey === 'string') {
             const StreamCrypto = getStreamCrypto();
@@ -1124,7 +1423,8 @@
             files: filesArray,
             header,
             masterKey,
-            isDuressDecoy
+            isDuressDecoy,
+            pqcEnvelope
         };
     }
 
@@ -1274,22 +1574,7 @@
         }
 
         // 2. Resolve Master CryptoKey
-        let masterKey;
-        if (passwordOrKey && typeof passwordOrKey === 'object' && passwordOrKey.algorithm) {
-            masterKey = passwordOrKey;
-        } else if (typeof passwordOrKey === 'string') {
-            const isArgon = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0 || opts.kdf === 'argon2id';
-            masterKey = isArgon
-                ? await StreamCrypto.deriveMasterKeyArgon2id(passwordOrKey, header.salt, opts.argonParams || {}, opts.keyfileBytes)
-                : await StreamCrypto.deriveMasterKey(
-                    passwordOrKey,
-                    header.salt,
-                    opts.iterations || 600000,
-                    opts.keyfileBytes
-                );
-        } else {
-            throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
-        }
+        const masterKey = await resolveV3MasterKey(vaultSource, header, passwordOrKey, opts);
 
         // 3. Compute chunk span & vault offsets
         const chunkSize = header.chunkSize || DEFAULT_CHUNK_SIZE;
@@ -1495,22 +1780,7 @@
         }
 
         // 2. Resolve Master CryptoKey
-        let masterKey;
-        if (actualKey && typeof actualKey === 'object' && actualKey.algorithm) {
-            masterKey = actualKey;
-        } else if (typeof actualKey === 'string') {
-            const isArgon = (header.flags & FLAG_ARGON2ID) !== 0 || opts.kdf === 'argon2id';
-            masterKey = isArgon
-                ? await StreamCrypto.deriveMasterKeyArgon2id(actualKey, header.salt, opts.argonParams || {}, opts.keyfileBytes || null)
-                : await StreamCrypto.deriveMasterKey(
-                    actualKey,
-                    header.salt,
-                    opts.iterations || 600000,
-                    opts.keyfileBytes || null
-                );
-        } else {
-            throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
-        }
+        const masterKey = await resolveV3MasterKey(vaultSource, header, actualKey, opts);
 
         const chunkSize = header.chunkSize || DEFAULT_CHUNK_SIZE;
         const totalFramedChunkSize = chunkSize + 20;
@@ -1701,22 +1971,7 @@
             throw createOperationError(`Deep chunk verification is only supported for v3 streaming vaults (found v${header.version})`);
         }
 
-        let masterKey;
-        if (passwordOrKey && typeof passwordOrKey === 'object' && passwordOrKey.algorithm) {
-            masterKey = passwordOrKey;
-        } else if (typeof passwordOrKey === 'string') {
-            const isArgon = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0 || opts.kdf === 'argon2id';
-            masterKey = isArgon
-                ? await StreamCrypto.deriveMasterKeyArgon2id(passwordOrKey, header.salt, opts.argonParams || {}, opts.keyfileBytes)
-                : await StreamCrypto.deriveMasterKey(
-                    passwordOrKey,
-                    header.salt,
-                    opts.iterations || 600000,
-                    opts.keyfileBytes
-                );
-        } else {
-            throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
-        }
+        const masterKey = await resolveV3MasterKey(vaultSource, header, passwordOrKey, opts);
 
         const chunkSize = header.chunkSize || DEFAULT_CHUNK_SIZE;
         const totalFramedChunkSize = chunkSize + CHUNK_FRAME_OVERHEAD;
@@ -1793,27 +2048,15 @@
         const headerBytes = await readRange(vaultSource, 0, V3_HEADER_SIZE);
         const header = await parseVaultHeader(headerBytes, opts);
 
-        let masterKey;
-        if (passwordOrKey && typeof passwordOrKey === 'object' && passwordOrKey.algorithm) {
-            masterKey = passwordOrKey;
-        } else if (typeof passwordOrKey === 'string') {
-            const isArgon = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0 || opts.kdf === 'argon2id';
-            masterKey = isArgon
-                ? await StreamCrypto.deriveMasterKeyArgon2id(passwordOrKey, header.salt, opts.argonParams || {}, opts.keyfileBytes)
-                : await StreamCrypto.deriveMasterKey(
-                    passwordOrKey,
-                    header.salt,
-                    opts.iterations || 600000,
-                    opts.keyfileBytes
-                );
-        } else {
-            throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
-        }
+        const masterKey = await resolveV3MasterKey(vaultSource, header, passwordOrKey, {
+            ...opts,
+            allowFallbackOnManifestFail: true
+        });
 
         // Try reading manifest
         let manifest = null;
         try {
-            manifest = await readVaultManifest(vaultSource, masterKey, opts.keyfileBytes);
+            manifest = await readVaultManifest(vaultSource, masterKey, opts);
         } catch (err) {
             console.warn('[StreamUnpacker.salvageVault] Manifest reading failed:', err);
         }
@@ -2091,27 +2334,12 @@
                 throw createOperationError(`Streaming decryptor requires v3 vault container, got v${header.version}`);
             }
 
-            if (header.hasKeyfile && !opts.keyfileBytes && !(passwordOrKey instanceof CryptoKey)) {
+            if (header.hasKeyfile && !opts.keyfileBytes && !isCryptoKeyObject(passwordOrKey)) {
                 throw createOperationError('This v3 vault was encrypted with a keyfile. Please provide the keyfile.');
             }
 
-            // 2. Derive master key if string password provided
-            let masterKey;
-            if (passwordOrKey && typeof passwordOrKey === 'object' && passwordOrKey.algorithm) {
-                masterKey = passwordOrKey;
-            } else if (typeof passwordOrKey === 'string') {
-                const isArgon = (header.flags & FLAG_ARGON2ID) !== 0 || opts.kdf === 'argon2id';
-                masterKey = isArgon
-                    ? await StreamCrypto.deriveMasterKeyArgon2id(passwordOrKey, header.salt, opts.argonParams || {}, opts.keyfileBytes)
-                    : await StreamCrypto.deriveMasterKey(
-                        passwordOrKey,
-                        header.salt,
-                        opts.iterations || 600000,
-                        opts.keyfileBytes
-                    );
-            } else {
-                throw new TypeError('passwordOrKey must be a string password or AES-GCM CryptoKey');
-            }
+            // 2. Derive master key if string password or PQC key provided
+            const masterKey = await resolveV3MasterKey(vaultStream, header, passwordOrKey, opts);
 
             if (typeof opts.onHeader === 'function') {
                 opts.onHeader(header);
@@ -2245,6 +2473,15 @@
         }
 
         if (version === 3) {
+            let effectivePasswordOrKey = password;
+            if (!isCryptoKeyObject(password)) {
+                const headerBytes = await readRange(vaultSource, 0, V3_HEADER_SIZE);
+                const header = await parseVaultHeader(headerBytes, opts);
+                if (header.hasPqc) {
+                    effectivePasswordOrKey = await resolveV3MasterKey(vaultSource, header, password, opts);
+                }
+            }
+
             // If vaultSource is already an in-memory buffer or File, stream-decrypt to Uint8Array
             let stream;
             if (vaultSource && typeof vaultSource.stream === 'function') {
@@ -2259,7 +2496,7 @@
                 });
             }
 
-            const decryptStream = createStreamingVaultDecryptor(stream, password, opts);
+            const decryptStream = createStreamingVaultDecryptor(stream, effectivePasswordOrKey, opts);
             const reader = decryptStream.getReader();
             const chunks = [];
             let totalLen = 0;
@@ -2305,6 +2542,7 @@
         FLAG_KEYFILE,
         FLAG_DURESS,
         FLAG_ARGON2ID,
+        FLAG_PQC,
 
         // CRC-32 & Decompression Primitives
         CRC32,
@@ -2326,6 +2564,8 @@
         // Manifest Reading & Instant Browsing
         parseManifestEnvelope,
         readVaultManifest,
+        resolveV3MasterKey,
+        isCryptoKeyObject,
         sanitizeEntryPath,
 
         // Selective Extraction

@@ -483,20 +483,39 @@
     }
 
     // ── 4. Form Password Reveal Toggle Accessibility ──────────────────
+    function getPasswordToggleLabels(btn) {
+        if (!btn.dataset.labelShow || !btn.dataset.labelHide) {
+            const raw = (btn.getAttribute('aria-label') || 'Show password').trim();
+            if (/^hide\s+/i.test(raw)) {
+                btn.dataset.labelHide = btn.dataset.labelHide || raw;
+                btn.dataset.labelShow = btn.dataset.labelShow || raw.replace(/^hide\s+/i, 'Show ');
+            } else if (/^show\s+/i.test(raw)) {
+                btn.dataset.labelShow = btn.dataset.labelShow || raw;
+                btn.dataset.labelHide = btn.dataset.labelHide || raw.replace(/^show\s+/i, 'Hide ');
+            } else {
+                btn.dataset.labelShow = btn.dataset.labelShow || 'Show password';
+                btn.dataset.labelHide = btn.dataset.labelHide || 'Hide password';
+            }
+        }
+        return { show: btn.dataset.labelShow, hide: btn.dataset.labelHide };
+    }
+
     function setupPasswordToggleA11y(btnId, inputId) {
         const btn = document.getElementById(btnId);
         const input = document.getElementById(inputId);
         if (!btn || !input) return;
 
+        const labels = getPasswordToggleLabels(btn);
         btn.setAttribute('aria-pressed', input.type === 'text' ? 'true' : 'false');
-        btn.setAttribute('aria-label', input.type === 'text' ? 'Hide password' : 'Show password');
+        btn.setAttribute('aria-label', input.type === 'text' ? labels.hide : labels.show);
 
         btn.addEventListener('click', () => {
             // Update ARIA states on toggle click
             setTimeout(() => {
                 const isPlain = input.type === 'text';
+                const currentLabels = getPasswordToggleLabels(btn);
                 btn.setAttribute('aria-pressed', isPlain ? 'true' : 'false');
-                btn.setAttribute('aria-label', isPlain ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-label', isPlain ? currentLabels.hide : currentLabels.show);
             }, 50);
         });
     }
@@ -507,7 +526,7 @@
         'vault-explorer-modal', 'vault-media-modal', 'media-hotkeys-modal',
         'vault-image-modal', 'vault-text-modal', 'pw-save-modal', 'usb-backup-modal',
         'paper-safe-modal', 'qr-scanner-modal', 'install-pwa-modal', 'vault-health-modal',
-        'vault-salvage-modal', 'pw-generator-modal'
+        'vault-salvage-modal', 'pw-generator-modal', 'pqc-keygen-modal'
     ];
 
     function initModalObservers() {
@@ -539,16 +558,18 @@
             const input = targetId ? document.getElementById(targetId) : null;
             if (!input) return;
 
+            const labels = getPasswordToggleLabels(btn);
             btn.setAttribute('aria-pressed', input.type === 'text' ? 'true' : 'false');
-            btn.setAttribute('aria-label', input.type === 'text' ? 'Hide password' : 'Show password');
+            btn.setAttribute('aria-label', input.type === 'text' ? labels.hide : labels.show);
 
             if (!btn._a11yWired) {
                 btn._a11yWired = true;
                 btn.addEventListener('click', () => {
                     setTimeout(() => {
                         const isPlain = input.type === 'text';
+                        const currentLabels = getPasswordToggleLabels(btn);
                         btn.setAttribute('aria-pressed', isPlain ? 'true' : 'false');
-                        btn.setAttribute('aria-label', isPlain ? 'Hide password' : 'Show password');
+                        btn.setAttribute('aria-label', isPlain ? currentLabels.hide : currentLabels.show);
                     }, 20);
                 });
             }

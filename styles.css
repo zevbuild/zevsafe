@@ -2290,6 +2290,12 @@ body {
     /* Bigger toggle */
     .toggle-pw { font-size: 1.1rem; right: 0.9rem; }
 
+    /* Ensure keyfile clear button meets phone touch target minimum */
+    .btn-keyfile-clear {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
     /* Hide how section on very small phones */
     .how-section { display: none; }
 
@@ -2887,7 +2893,7 @@ body {
 }
 
 .light-theme .field-input::placeholder {
-    color: #94a3b8;
+    color: #64748b;
 }
 
 .light-theme .field-input:focus {
@@ -3828,7 +3834,7 @@ body {
 .btn-keyfile--generate {
     background: rgba(245, 158, 11, 0.1);
     border-color: rgba(245, 158, 11, 0.3);
-    color: #f59e0b;
+    color: var(--warn);
 }
 .btn-keyfile--generate:hover {
     background: rgba(245, 158, 11, 0.2);
@@ -3853,7 +3859,7 @@ body {
     border-radius: 50%;
     background: rgba(244, 63, 94, 0.1);
     border: 1px solid rgba(244, 63, 94, 0.25);
-    color: var(--danger);
+    color: #fb7185;
     font-size: 0.8rem;
     cursor: pointer;
     display: flex;
@@ -3917,6 +3923,13 @@ body {
 }
 .light-theme .btn-keyfile--teal {
     background: rgba(20, 184, 166, 0.06);
+}
+.light-theme .btn-keyfile--generate {
+    color: #92400e;
+    border-color: rgba(146, 64, 14, 0.35);
+}
+.light-theme .btn-keyfile-clear {
+    color: var(--danger);
 }
 
 
@@ -8309,7 +8322,7 @@ body {
 .style-decrypt-polyglot-badge { display:none; margin-top: 0.4rem; background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
 .style-duress-options { display: none; margin-top: 0.75rem; flex-direction: column; gap: 0.6rem; }
 .style-duress-panel { margin-top: 0.6rem; border: 1px dashed rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.05); border-radius: 8px; padding: 0.75rem; }
-.style-encrypt-kdf-select { cursor: pointer; background: var(--bg-card); color: var(--text); }
+.style-encrypt-kdf-select { cursor: pointer; background: var(--bg-card); color: var(--text); padding-left: 0.75rem; padding-right: 1.75rem; appearance: auto; -webkit-appearance: menulist; }
 .style-gen-entropy-badge { font-size: 0.75rem; font-weight: 700; color: #34d399; background: rgba(52, 211, 153, 0.12); padding: 2px 8px; border-radius: 12px; }
 .style-gen-length-slider { flex:1; cursor: pointer; }
 .style-gen-output-display { font-family: monospace; font-size: 0.95rem; font-weight: 600; }
@@ -9356,6 +9369,14 @@ html {
     #btn-paste-qr-clipboard {
         min-height: 44px;
         min-width: 44px;
+    }
+}
+
+@media (max-width: 820px) {
+    .light-theme .vault-card,
+    .light-theme .card-inner,
+    .light-theme .navbar {
+        background: rgba(255, 255, 255, 0.96) !important;
     }
 }
 
@@ -10444,4 +10465,113 @@ html {
 .paper-safe-sheet-preview * {
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+/* ── Post-Quantum Cryptography (ML-KEM-1024 / FIPS 203) Opt-In Panels ── */
+.style-pqc-panel {
+    margin-top: 0.6rem;
+    border: 1px dashed rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.05);
+    border-radius: 8px;
+    padding: 0.75rem;
+}
+
+.style-pqc-options {
+    display: none;
+    margin-top: 0.65rem;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.style-pqc-options.is-visible {
+    display: flex;
+}
+
+.style-pqc-hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.style-pqc-fp-badge {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    box-sizing: border-box;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    letter-spacing: 0.03em;
+}
+
+.style-decrypt-pqc-panel {
+    margin-top: 0.6rem;
+    margin-bottom: 0.75rem;
+    border: 1px dashed rgba(20, 184, 166, 0.5);
+    background: rgba(20, 184, 166, 0.07);
+    border-radius: 8px;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.style-pqc-modal {
+    max-width: 480px;
+}
+
+.style-pqc-modal-result {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.82rem;
+    color: #34d399;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.style-pqc-modal-fp {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.style-pqc-dl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.style-pqc-dl-btn {
+    flex: 1 1 170px;
+    font-size: 0.78rem;
+    padding: 0.5rem 0.75rem;
+    justify-content: center;
+}
+
+.light-theme .style-pqc-fp-badge {
+    color: #0369a1;
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.35);
+}
+
+.light-theme .style-pqc-modal-result {
+    color: #065f46;
+}
+
+.light-theme .style-pqc-modal-fp {
+    color: #0f172a;
 }

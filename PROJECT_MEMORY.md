@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.27.2` (Service Worker internal `v2026.12.27.1`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.27.3` (Service Worker internal `v2026.12.27.2`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -30,7 +30,7 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 |---|---|---|---|---|
 | `0..3` | 4 B | ASCII | `MAGIC` | `ZV3\0` (`0x5A 0x56 0x33 0x00`) |
 | `4` | 1 B | Uint8 | `VERSION` | `0x03` (Container format version 3) |
-| `5` | 1 B | Uint8 | `FLAGS` | Bit 0 (`0x01`): Keyfile 2FA active; Bit 1 (`0x02`): Duress Decoy (suppressed); Bit 2 (`0x04`): Argon2id KDF active (`V3_FLAG_ARGON2ID`) |
+| `5` | 1 B | Uint8 | `FLAGS` | Bit 0 (`0x01`): Keyfile 2FA active; Bit 1 (`0x02`): Duress Decoy (suppressed); Bit 2 (`0x04`): Argon2id KDF active (`V3_FLAG_ARGON2ID`); Bit 3 (`0x08`): Post-Quantum ML-KEM-1024 Envelope (`V3_FLAG_PQC`) |
 | `6..9` | 4 B | Uint32 BE | `CHUNK_SIZE` | `4,194,304` bytes (4 MB default) |
 | `10..41` | 32 B | Raw Bytes | `SALT` | 32-byte CSPRNG salt for Argon2id (64MB) or PBKDF2-HMAC-SHA512 (600k–2.4M rounds) |
 | `42..48` | 7 B | Raw Bytes | `BASE_IV_PREFIX` | 7-byte CSPRNG base IV prefix |
@@ -43,6 +43,8 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 * **Chunk AAD Layout (42 B):** `Magic(4B) ‖ Version(1B) ‖ Salt(32B) ‖ Uint32BE(chunkIndex)(4B) ‖ isLast(1B)`.
 * **Chunk Wire Framing:** `[PlaintextLength(4B BE) ‖ Ciphertext(N) ‖ GCM_Tag(16B)]`.
 * **Tail Manifest Envelope (48 B header):** `[Salt(32B) ‖ IV(12B) ‖ PlainLen(4B BE) ‖ Ciphertext(M) ‖ Tag(16B)]`.
+* **Optional Post-Quantum Envelope (`V3_FLAG_PQC = 0x08`, `js/ml-kem.js`, `js/pqc-envelope.js`):** When flag bit 3 is set, `MANIFEST_OFFSET` points to a 1,586-byte `PQ1\0` envelope (`Magic(4B) ‖ Version(1B) ‖ SuiteID(1B) ‖ KdfMode(1B) ‖ Reserved(1B) ‖ CtLen(2B BE) ‖ KeyFp(8B) ‖ ML-KEM-1024 Ciphertext(1568B)`) immediately followed by the standard encrypted tail manifest envelope. Combined via `HKDF-SHA512` (using `SHA-512` for optional keyfile mixing). Armored `.zpk` public keys and Argon2id + AES-256-GCM encrypted `.zsk` secret keys keep default workflows and legacy vaults untouched. Pure JS (zero WASM, preserves strict `script-src 'self'` CSP).
+* **PQC Hardening & Fix Pass (`v2026.12.27.2`):** Enforced strict `PQ1\0` / `ZSK1` / FIPS 203 bounds (`suiteId <-> kdfMode` pairings, reserved bytes `=== 0x00`, `ekPKE` modulus & `h` hash checks in `.zsk` encrypt/decrypt, `ZSK1` Argon2id `m` in `[65536, 262144]` with fixed `t=3, p=4`, PBKDF2 `[100000, 10000000]`, `MAX_PBKDF2_ITERATIONS`, reserved container flags rejected, strict `ArrayBuffer`/`DataView`/TypedArray normalization, canonical Base64 & header-scoped armor parsing), removed duplicate `deriveMasterKeyPqc`, added worker-offloaded `ARGON2ID_HASH` (`js/crypto-worker.js`) + `options.deriveRawKey` (`js/pqc-envelope.js`), unified `StreamUnpacker.resolveV3MasterKey` across all 6 unpacker APIs with `CryptoKey` duck-typing, fixed Duress Decoy (Pure PQC rejected; Hybrid + 2FA Envelope 1 fixed), buffered `coverBytes`, `INIT_SESSION` PQC/`keyDerived`, `DataCloneError` fallback, and error-path zeroization, and upgraded `#pqc-keygen-modal` (`pw-modal`, `MODAL_IDS` focus trap/`Escape`, explicit `.zpk`/`.zsk` download buttons, no-downgrade `reEncryptVaultToZev`, race-safe header peek, contrast/mobile CSS fixes).
 
 ---
 
@@ -1078,6 +1080,8 @@ Whenever ANY code or documentation is touched, run the automated test suites and
 # === Cryptographic Streaming & Core Pipeline Suites ===
 node test/crypto/test-argon2id.js                  #   8 tests: RFC 9106 Argon2id KAT & Zeroization
 node test/crypto/test-argon2id-vault.js            #   4 tests: Argon2id Vault Packaging & Unpacker Auto-Resolution
+node test/crypto/test-pqc-mlkem.js                 #  30 tests: FIPS 202/203 KATs, OpenSSL 3.5 Interop, ZSK1/PQ1\0/Armor/Header Hardening
+node test/crypto/test-pqc-streaming.js             #  15 tests: V3_FLAG_PQC (0x08) Streaming, Duress+2FA, ARGON2ID_HASH, Polyglot & Zeroization
 node test/veracrypt/test-veracrypt-xts.js          #  10 tests: FIPS-197 AES-256 & IEEE 1619 XTS Vectors
 node test/veracrypt/test-veracrypt-core.js         #  15 tests: VeraCrypt Keyfiles, PBKDF2/PIM & v5 Headers
 node test/veracrypt/test-veracrypt-fat.js          #  16 tests: VeraCrypt fatfs-wasm FAT/exFAT/NTFS & Volume Round-Trips

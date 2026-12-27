@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.27.2",
+  "tag": "v2026.12.27.3",
   "branch": "main",
-  "commit": "d8f27fe98df2db4051c8542cd62c4308c088c281",
-  "releasedAt": "2026-12-27T10:36:28Z",
-  "summary": "Fix single-file encrypt picker on mobile drop zone"
+  "commit": "30b517974b7ede5ee0b7660caab87e0102eddd4b",
+  "releasedAt": "2026-12-27T12:13:50Z",
+  "summary": "Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes"
 }

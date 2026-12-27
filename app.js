@@ -995,6 +995,8 @@ document.addEventListener('DOMContentLoaded', initDuressUI);
 
 async function onDecryptSelected(files) {
     if (!files || files.length === 0) return;
+    const seq = ++decryptSelectSeq;
+    resetDecryptPqcState();
     let file = files[0];
     selectedDecryptFile = file;
     const decryptCredNameInput = document.getElementById('decrypt-credential-vault-name');
@@ -1005,6 +1007,7 @@ async function onDecryptSelected(files) {
     // Check for Steganographic Polyglot Media Camouflage
     try {
         const polyglotOffset = await StreamUnpacker.findPolyglotVaultOffset(file);
+        if (seq !== decryptSelectSeq) return;
         const polyBadge = document.getElementById('decrypt-polyglot-badge');
         if (polyglotOffset > 0) {
             log(`🎭 Steganographic Polyglot Media Detected! Embedded vault container located at byte offset ${polyglotOffset.toLocaleString()}.`, 'success');
@@ -1019,6 +1022,7 @@ async function onDecryptSelected(files) {
             if (polyBadge) polyBadge.style.display = 'none';
         }
     } catch (err) {
+        if (seq !== decryptSelectSeq) return;
         console.warn('[Polyglot Check Error]', err);
     }
 
@@ -1035,21 +1039,40 @@ async function onDecryptSelected(files) {
     log(`Vault file "${selectedDecryptFile.name}" selected (${formatBytes(selectedDecryptFile.size || 0)}).`, 'info');
     showProgress();
 
+    // Auto-detect Post-Quantum ML-KEM-1024 header flag (0x08) & surface .zsk unlock panel only when needed
+    await inspectSelectedDecryptPqcHeader(selectedDecryptFile, seq);
+    if (seq !== decryptSelectSeq) return;
+
     // Auto-decrypt trigger if password was loaded via QR scan (or pending auto-decrypt)
     const pwdInput = document.getElementById('decrypt-password');
     if (pendingAutoDecryptOnSelect || (activeScannedPaperSafe && activeScannedPaperSafe.password && pwdInput && pwdInput.value)) {
         pendingAutoDecryptOnSelect = false;
-        showToast(`⚡ Master Key ready! Decrypting "${selectedDecryptFile.name}"...`, 'success');
-        setTimeout(() => {
-            const btn = document.getElementById('btn-decrypt');
-            if (btn && !btn.disabled) btn.click();
-        }, 200);
+        if (detectedDecryptPqc) {
+            showToast('Post-Quantum vault detected: load your .zsk secret key and passphrase before opening.', 'info');
+            const skPwEl = document.getElementById('decrypt-pqc-sk-password');
+            const pqcPanel = document.getElementById('decrypt-pqc-panel');
+            if (selectedPqcSecretKeyArmor && skPwEl) {
+                skPwEl.focus();
+            } else if (pqcPanel) {
+                pqcPanel.focus();
+            }
+        } else {
+            showToast(`⚡ Master Key ready! Decrypting "${selectedDecryptFile.name}"...`, 'success');
+            setTimeout(() => {
+                const btn = document.getElementById('btn-decrypt');
+                if (btn && !btn.disabled) btn.click();
+            }, 200);
+        }
     }
 }
 
 function clearDecryptSelection() {
+    decryptSelectSeq++;
     selectedDecryptFile = null;
     pendingAutoDecryptOnSelect = false;
+    resetDecryptPqcState();
+    const btnDec = document.getElementById('btn-decrypt');
+    if (btnDec) btnDec.disabled = false;
     const decryptCredNameClr = document.getElementById('decrypt-credential-vault-name');
     if (decryptCredNameClr) decryptCredNameClr.value = '';
     const decryptCredPwdClr = document.getElementById('decrypt-credential-vault-password');
@@ -1281,6 +1304,14 @@ initNavToolsDropdown();
 // SHOW / HIDE PASSWORD TOGGLE
 // ============================================
 document.querySelectorAll('.toggle-pw').forEach(btn => {
+    const rawLabel = (btn.getAttribute('aria-label') || 'Show password').trim();
+    if (!btn.dataset.labelShow) {
+        btn.dataset.labelShow = /^hide\s+/i.test(rawLabel) ? rawLabel.replace(/^hide\s+/i, 'Show ') : rawLabel;
+    }
+    if (!btn.dataset.labelHide) {
+        btn.dataset.labelHide = /^show\s+/i.test(rawLabel) ? rawLabel.replace(/^show\s+/i, 'Hide ') : rawLabel;
+    }
+    if (!/^hide\s+/i.test(btn.dataset.labelHide)) btn.dataset.labelHide = 'Hide password';
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const targetId = btn.dataset.target;
@@ -1289,11 +1320,13 @@ document.querySelectorAll('.toggle-pw').forEach(btn => {
         if (input.type === 'password') {
             input.type = 'text';
             btn.textContent = '🙈';
-            btn.setAttribute('aria-label', 'Hide password');
+            btn.setAttribute('aria-pressed', 'true');
+            btn.setAttribute('aria-label', btn.dataset.labelHide);
         } else {
             input.type = 'password';
             btn.textContent = '👁';
-            btn.setAttribute('aria-label', 'Show password');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-label', btn.dataset.labelShow);
         }
     });
 });
@@ -2010,11 +2043,20 @@ function buildPasswordRecoveryText(record) {
     const versionLine  = record.version       || 'v3 streaming';
     const folderLine   = record.folderName    || 'ZevSafe vault';
     const vaultLine    = record.vaultFilename || `${folderLine}.zsafe`;
-    const passwordLine = record.password      || '(not recorded)';
+    const passwordLine = record.pqcMode === 'pure'
+        ? '(Not used — Pure ML-KEM-1024 public-key vault; decrypt with your .zsk secret key + passphrase)'
+        : (record.password || '(not recorded)');
 
     // ── KDF / cryptographic details ────────────────────────────────────────
     let kdfLine = '';
-    if (record.kdf === 'argon2id') {
+    if (record.pqcMode === 'pure') {
+        kdfLine = NL + `KDF: Pure ML-KEM-1024 (FIPS 203 · no password KDF)${record.pqcFingerprint ? ` · Key ID: ${record.pqcFingerprint}` : ''}`;
+    } else if (record.pqcMode === 'hybrid') {
+        const baseKdf = record.kdf === 'argon2id'
+            ? 'Argon2id (RFC 9106 · 64 MB RAM)'
+            : `PBKDF2-SHA512 · ${(record.kdfIterations || 600000).toLocaleString()} rounds`;
+        kdfLine = NL + `KDF: Hybrid ML-KEM-1024 (FIPS 203${record.pqcFingerprint ? ` · Key ID: ${record.pqcFingerprint}` : ''}) + ${baseKdf}`;
+    } else if (record.kdf === 'argon2id') {
         kdfLine = NL + 'KDF: Argon2id (RFC 9106 · 64 MB RAM · GPU/ASIC-immune)';
     } else if (record.kdfIterations) {
         kdfLine = NL + `KDF: PBKDF2-SHA512 · ${record.kdfIterations.toLocaleString()} rounds`;
@@ -2030,7 +2072,7 @@ function buildPasswordRecoveryText(record) {
             `File name: ${record.keyfileName || 'Selected keyfile'}`,
             `SHA-256 fingerprint: ${record.keyfileFingerprint || 'Unavailable'}`
           ].join(NL)
-        : 'Status: None (password-only vault)';
+        : (record.pqcMode === 'pure' ? 'Status: None (ML-KEM-1024 .zsk secret key required)' : 'Status: None (password-only vault)');
 
     return [
         '================================================',
@@ -2058,7 +2100,9 @@ function buildPasswordRecoveryText(record) {
         '── Storage Instructions ────────────────────────',
         '• Print this sheet and store it in a secure physical location.',
         '• Keep it SEPARATE from the encrypted vault file.',
-        '• Anyone with this password (+ keyfile if required) can decrypt.',
+        record.pqcMode === 'pure'
+            ? '• Keep your encrypted .zsk secret key and its passphrase backed up separately.'
+            : '• Anyone with this password (+ keyfile if required) can decrypt.',
         '• ZevSafe has no server, no cloud, no recovery backdoor.',
         '',
         '================================================',
@@ -2067,7 +2111,7 @@ function buildPasswordRecoveryText(record) {
 }
 
 function downloadPasswordRecoverySheet(record = lastPasswordRecoveryRecord) {
-    if (!record || !record.password) {
+    if (!record || (!record.password && record.pqcMode !== 'pure')) {
         showToast('No password recovery details are available yet. Encrypt a folder first.', 'info');
         return;
     }
@@ -2080,7 +2124,7 @@ function downloadPasswordRecoverySheet(record = lastPasswordRecoveryRecord) {
 }
 
 function printPasswordRecoverySheet(record = lastPasswordRecoveryRecord) {
-    if (!record || !record.password) {
+    if (!record || (!record.password && record.pqcMode !== 'pure')) {
         showToast('No password recovery details are available yet. Encrypt a folder first.', 'info');
         return;
     }
@@ -2644,34 +2688,68 @@ btnEncrypt.addEventListener('click', async () => {
 
     const password = encryptPassword.value;
     const confirm  = encryptConfirm.value;
+    const pqcModeSelect = document.getElementById('encrypt-pqc-mode');
+    const pqcMode = pqcModeSelect ? pqcModeSelect.value : 'off';
+    const isPqcActive = (pqcMode === 'hybrid' || pqcMode === 'pure');
+    const isPurePqc = (pqcMode === 'pure');
+    const effectivePassword = isPurePqc ? '' : password;
 
-    if (!password) {
-        shakeField('encrypt-password');
-        showToast('Please enter a password or PIN for your vault.', 'warning');
-        return;
-    }
-    if (password.length < 4) {
-        shakeField('encrypt-password');
-        showToast('Password must be at least 4 characters or digits long.', 'warning');
-        return;
-    }
-    if (password !== confirm) {
-        shakeField('encrypt-confirm');
-        showToast('Passwords do not match. Please re-enter to confirm.', 'warning');
+    if (isPqcActive && !selectedPqcPublicKey) {
+        shakeField('pqc-panel');
+        showToast('Please load a .zpk public key (or click Generate PQ Keypair).', 'warning');
         return;
     }
 
-    // Detect whether v2 mode is active (default: v2 Standard)
+    const duressToggle = document.getElementById('duress-mode-toggle');
+    const isDuressActive = !!(duressToggle && duressToggle.checked);
+    if (isPurePqc && isDuressActive) {
+        shakeField('duress-panel');
+        showToast('Duress Decoy Vault cannot be combined with Pure Public-Key (ML-KEM-1024) mode. Use Hybrid mode or disable Duress.', 'warning');
+        return;
+    }
+
+    if (!isPurePqc) {
+        if (!password) {
+            shakeField('encrypt-password');
+            showToast('Please enter a password or PIN for your vault.', 'warning');
+            return;
+        }
+        if (password.length < 4) {
+            shakeField('encrypt-password');
+            showToast('Password must be at least 4 characters or digits long.', 'warning');
+            return;
+        }
+        if (password !== confirm) {
+            shakeField('encrypt-confirm');
+            showToast('Passwords do not match. Please re-enter to confirm.', 'warning');
+            return;
+        }
+    }
+
+    // Detect whether v2 mode is active (default: v2 Standard / v3 streaming)
     const v2Toggle = document.getElementById('v2-mode-toggle');
     const useV2    = v2Toggle ? v2Toggle.checked : true;
+    if (isPqcActive && (!useV2 || typeof WorkerBridge === 'undefined')) {
+        showToast('Post-Quantum ML-KEM-1024 encryption requires v3 streaming mode and Web Worker support. Refusing downgrade to legacy format.', 'error');
+        return;
+    }
+
+    const kdfValSelected = document.getElementById('encrypt-kdf-select')?.value || '600000';
+    const isArgon2idSelected = (kdfValSelected === 'argon2id');
+    const kdfIterationsSelected = isArgon2idSelected ? 600000 : parseInt(kdfValSelected, 10);
+
     const recoveryRecord = {
         folderName: selectedEncryptFolderName || 'ZevSafe vault',
         vaultFilename: '',
-        version: useV2 ? 'v2 standard' : 'v1 legacy',
-        password,
+        version: useV2 ? 'v3 streaming (5 GB)' : 'v1 legacy',
+        password: effectivePassword,
         keyfileRequired: false,
         keyfileName: '',
-        keyfileFingerprint: ''
+        keyfileFingerprint: '',
+        kdf: isPurePqc ? 'none' : (isArgon2idSelected ? 'argon2id' : 'pbkdf2'),
+        kdfIterations: kdfIterationsSelected,
+        pqcMode,
+        pqcFingerprint: isPqcActive ? selectedPqcPublicKeyFp : ''
     };
 
     const encBtnContent = btnEncrypt.querySelector('.btn-content');
@@ -2684,15 +2762,20 @@ btnEncrypt.addEventListener('click', async () => {
     resetProgress();
     ProgressTracker.reset('encrypt');  // ← stage tracker init
     showProgress(true);
-    log(`Starting ${useV2 ? 'v2 (Standard)' : 'v1 (Legacy)'} encryption of "${selectedEncryptFolderName}" (${selectedEncryptFiles.length} files)...`, 'info');
-    if (useV2) log('🔒 v2 Standard mode: PBKDF2-SHA512 · 600,000 iterations · 32-byte salt · AES-256-GCM' + (v2KeyfileEncrypt ? ' · Keyfile active' : ''), 'info');
+    log(`Starting ${useV2 ? 'v3 (Streaming)' : 'v1 (Legacy)'} encryption of "${selectedEncryptFolderName}" (${selectedEncryptFiles.length} files)...`, 'info');
+    if (useV2) {
+        const modeDesc = isPurePqc
+            ? `Pure ML-KEM-1024 (FIPS 203 · Key ID: ${selectedPqcPublicKeyFp || 'loaded'})`
+            : (pqcMode === 'hybrid'
+                ? `Hybrid ML-KEM-1024 (Key ID: ${selectedPqcPublicKeyFp || 'loaded'}) + ${isArgon2idSelected ? 'Argon2id · 64 MB RAM' : `PBKDF2-SHA512 · ${kdfIterationsSelected.toLocaleString()} iterations`}`
+                : (isArgon2idSelected ? 'Argon2id · 64 MB RAM · 3 passes · 4 lanes' : `PBKDF2-SHA512 · ${kdfIterationsSelected.toLocaleString()} iterations`));
+        log(`🔒 v3 mode: ${modeDesc} · 32-byte salt · AES-256-GCM` + (v2KeyfileEncrypt ? ' · Keyfile active' : ''), 'info');
+    }
     updateProgress('Compressing folder...', 0);
 
     // Pre-calculate total original size for tracker
     const _origTotalBytes = selectedEncryptFiles.reduce((sum, f) => sum + f.size, 0);
     // Validate Duress Decoy options if active
-    const duressToggle = document.getElementById('duress-mode-toggle');
-    const isDuressActive = !!(duressToggle && duressToggle.checked);
     let duressDecoyOptions = null;
 
     if (isDuressActive) {
@@ -2717,7 +2800,7 @@ btnEncrypt.addEventListener('click', async () => {
             if (encBtnContent) encBtnContent.textContent = encOrigText;
             return;
         }
-        if (dPw === password) {
+        if (dPw === effectivePassword) {
             shakeField('duress-password');
             showToast('Decoy password must be different from Master password!', 'warning');
             btnEncrypt.disabled = false;
@@ -2743,16 +2826,17 @@ btnEncrypt.addEventListener('click', async () => {
     try {
         if (useV2 && typeof WorkerBridge !== 'undefined') {
             // ── V3 5 GB STREAMING ENCRYPTION PIPELINE (Low-RAM Web Worker) ────────
-            const kdfVal = document.getElementById('encrypt-kdf-select')?.value || '600000';
-            const isArgon2id = (kdfVal === 'argon2id');
-            const kdfIterations = isArgon2id ? 600000 : parseInt(kdfVal, 10);
-            const kdfTierName = isArgon2id
-                ? 'Ultra Security (Argon2id · 64MB RAM)'
-                : (kdfIterations === 2400000
-                    ? 'Maximum Security (PBKDF2 2.4M rounds)'
-                    : (kdfIterations === 1200000
-                        ? 'High Security (PBKDF2 1.2M rounds)'
-                        : 'Standard Security (PBKDF2 600k rounds)'));
+            const isArgon2id = isArgon2idSelected;
+            const kdfIterations = kdfIterationsSelected;
+            const kdfTierName = isPurePqc
+                ? `Pure ML-KEM-1024 (Key ID: ${selectedPqcPublicKeyFp || 'loaded'})`
+                : ((pqcMode === 'hybrid' ? `Hybrid ML-KEM-1024 (Key ID: ${selectedPqcPublicKeyFp || 'loaded'}) + ` : '') + (isArgon2id
+                    ? 'Ultra Security (Argon2id · 64MB RAM)'
+                    : (kdfIterations === 2400000
+                        ? 'Maximum Security (PBKDF2 2.4M rounds)'
+                        : (kdfIterations === 1200000
+                            ? 'High Security (PBKDF2 1.2M rounds)'
+                            : 'Standard Security (PBKDF2 600k rounds)'))));
 
             log(`Starting encryption (${selectedEncryptFiles.length} file(s), ${formatBytes(_origTotalBytes)})`, 'info');
             log(`Security: ${kdfTierName}` + (v2KeyfileEncrypt ? ' + Keyfile' : ''), 'info');
@@ -2815,7 +2899,7 @@ btnEncrypt.addEventListener('click', async () => {
             await new Promise((resolve, reject) => {
                 currentStreamingOp = WorkerBridge.startEncryption({
                     files: selectedEncryptFiles,
-                    password,
+                    password: effectivePassword,
                     keyfile: keyfileBytes,
                     options: {
                         writable: streamWriter ? (streamWriter.writable || streamWriter) : null,
@@ -2825,7 +2909,8 @@ btnEncrypt.addEventListener('click', async () => {
                         argonParams: { m: 65536, t: 3, p: 4 },
                         iterations: kdfIterations,
                         coverBytes: isPolyglot ? polyglotCoverBytes : null,
-                        duress: duressDecoyOptions
+                        duress: duressDecoyOptions,
+                        pqc: isPqcActive ? { mode: pqcMode, publicKey: selectedPqcPublicKey } : null
                     },
                     onProgress(telemetry) {
                         const { percent, stage, throughputMBs, etaSec } = telemetry;
@@ -2855,8 +2940,10 @@ btnEncrypt.addEventListener('click', async () => {
                             } else if (result.header && result.header.byteLength >= 42) {
                                 recoveryRecord.saltHex = bytesToHex(result.header.subarray(10, 42));
                             }
-                            recoveryRecord.kdf = isArgon2id ? 'argon2id' : 'pbkdf2';
+                            recoveryRecord.kdf = isPurePqc ? 'none' : (isArgon2id ? 'argon2id' : 'pbkdf2');
                             recoveryRecord.kdfIterations = kdfIterations;
+                            recoveryRecord.pqcMode = pqcMode;
+                            recoveryRecord.pqcFingerprint = isPqcActive ? selectedPqcPublicKeyFp : '';
                             if (streamWriter && typeof streamWriter.finalize === 'function') {
                                 await streamWriter.finalize();
                             } else if (result.vault) {
@@ -2883,8 +2970,8 @@ btnEncrypt.addEventListener('click', async () => {
 
             updateProgress('✅ Encryption complete!', 100);
             const autoSaveChk = document.getElementById('chk-auto-save-pwd');
-            if (autoSaveChk && autoSaveChk.checked && password) {
-                saveVaultCredential(filename || selectedEncryptFolderName, password);
+            if (autoSaveChk && autoSaveChk.checked && effectivePassword && !isPurePqc) {
+                saveVaultCredential(filename || selectedEncryptFolderName, effectivePassword);
             }
             showPasswordSavePrompt(recoveryRecord);
 
@@ -3048,8 +3135,8 @@ btnEncrypt.addEventListener('click', async () => {
 
         updateProgress('✅ Encryption complete!', 100);
         const autoSaveChkLegacy = document.getElementById('chk-auto-save-pwd');
-        if (autoSaveChkLegacy && autoSaveChkLegacy.checked && password) {
-            saveVaultCredential(filename || selectedEncryptFolderName, password);
+        if (autoSaveChkLegacy && autoSaveChkLegacy.checked && effectivePassword && !isPurePqc) {
+            saveVaultCredential(filename || selectedEncryptFolderName, effectivePassword);
         }
         showPasswordSavePrompt(recoveryRecord);
 
@@ -3083,10 +3170,25 @@ btnDecrypt.addEventListener('click', async () => {
     }
 
     const password = decryptPassword.value;
-    if (!password) {
+    const isPqcPureDecrypt = !!(detectedDecryptPqc && detectedDecryptPqc.kdfMode === 0x00);
+    const effectivePassword = isPqcPureDecrypt ? '' : password;
+    if (!isPqcPureDecrypt && !password) {
         shakeField('decrypt-password');
         showToast('Please enter your vault password or PIN.', 'warning');
         return;
+    }
+    if (detectedDecryptPqc) {
+        if (!selectedPqcSecretKeyArmor) {
+            shakeField('decrypt-pqc-panel');
+            showToast('Please select your .zsk Post-Quantum secret key file.', 'warning');
+            return;
+        }
+        const skPwInput = document.getElementById('decrypt-pqc-sk-password');
+        if (!skPwInput || !skPwInput.value) {
+            shakeField('decrypt-pqc-sk-password');
+            showToast('Please enter the passphrase for your .zsk secret key.', 'warning');
+            return;
+        }
     }
 
     const decBtnContent = btnDecrypt.querySelector('.btn-content');
@@ -3104,6 +3206,7 @@ btnDecrypt.addEventListener('click', async () => {
 
     let keyfileBytes = null;
     let keyfileHandedOff = false;
+    let unlockingZsk = false;
     try {
         // Read header first (57 bytes) to avoid loading multi-GB vault into arrayBuffer
         const headerSlice = await selectedDecryptFile.slice(0, 57).arrayBuffer();
@@ -3124,7 +3227,36 @@ btnDecrypt.addEventListener('click', async () => {
                 keyfileBytes = new Uint8Array(await v2KeyfileDecrypt.arrayBuffer());
             }
 
-            const catalog = await StreamUnpacker.readVaultManifest(selectedDecryptFile, password, keyfileBytes);
+            let pqcSecretKeyBytes = null;
+            let catalog;
+            const skPwEl = document.getElementById('decrypt-pqc-sk-password');
+            try {
+                if (detectedDecryptPqc && selectedPqcSecretKeyArmor && typeof PqcEnvelope !== 'undefined') {
+                    const skPw = skPwEl ? skPwEl.value : '';
+                    log(`🛡️ Unlocking ML-KEM-1024 secret key (Key ID: ${detectedDecryptPqc.keyFpFormatted})...`, 'info');
+                    updateProgress('Unlocking Post-Quantum secret key...', 18);
+                    unlockingZsk = true;
+                    const unlocked = await PqcEnvelope.decryptSecretKey(selectedPqcSecretKeyArmor, skPw, {
+                        deriveRawKey: runArgon2idInWorker
+                    });
+                    unlockingZsk = false;
+                    pqcSecretKeyBytes = unlocked.secretKey;
+                }
+
+                catalog = await StreamUnpacker.readVaultManifest(
+                    selectedDecryptFile,
+                    effectivePassword,
+                    keyfileBytes,
+                    pqcSecretKeyBytes ? { pqcSecretKey: pqcSecretKeyBytes } : {}
+                );
+                if (skPwEl) skPwEl.value = '';
+            } finally {
+                unlockingZsk = false;
+                if (pqcSecretKeyBytes && typeof pqcSecretKeyBytes.fill === 'function') {
+                    pqcSecretKeyBytes.fill(0);
+                    pqcSecretKeyBytes = null;
+                }
+            }
             const folderName = selectedDecryptFile.name.replace(/\.(zsafe|zevsafe|zev)$/i, '');
             const masterKey = catalog.masterKey;
 
@@ -3136,7 +3268,16 @@ btnDecrypt.addEventListener('click', async () => {
             ProgressTracker.onCryptoDone(true, 'v3');
             ProgressTracker.onSaveDone(`${folderName}_decrypted`, catalog.totalSize, 'v3');
 
-            openV3VaultExplorer(folderName, catalog, selectedDecryptFile, password, keyfileBytes, masterKey);
+            const resolvedPqcEnv = catalog.pqcEnvelope || detectedDecryptPqc || null;
+            const resolvedKdf = resolvedPqcEnv
+                ? (resolvedPqcEnv.kdfMode === 0x02 ? 'argon2id' : (resolvedPqcEnv.kdfMode === 0x01 ? 'pbkdf2' : 'none'))
+                : ((catalog.header && (catalog.header.hasArgon2id || (catalog.header.flags & 0x04))) ? 'argon2id' : 'pbkdf2');
+            openV3VaultExplorer(folderName, catalog, selectedDecryptFile, effectivePassword, keyfileBytes, masterKey, {
+                pqcEnvelope: resolvedPqcEnv,
+                kdf: resolvedKdf,
+                kdfIterations: (catalog.header && catalog.header.pbkdf2Iterations) || 600000,
+                argonParams: { m: 65536, t: 3, p: 4 }
+            });
             keyfileHandedOff = true;
 
             clearDecryptSelection();
@@ -3261,8 +3402,13 @@ btnDecrypt.addEventListener('click', async () => {
         updateKeyfileBadge('decrypt', null);
 
     } catch (err) {
-        // AES-GCM throws OperationError for wrong password or tampered data
-        if (err.name === 'OperationError') {
+        if (unlockingZsk) {
+            ProgressTracker.onCryptoDone(false);
+            ProgressTracker.onError('crypto');
+            showToast('Failed to unlock .zsk secret key: wrong passphrase or corrupted keyfile.', 'error');
+            if (typeof shakeField === 'function') shakeField('decrypt-pqc-sk-password');
+            log('❌ Failed to unlock .zsk secret key: wrong passphrase or corrupted keyfile.', 'error');
+        } else if (err.name === 'OperationError') {
             ProgressTracker.onCryptoDone(false);  // ← auth tag FAILED — shows ❌
             ProgressTracker.onError('crypto');
             showToast('Decryption failed: Wrong password, wrong keyfile, or corrupted vault.', 'error');
@@ -3277,6 +3423,7 @@ btnDecrypt.addEventListener('click', async () => {
         updateProgress('Failed', 0);
         console.error('[ZevSafe Decrypt]', err);
     } finally {
+        unlockingZsk = false;
         if (!keyfileHandedOff && keyfileBytes && typeof keyfileBytes.fill === 'function') {
             keyfileBytes.fill(0);
             keyfileBytes = null;
@@ -3393,16 +3540,40 @@ function showPasswordSavePrompt(recordOrPassword) {
         : recordOrPassword;
 
     lastPasswordRecoveryRecord = record;
-    displayInput.value = record.password;
+    const isPurePqcRecord = record.pqcMode === 'pure';
+    const titleEl = document.getElementById('pw-save-modal-title');
+    const pwGroupEl = displayInput.closest('.pw-display-group');
+    const noteEl = modal.querySelector('.pw-modal-note');
+
+    if (titleEl) {
+        titleEl.textContent = isPurePqcRecord ? 'Post-Quantum Vault Created' : 'Save Vault Password';
+    }
+    displayInput.value = isPurePqcRecord ? '' : (record.password || '');
+    if (pwGroupEl) pwGroupEl.classList.toggle('d-none', isPurePqcRecord);
+    if (noteEl) {
+        noteEl.textContent = isPurePqcRecord
+            ? 'This Pure ML-KEM-1024 vault has no vault password. Keep your encrypted .zsk secret key file and its passphrase backed up safely offline — without them, decryption is impossible.'
+            : 'Download a printable recovery sheet and store it offline. Anyone with this sheet can unlock the vault.';
+    }
+
     if (vaultSummary) {
         while (vaultSummary.firstChild) {
             vaultSummary.removeChild(vaultSummary.firstChild);
         }
-        [
+        const summaryRows = [
             ['Folder', record.folderName],
-            ['Vault', record.vaultFilename || `${record.folderName}.zsafe`],
-            ['Keyfile', record.keyfileRequired ? `${record.keyfileName || 'Required'} required` : 'Not required']
-        ].forEach(([label, value]) => {
+            ['Vault', record.vaultFilename || `${record.folderName}.zsafe`]
+        ];
+        if (record.pqcMode === 'pure') {
+            summaryRows.push(['Protection', 'Pure ML-KEM-1024 (No vault password)']);
+        } else if (record.pqcMode === 'hybrid') {
+            summaryRows.push(['Protection', 'Hybrid (Password + ML-KEM-1024)']);
+        }
+        if (record.pqcFingerprint) {
+            summaryRows.push(['Key ID', record.pqcFingerprint]);
+        }
+        summaryRows.push(['Keyfile', record.keyfileRequired ? `${record.keyfileName || 'Required'} required` : 'Not required']);
+        summaryRows.forEach(([label, value]) => {
             const row = document.createElement('div');
             const labelEl = document.createElement('strong');
             labelEl.textContent = `${label}: `;
@@ -3411,12 +3582,16 @@ function showPasswordSavePrompt(recordOrPassword) {
             vaultSummary.appendChild(row);
         });
     }
-    
+
     // Check if Credential Management API is supported and in a secure context
-    if (window.PasswordCredential && navigator.credentials) {
-        btnSavePwManager.style.display = '';
-    } else {
-        btnSavePwManager.style.display = 'none';
+    if (btnSavePwManager) {
+        if (!isPurePqcRecord && window.PasswordCredential && navigator.credentials) {
+            btnSavePwManager.classList.remove('d-none');
+            btnSavePwManager.style.display = '';
+        } else {
+            btnSavePwManager.classList.add('d-none');
+            btnSavePwManager.style.display = 'none';
+        }
     }
     
     modal.classList.remove('d-none');
@@ -3453,7 +3628,11 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
     const chkEmbedPw = document.getElementById('chk-paper-embed-password');
     if (!modal || !container) return;
 
-    const passwordVal = record?.password || document.getElementById('pw-save-display')?.value || document.getElementById('encrypt-password')?.value || '';
+    const pqcMode = record?.pqcMode || 'off';
+    const pqcFingerprint = record?.pqcFingerprint || '';
+    const isPurePqcRecord = (pqcMode === 'pure');
+    const isHybridPqcRecord = (pqcMode === 'hybrid');
+    const passwordVal = isPurePqcRecord ? '' : (record?.password || document.getElementById('pw-save-display')?.value || document.getElementById('encrypt-password')?.value || '');
     const vaultName = record?.vaultFilename || (record?.folderName ? `${record.folderName}.zsafe` : 'ZevSafe-Vault.zsafe');
     let saltHex = record?.saltHex;
     if (!saltHex || saltHex.length < 32) {
@@ -3489,7 +3668,17 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
             ? QREngine.createSVG(payload, { size: 180, margin: 2, color: '#0f172a', bgColor: '#ffffff' })
             : '<div class="paper-qr-loading">QR Engine Loading...</div>';
         const saltFormatted = typeof QREngine !== 'undefined' ? QREngine.formatSaltFingerprint(saltHex) : saltHex.slice(0, 32);
-        const kdfFormatted = isArgon2id ? 'Argon2id (64MB)' : `${kdfIterations.toLocaleString('en-US')} Rounds (PBKDF2)`;
+        const kdfFormatted = isPurePqcRecord
+            ? 'Pure ML-KEM-1024'
+            : (isHybridPqcRecord
+                ? `Hybrid ML-KEM-1024 + ${isArgon2id ? 'Argon2id (64MB)' : `PBKDF2 (${kdfIterations.toLocaleString('en-US')})`}`
+                : (isArgon2id ? 'Argon2id (64MB)' : `${kdfIterations.toLocaleString('en-US')} Rounds (PBKDF2)`));
+        const badgeTitle = isPurePqcRecord
+            ? 'ZV3 ML-KEM-1024'
+            : ((isMasterKey && passwordVal) ? '⚡ ZV3 MASTER KEYCARD' : (isHybridPqcRecord ? 'ZV3 HYBRID PQC' : 'ZV3 STREAM AEAD'));
+        const badgeStandard = (isPurePqcRecord || isHybridPqcRecord)
+            ? 'FIPS 203 / NIST SP 800-38D'
+            : (isArgon2id ? 'RFC 9106 / NIST SP 800-38D' : 'RFC 8018 / NIST SP 800-38D');
 
         container.innerHTML = `
             <div class="paper-safe-sheet">
@@ -3501,8 +3690,8 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
                         <div class="paper-sheet-sub">Zero-Knowledge Offline Vault Cold-Storage Certificate</div>
                     </div>
                     <div class="paper-sheet-badge">
-                        <div>${(isMasterKey && passwordVal) ? '⚡ ZV3 MASTER KEYCARD' : 'ZV3 STREAM AEAD'}</div>
-                        <div class="paper-badge-standard">${isArgon2id ? 'RFC 9106 / NIST SP 800-38D' : 'RFC 8018 / NIST SP 800-38D'}</div>
+                        <div>${badgeTitle}</div>
+                        <div class="paper-badge-standard">${badgeStandard}</div>
                     </div>
                 </div>
 
@@ -3518,10 +3707,17 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
                             <div class="paper-fp-box">${escapeHtml(saltFormatted || saltHex.slice(0, 32))}</div>
                         </div>
 
+                        ${pqcFingerprint ? `
+                        <div class="paper-sheet-field">
+                            <span class="paper-sheet-label">ML-KEM-1024 Key ID Fingerprint</span>
+                            <div class="paper-fp-box">${escapeHtml(pqcFingerprint)}</div>
+                        </div>
+                        ` : ''}
+
                         <div class="paper-grid-two-col">
                             <div class="paper-sheet-field u-m-0">
                                 <span class="paper-sheet-label">Key Derivation</span>
-                                <div class="paper-sheet-val paper-val-md">${kdfFormatted}</div>
+                                <div class="paper-sheet-val paper-val-md">${escapeHtml(kdfFormatted)}</div>
                             </div>
                             <div class="paper-sheet-field u-m-0">
                                 <span class="paper-sheet-label">2FA Keyfile Status</span>
@@ -3601,11 +3797,17 @@ async function openPaperSafeModal(record = lastPasswordRecoveryRecord) {
             const currentHint = hintInput ? hintInput.value.trim() : initialHint;
             const isMasterKey = chkEmbedPw ? chkEmbedPw.checked : false;
             if (typeof QREngine !== 'undefined') {
+                const dlHint = pqcFingerprint && !currentHint.includes(pqcFingerprint)
+                    ? `${currentHint ? currentHint + ' | ' : ''}ML-KEM-1024 Key ID: ${pqcFingerprint}`
+                    : currentHint;
                 const standaloneHTML = QREngine.generatePaperSheetHTML({
                     vaultName,
                     saltHex,
+                    kdf: isArgon2id ? 'argon2id' : 'pbkdf2',
                     kdfIterations,
-                    hint: currentHint,
+                    pqcMode,
+                    pqcFingerprint,
+                    hint: dlHint,
                     keyfileRequired,
                     password: (isMasterKey && passwordVal) ? passwordVal : undefined,
                     createdDate: new Date().toISOString().split('T')[0]
@@ -4340,17 +4542,31 @@ async function getDecryptedFileBlob(filePath) {
 /**
  * Opens Decrypted Vault Explorer for a v3 streaming vault without loading full archive into RAM.
  */
-function openV3VaultExplorer(folderName, catalog, vaultFile, password = null, keyfileBytes = null, masterKey = null) {
+function openV3VaultExplorer(folderName, catalog, vaultFile, password = null, keyfileBytes = null, masterKey = null, pqcMeta = null) {
     currentDecryptedFolderName = folderName;
     currentDecryptedZip = null;
     currentDecryptedBlob = null;
+    const header = (catalog && catalog.header) || null;
+    const pqcEnvelope = (pqcMeta && pqcMeta.pqcEnvelope) || (catalog && catalog.pqcEnvelope) || null;
+    const hasArgonHeader = !!(header && (header.hasArgon2id || (header.flags & 0x04)));
+    const kdf = (pqcMeta && pqcMeta.kdf)
+        || (pqcEnvelope ? (pqcEnvelope.kdfMode === 0x02 ? 'argon2id' : (pqcEnvelope.kdfMode === 0x01 ? 'pbkdf2' : 'none')) : null)
+        || (hasArgonHeader ? 'argon2id' : 'pbkdf2');
+    const kdfIterations = (pqcMeta && pqcMeta.kdfIterations)
+        || (header && header.pbkdf2Iterations)
+        || 600000;
+    const argonParams = (pqcMeta && pqcMeta.argonParams) || { m: 65536, t: 3, p: 4 };
     currentV3Vault = {
         folderName,
         catalog,
         file: vaultFile,
-        password: password || null,
+        password: (password === '' || password) ? password : null,
         keyfileBytes: keyfileBytes ? new Uint8Array(keyfileBytes) : null,
         masterKey: masterKey || catalog.masterKey || null,
+        pqcEnvelope,
+        kdf,
+        kdfIterations,
+        argonParams,
         editedFiles: new Map(),
         deletedFiles: new Set(),
         virtualFolders: new Set(),
@@ -5757,6 +5973,8 @@ function lockVaultSession() {
         currentV3Vault.masterKey = null;
         currentV3Vault.password = null;
         currentV3Vault.keyfileBytes = null;
+        currentV3Vault.pqcEnvelope = null;
+        currentV3Vault.argonParams = null;
         currentV3Vault.catalog = null;
         currentV3Vault.file = null;
         currentV3Vault.editedFiles = null;
@@ -5812,8 +6030,15 @@ function lockVaultSession() {
         'credential-vault-password',
         'decrypt-credential-vault-password',
         'duress-password',
-        'duress-confirm'
+        'duress-confirm',
+        'decrypt-pqc-sk-password',
+        'pqc-keygen-password',
+        'pqc-keygen-confirm'
     ];
+    if (typeof resetDecryptPqcState === 'function') resetDecryptPqcState();
+    if (typeof clearEncryptPqcState === 'function') clearEncryptPqcState();
+    const keygenModalEl = document.getElementById('pqc-keygen-modal');
+    if (keygenModalEl) keygenModalEl.classList.add('d-none');
     for (const id of sensitiveInputIds) {
         const el = document.getElementById(id);
         if (el) el.value = '';
@@ -6959,6 +7184,18 @@ function verifyVaultIntegrity() {
     const chunkSize = header ? (header.chunkSize || 4194304) : 4194304;
     const chunkCount = Math.max(1, Math.ceil(totalBytes / chunkSize));
 
+    const pqcEnv = (currentV3Vault && currentV3Vault.pqcEnvelope) || (catalog && catalog.pqcEnvelope) || null;
+    const isArgonHeader = !!(header && (header.hasArgon2id || (header.flags & 0x04)));
+    const kdfCheckDesc = pqcEnv
+        ? (pqcEnv.kdfMode === 0x00
+            ? `Pure ML-KEM-1024 (FIPS 203${pqcEnv.keyFpFormatted ? ` · Key ID: ${pqcEnv.keyFpFormatted}` : ''}) with 32-byte CSPRNG salt verified.`
+            : `Hybrid ML-KEM-1024 (FIPS 203${pqcEnv.keyFpFormatted ? ` · Key ID: ${pqcEnv.keyFpFormatted}` : ''}) + ${pqcEnv.kdfMode === 0x02 ? 'Argon2id (RFC 9106 · 64 MB RAM)' : `PBKDF2-HMAC-SHA512 (${(currentV3Vault && currentV3Vault.kdfIterations) || (header && header.pbkdf2Iterations) || 600000} rounds)`} with 32-byte CSPRNG salt verified.`)
+        : (isV3
+            ? (isArgonHeader
+                ? 'Argon2id (RFC 9106 · 64 MB RAM) with 32-byte CSPRNG salt verified.'
+                : `PBKDF2-HMAC-SHA512 (${(currentV3Vault && currentV3Vault.kdfIterations) || (header && header.pbkdf2Iterations) || 600000} rounds) with 32-byte CSPRNG salt verified.`)
+            : 'Standard PBKDF2-SHA512 key stretching verified.');
+
     const checks = [
         {
             name: 'Binary Container Magic & Framing',
@@ -6968,7 +7205,7 @@ function verifyVaultIntegrity() {
         },
         {
             name: 'Key Derivation Standard & Entropy',
-            desc: isV3 ? `PBKDF2-HMAC-SHA512 (${(header && header.pbkdf2Iterations) || 600000} rounds) with 32-byte CSPRNG salt verified.` : 'Standard PBKDF2-SHA512 key stretching verified.',
+            desc: kdfCheckDesc,
             status: 'PASS',
             icon: '✅'
         },
@@ -7005,8 +7242,8 @@ function verifyVaultIntegrity() {
             <div class="health-check-left">
                 <span class="health-check-icon">${c.icon}</span>
                 <div class="health-check-info">
-                    <span class="health-check-name">${c.name}</span>
-                    <span class="health-check-desc">${c.desc}</span>
+                    <span class="health-check-name">${escapeHtml(c.name)}</span>
+                    <span class="health-check-desc">${escapeHtml(c.desc)}</span>
                 </div>
             </div>
             <span class="health-check-status">${c.status}</span>
@@ -7052,7 +7289,7 @@ async function runVaultDeepScan() {
     try {
         const results = await StreamUnpacker.verifyAllVaultChunks(
             currentV3Vault.file,
-            currentV3Vault.password || currentV3Vault.masterKey,
+            currentV3Vault.masterKey || currentV3Vault.password,
             {
                 keyfileBytes: currentV3Vault.keyfileBytes,
                 onProgress(p) {
@@ -7102,11 +7339,31 @@ async function launchVaultSalvage(explicitFile = null, explicitPw = null) {
         return;
     }
 
-    let password = explicitPw || (decryptPassword ? decryptPassword.value : '') || (currentV3Vault ? (currentV3Vault.password || currentV3Vault.masterKey) : '');
-    if (!password) {
+    const isCurrentV3File = !!(currentV3Vault && file === currentV3Vault.file);
+    const isDecryptPqc = !currentV3Vault && !!detectedDecryptPqc;
+    const isDecryptPurePqc = isDecryptPqc && detectedDecryptPqc.kdfMode === 0x00;
+
+    let password = explicitPw
+        || (isCurrentV3File ? (currentV3Vault.masterKey || currentV3Vault.password) : '')
+        || (isDecryptPurePqc ? '' : (decryptPassword ? decryptPassword.value : ''));
+    if (!password && !isDecryptPurePqc) {
         password = prompt('Enter the vault password for salvage recovery:');
         if (!password) {
             showToast('Password is required to salvage vault.', 'warning');
+            return;
+        }
+    }
+
+    if (isDecryptPqc) {
+        if (!selectedPqcSecretKeyArmor) {
+            shakeField('decrypt-pqc-panel');
+            showToast('Please select your .zsk Post-Quantum secret key file before salvaging.', 'warning');
+            return;
+        }
+        const skPwInput = document.getElementById('decrypt-pqc-sk-password');
+        if (!skPwInput || !skPwInput.value) {
+            shakeField('decrypt-pqc-sk-password');
+            showToast('Please enter the passphrase for your .zsk secret key.', 'warning');
             return;
         }
     }
@@ -7134,11 +7391,23 @@ async function launchVaultSalvage(explicitFile = null, explicitPw = null) {
     if (progressLabel) progressLabel.textContent = 'Initializing recovery engine...';
     if (actionsPanel) actionsPanel.style.display = 'none';
 
+    let pqcSecretKeyBytes = null;
     try {
         const keyfile = (v2KeyfileDecrypt) ? new Uint8Array(await v2KeyfileDecrypt.arrayBuffer()) : (currentV3Vault ? currentV3Vault.keyfileBytes : null);
 
+        if (isDecryptPqc && selectedPqcSecretKeyArmor && typeof PqcEnvelope !== 'undefined') {
+            const skPwEl = document.getElementById('decrypt-pqc-sk-password');
+            const skPw = skPwEl ? skPwEl.value : '';
+            if (progressLabel) progressLabel.textContent = 'Unlocking Post-Quantum secret key...';
+            const unlocked = await PqcEnvelope.decryptSecretKey(selectedPqcSecretKeyArmor, skPw, {
+                deriveRawKey: runArgon2idInWorker
+            });
+            pqcSecretKeyBytes = unlocked.secretKey;
+        }
+
         const results = await StreamUnpacker.salvageVault(file, password, {
             keyfileBytes: keyfile,
+            pqcSecretKey: pqcSecretKeyBytes || undefined,
             vaultName: file.name,
             onProgress(p) {
                 if (progressBar) progressBar.style.width = `${p.percent}%`;
@@ -7196,6 +7465,11 @@ async function launchVaultSalvage(explicitFile = null, explicitPw = null) {
         console.error('[Vault Salvage Error]', err);
         if (progressLabel) progressLabel.textContent = `Salvage error: ${err.message}`;
         showToast(`Salvage failed: ${err.message}`, 'error');
+    } finally {
+        if (pqcSecretKeyBytes && typeof pqcSecretKeyBytes.fill === 'function') {
+            pqcSecretKeyBytes.fill(0);
+            pqcSecretKeyBytes = null;
+        }
     }
     });
 }
@@ -7821,13 +8095,37 @@ async function reEncryptVaultToZev() {
     const reencryptBtn = document.getElementById('btn-explorer-reencrypt');
     const origBtnText = reencryptBtn ? reencryptBtn.textContent : '🔒 Re-Encrypt (.zsafe)';
 
-    const activePassword = (currentV3Vault && currentV3Vault.password) ||
-        currentDecryptedPassword ||
-        (decryptPassword ? decryptPassword.value : '');
+    const existingPqc = currentV3Vault && currentV3Vault.pqcEnvelope;
+    const isReencryptPurePqc = !!(existingPqc && existingPqc.kdfMode === 0x00);
 
-    if (!activePassword) {
+    if (existingPqc && !selectedPqcPublicKey) {
+        showToast('This vault uses Post-Quantum ML-KEM-1024 protection. Load a .zpk public key in the Encrypt panel before re-encrypting (refusing downgrade to PBKDF2).', 'warning');
+        if (typeof shakeField === 'function') shakeField('pqc-panel');
+        return;
+    }
+
+    const activePassword = isReencryptPurePqc
+        ? ''
+        : ((currentV3Vault && currentV3Vault.password) ||
+            currentDecryptedPassword ||
+            (decryptPassword ? decryptPassword.value : ''));
+
+    if (!isReencryptPurePqc && !activePassword) {
         showToast('Password is required to re-encrypt vault.', 'warning');
         return;
+    }
+
+    const preservedKdf = existingPqc
+        ? (existingPqc.kdfMode === 0x02 ? 'argon2id' : 'pbkdf2')
+        : ((currentV3Vault && currentV3Vault.kdf === 'argon2id') ? 'argon2id' : 'pbkdf2');
+    const preservedIterations = (currentV3Vault && currentV3Vault.kdfIterations) || 600000;
+    const preservedArgonParams = (currentV3Vault && currentV3Vault.argonParams) || { m: 65536, t: 3, p: 4 };
+    const reencryptPqcOption = existingPqc
+        ? { mode: isReencryptPurePqc ? 'pure' : 'hybrid', publicKey: selectedPqcPublicKey }
+        : null;
+
+    if (existingPqc && selectedPqcPublicKeyFp && existingPqc.keyFpFormatted && selectedPqcPublicKeyFp !== existingPqc.keyFpFormatted) {
+        log(`ℹ️ Re-keying Post-Quantum vault from Key ID ${existingPqc.keyFpFormatted} to ${selectedPqcPublicKeyFp}.`, 'info');
     }
 
     const keyfileBytes = (currentV3Vault && currentV3Vault.keyfileBytes) ||
@@ -7837,6 +8135,9 @@ async function reEncryptVaultToZev() {
     const outZevName = `${baseName}_updated.zsafe`;
 
     try {
+        if (typeof WorkerBridge === 'undefined') {
+            throw new Error('Streaming Web Worker engine is unavailable.');
+        }
         if (reencryptBtn) {
             reencryptBtn.disabled = true;
             reencryptBtn.textContent = '⏳ Preparing files...';
@@ -7882,7 +8183,12 @@ async function reEncryptVaultToZev() {
                 keyfile: keyfileBytes,
                 options: {
                     writable: streamWriter ? (streamWriter.writable || streamWriter) : null,
-                    bufferChunks: !streamWriter
+                    bufferChunks: !streamWriter,
+                    kdf: preservedKdf,
+                    kdfType: preservedKdf,
+                    iterations: preservedIterations,
+                    argonParams: preservedArgonParams,
+                    pqc: reencryptPqcOption
                 },
                 onProgress(telemetry) {
                     const pct = Math.round(telemetry.percent || 0);
@@ -9013,11 +9319,13 @@ function initMaxSecurityCollapsible() {
     const polyToggle = document.getElementById('polyglot-mode-toggle');
     const duressToggle = document.getElementById('duress-mode-toggle');
     const kdfSelect = document.getElementById('encrypt-kdf-select');
+    const pqcSelect = document.getElementById('encrypt-pqc-mode');
 
     function checkActiveState() {
         const hasActive = (polyToggle && polyToggle.checked) || 
                           (duressToggle && duressToggle.checked) || 
-                          (kdfSelect && kdfSelect.value !== '600000');
+                          (kdfSelect && kdfSelect.value !== '600000') ||
+                          (pqcSelect && pqcSelect.value !== 'off');
         if (hasActive) {
             btn.classList.add('is-active');
             setExpanded(true);
@@ -9029,6 +9337,7 @@ function initMaxSecurityCollapsible() {
     if (polyToggle) polyToggle.addEventListener('change', checkActiveState);
     if (duressToggle) duressToggle.addEventListener('change', checkActiveState);
     if (kdfSelect) kdfSelect.addEventListener('change', checkActiveState);
+    if (pqcSelect) pqcSelect.addEventListener('change', checkActiveState);
 
     // Initial state check in case presets or values were primed
     checkActiveState();
@@ -9042,6 +9351,9 @@ function initMaxSecurityCollapsible() {
 
 // Global Clipboard Paste Listener for Decrypt Screen & Paper-Safe Auto-Fill
 window.addEventListener('paste', async (e) => {
+    const keygenModalEl = document.getElementById('pqc-keygen-modal');
+    if (keygenModalEl && !keygenModalEl.classList.contains('d-none')) return;
+
     const qrModal = document.getElementById('qr-scanner-modal');
     if (qrModal && !qrModal.classList.contains('d-none') && (qrModal.style.display === 'flex' || qrModal.style.display === 'block')) return; // Handled by modal listener
 
@@ -9110,3 +9422,426 @@ window.addEventListener('paste', async (e) => {
         }
     }
 });
+
+// ============================================================================
+// POST-QUANTUM CRYPTOGRAPHY (FIPS 203 ML-KEM-1024) OPT-IN UI CONTROLLER
+// ============================================================================
+
+let selectedPqcPublicKey = null;
+let selectedPqcPublicKeyFp = '';
+let selectedPqcSecretKeyArmor = null;
+let detectedDecryptPqc = null;
+let decryptSelectSeq = 0;
+let pendingGeneratedPkArmor = null;
+let pendingGeneratedSkArmor = null;
+let pendingGeneratedSlug = '';
+let keygenGeneration = 0;
+
+function clearPendingGeneratedPqcKeys() {
+    pendingGeneratedPkArmor = null;
+    pendingGeneratedSkArmor = null;
+    pendingGeneratedSlug = '';
+}
+
+function clearEncryptPqcState() {
+    keygenGeneration++;
+    clearPendingGeneratedPqcKeys();
+    setPqcPublicKeyState(null, '', '');
+    const pkInput = document.getElementById('pqc-public-key-input');
+    if (pkInput) pkInput.value = '';
+    const modeSelect = document.getElementById('encrypt-pqc-mode');
+    if (modeSelect) {
+        modeSelect.value = 'off';
+        modeSelect.dispatchEvent(new Event('change'));
+    }
+    const labelEl = document.getElementById('pqc-keygen-label');
+    if (labelEl) labelEl.value = '';
+    const keygenResult = document.getElementById('pqc-keygen-result');
+    if (keygenResult) keygenResult.classList.add('d-none');
+    const keygenResultFp = document.getElementById('pqc-keygen-result-fp');
+    if (keygenResultFp) keygenResultFp.textContent = '';
+}
+
+async function runArgon2idInWorker(pwBytes, salt, params = {}) {
+    const m = params.m || 65536;
+    const t = params.t || 3;
+    const p = params.p || 4;
+    const hashLen = params.hashLen || 32;
+
+    if (typeof WorkerBridge !== 'undefined' && typeof WorkerBridge.createWorker === 'function') {
+        let worker = null;
+        try {
+            worker = WorkerBridge.createWorker();
+            const pwView = pwBytes instanceof Uint8Array ? pwBytes : new Uint8Array(pwBytes);
+            const saltView = salt instanceof Uint8Array ? salt : new Uint8Array(salt);
+            const pwCopy = new Uint8Array(pwView.byteLength);
+            pwCopy.set(pwView);
+            const saltCopy = new Uint8Array(saltView.byteLength);
+            saltCopy.set(saltView);
+            const pwCopyBuf = pwCopy.buffer;
+            const saltCopyBuf = saltCopy.buffer;
+            const reqId = `argon2id_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+            const resultBuf = await new Promise((resolve, reject) => {
+                worker.onmessage = (evt) => {
+                    const msg = evt && evt.data ? evt.data : evt;
+                    if (!msg || msg.id !== reqId) return;
+                    if (msg.type === 'ACK' && msg.success && msg.hash) {
+                        resolve(msg.hash);
+                    } else if (msg.type === 'ERROR' || msg.success === false) {
+                        reject(new Error(msg.error || msg.message || 'Argon2id worker failed'));
+                    }
+                };
+                worker.onerror = (err) => {
+                    reject(err instanceof Error ? err : new Error((err && err.message) || 'Argon2id worker error'));
+                };
+                worker.postMessage(
+                    { type: 'ARGON2ID_HASH', id: reqId, passwordBytes: pwCopyBuf, salt: saltCopyBuf, m, t, p, hashLen },
+                    [pwCopyBuf, saltCopyBuf]
+                );
+            });
+            return new Uint8Array(resultBuf);
+        } finally {
+            if (worker && typeof worker.terminate === 'function') {
+                try { worker.terminate(); } catch (_) {}
+            }
+        }
+    }
+
+    if (typeof Argon2id !== 'undefined' && typeof Argon2id.hash === 'function') {
+        return await Argon2id.hash(pwBytes, salt, { m, t, p, hashLen });
+    }
+    throw new Error('Argon2id engine is not available');
+}
+
+function setPqcPublicKeyState(pkBytes, fpFormatted, label) {
+    selectedPqcPublicKey = pkBytes || null;
+    selectedPqcPublicKeyFp = fpFormatted || '';
+    const badge = document.getElementById('pqc-pk-badge');
+    const clearBtn = document.getElementById('btn-clear-pqc-pk');
+    if (badge) {
+        if (pkBytes && fpFormatted) {
+            badge.textContent = label ? `Key ID: ${fpFormatted} (${label})` : `Key ID: ${fpFormatted}`;
+            badge.classList.remove('d-none');
+        } else {
+            badge.textContent = '';
+            badge.classList.add('d-none');
+        }
+    }
+    if (clearBtn) {
+        clearBtn.classList.toggle('d-none', !pkBytes);
+    }
+}
+
+function resetDecryptPqcState() {
+    detectedDecryptPqc = null;
+    selectedPqcSecretKeyArmor = null;
+    const panel = document.getElementById('decrypt-pqc-panel');
+    const expectedFp = document.getElementById('decrypt-pqc-expected-fp');
+    const skBadge = document.getElementById('decrypt-pqc-sk-badge');
+    const skClear = document.getElementById('btn-clear-pqc-sk');
+    const skInput = document.getElementById('pqc-secret-key-input');
+    const skPw = document.getElementById('decrypt-pqc-sk-password');
+    const pwInput = document.getElementById('decrypt-password');
+    if (panel) panel.classList.add('d-none');
+    if (expectedFp) {
+        expectedFp.textContent = '';
+        expectedFp.classList.add('d-none');
+    }
+    if (skBadge) {
+        skBadge.textContent = '';
+        skBadge.classList.add('d-none');
+    }
+    if (skClear) skClear.classList.add('d-none');
+    if (skInput) skInput.value = '';
+    if (skPw) skPw.value = '';
+    if (pwInput) pwInput.placeholder = 'Enter password or PIN';
+}
+
+async function inspectSelectedDecryptPqcHeader(file, seq = decryptSelectSeq) {
+    if (seq !== decryptSelectSeq) return;
+    const btnDec = document.getElementById('btn-decrypt');
+    if (btnDec) btnDec.disabled = true;
+    try {
+        if (!file || typeof StreamCrypto === 'undefined' || typeof PqcEnvelope === 'undefined') return;
+        if ((file.size || 0) < StreamCrypto.V3_HEADER_SIZE) return;
+        const headerBuf = await file.slice(0, StreamCrypto.V3_HEADER_SIZE).arrayBuffer();
+        if (seq !== decryptSelectSeq) return;
+        const headerBytes = new Uint8Array(headerBuf);
+        const isV3 = headerBytes[0] === 0x5A && headerBytes[1] === 0x56 && headerBytes[2] === 0x33 && headerBytes[3] === 0x00;
+        if (!isV3) return;
+        const header = StreamCrypto.parseContainerHeader(headerBytes);
+        if (!header.hasPqc) return;
+
+        const envStart = Number(header.manifestOffset);
+        const envBuf = await file.slice(envStart, envStart + PqcEnvelope.MLKEM1024_ENVELOPE_SIZE).arrayBuffer();
+        if (seq !== decryptSelectSeq) return;
+        const pqcEnv = PqcEnvelope.parsePqcEnvelope(new Uint8Array(envBuf));
+        detectedDecryptPqc = pqcEnv;
+
+        const panel = document.getElementById('decrypt-pqc-panel');
+        const title = document.getElementById('decrypt-pqc-title');
+        const hint = document.getElementById('decrypt-pqc-hint');
+        const expectedFp = document.getElementById('decrypt-pqc-expected-fp');
+        const pwInput = document.getElementById('decrypt-password');
+
+        if (title) {
+            title.textContent = pqcEnv.kdfMode === 0x00
+                ? '🛡️ Post-Quantum Vault (Pure ML-KEM-1024)'
+                : '🛡️ Post-Quantum Vault (Hybrid ML-KEM-1024)';
+        }
+        if (hint) {
+            hint.textContent = pqcEnv.kdfMode === 0x00
+                ? 'Pure public-key vault: vault password is not required. Load your encrypted .zsk secret key below.'
+                : 'Hybrid vault: enter your vault password AND load your encrypted .zsk secret key below.';
+        }
+        if (expectedFp && pqcEnv.keyFpFormatted) {
+            expectedFp.textContent = `Required Key ID: ${pqcEnv.keyFpFormatted}`;
+            expectedFp.classList.remove('d-none');
+        }
+        if (pwInput && pqcEnv.kdfMode === 0x00) {
+            pwInput.placeholder = 'Not required for pure ML-KEM-1024 vault';
+        }
+        if (panel) panel.classList.remove('d-none');
+        log(`🛡️ Post-Quantum ML-KEM-1024 envelope detected (Key ID: ${pqcEnv.keyFpFormatted}).`, 'info');
+    } catch (err) {
+        if (seq === decryptSelectSeq) console.warn('[PQC Header Peek]', err);
+    } finally {
+        if (seq === decryptSelectSeq && btnDec) {
+            btnDec.disabled = false;
+        }
+    }
+}
+
+function initPqcUI() {
+    const modeSelect = document.getElementById('encrypt-pqc-mode');
+    const optionsBox = document.getElementById('pqc-options');
+    const modeHint = document.getElementById('pqc-mode-hint');
+    const pkInput = document.getElementById('pqc-public-key-input');
+    const pkClear = document.getElementById('btn-clear-pqc-pk');
+    const skInput = document.getElementById('pqc-secret-key-input');
+    const skClear = document.getElementById('btn-clear-pqc-sk');
+    const skBadge = document.getElementById('decrypt-pqc-sk-badge');
+
+    const openKeygenBtn = document.getElementById('btn-open-pqc-keygen');
+    const keygenModal = document.getElementById('pqc-keygen-modal');
+    const closeKeygenBtn = document.getElementById('btn-close-pqc-keygen');
+    const cancelKeygenBtn = document.getElementById('btn-cancel-pqc-keygen');
+    const runKeygenBtn = document.getElementById('btn-run-pqc-keygen');
+    const keygenResult = document.getElementById('pqc-keygen-result');
+    const keygenResultFp = document.getElementById('pqc-keygen-result-fp');
+    const dlPkBtn = document.getElementById('btn-download-pqc-pk');
+    const dlSkBtn = document.getElementById('btn-download-pqc-sk');
+
+    if (modeSelect && optionsBox) {
+        const syncModeUI = () => {
+            const val = modeSelect.value;
+            optionsBox.classList.toggle('is-visible', val === 'hybrid' || val === 'pure');
+            if (modeHint) {
+                if (val === 'pure') {
+                    modeHint.textContent = 'Pure Public-Key mode: encrypts solely to the recipient .zpk key (vault password is optional).';
+                } else {
+                    modeHint.textContent = 'Hybrid mode: requires BOTH your vault password AND the .zsk secret key to unlock (~1.5 KB overhead).';
+                }
+            }
+        };
+        modeSelect.addEventListener('change', syncModeUI);
+        syncModeUI();
+    }
+
+    if (pkInput) {
+        pkInput.addEventListener('change', async () => {
+            const f = pkInput.files && pkInput.files[0];
+            if (!f || typeof PqcEnvelope === 'undefined') return;
+            try {
+                const text = await f.text();
+                const parsed = PqcEnvelope.parsePublicKeyArmor(text);
+                setPqcPublicKeyState(parsed.publicKey, parsed.fingerprint.formatted, parsed.label || f.name);
+                showToast(`Loaded ML-KEM-1024 public key (${parsed.fingerprint.formatted}).`, 'success');
+            } catch (err) {
+                setPqcPublicKeyState(null, '', '');
+                pkInput.value = '';
+                showToast(`Invalid .zpk public key: ${err.message}`, 'error');
+            }
+        });
+    }
+
+    if (pkClear) {
+        pkClear.addEventListener('click', () => {
+            setPqcPublicKeyState(null, '', '');
+            if (pkInput) pkInput.value = '';
+        });
+    }
+
+    if (skInput) {
+        skInput.addEventListener('change', async () => {
+            const f = skInput.files && skInput.files[0];
+            if (!f || typeof PqcEnvelope === 'undefined') return;
+            try {
+                const text = await f.text();
+                if (!text.includes(PqcEnvelope.SK_ARMOR_BEGIN) || !text.includes(PqcEnvelope.SK_ARMOR_END)) {
+                    throw new Error('File does not contain valid ZevSafe .zsk secret key headers.');
+                }
+                selectedPqcSecretKeyArmor = text;
+                const fp = PqcEnvelope.peekKeyArmorFingerprint(text);
+                if (skBadge) {
+                    const mismatch = detectedDecryptPqc && fp && detectedDecryptPqc.keyFpFormatted && fp !== detectedDecryptPqc.keyFpFormatted;
+                    skBadge.textContent = fp
+                        ? (mismatch ? `⚠ Loaded Key ID: ${fp} (mismatch!)` : `✔ Loaded Key ID: ${fp}`)
+                        : `✔ Loaded: ${f.name}`;
+                    skBadge.classList.remove('d-none');
+                }
+                if (skClear) skClear.classList.remove('d-none');
+            } catch (err) {
+                selectedPqcSecretKeyArmor = null;
+                skInput.value = '';
+                showToast(`Invalid .zsk secret key: ${err.message}`, 'error');
+            }
+        });
+    }
+
+    if (skClear) {
+        skClear.addEventListener('click', () => {
+            selectedPqcSecretKeyArmor = null;
+            if (skInput) skInput.value = '';
+            if (skBadge) {
+                skBadge.textContent = '';
+                skBadge.classList.add('d-none');
+            }
+            skClear.classList.add('d-none');
+        });
+    }
+
+    function openKeygenModal() {
+        if (!keygenModal) return;
+        clearPendingGeneratedPqcKeys();
+        if (keygenResult) keygenResult.classList.add('d-none');
+        if (keygenResultFp) keygenResultFp.textContent = '';
+        keygenModal.classList.remove('d-none');
+    }
+
+    function closeKeygenModal() {
+        if (!keygenModal) return;
+        keygenGeneration++;
+        clearPendingGeneratedPqcKeys();
+        if (keygenResult) keygenResult.classList.add('d-none');
+        if (keygenResultFp) keygenResultFp.textContent = '';
+        keygenModal.classList.add('d-none');
+        const pw = document.getElementById('pqc-keygen-password');
+        const cf = document.getElementById('pqc-keygen-confirm');
+        if (pw) pw.value = '';
+        if (cf) cf.value = '';
+    }
+
+    if (openKeygenBtn) openKeygenBtn.addEventListener('click', openKeygenModal);
+    if (closeKeygenBtn) closeKeygenBtn.addEventListener('click', closeKeygenModal);
+    if (cancelKeygenBtn) cancelKeygenBtn.addEventListener('click', closeKeygenModal);
+    if (keygenModal) {
+        keygenModal.addEventListener('click', (e) => {
+            if (e.target === keygenModal) closeKeygenModal();
+        });
+    }
+
+    if (dlPkBtn) {
+        dlPkBtn.addEventListener('click', () => {
+            if (!pendingGeneratedPkArmor) {
+                showToast('No generated public key is available. Generate a keypair first.', 'warning');
+                return;
+            }
+            const slug = pendingGeneratedSlug || 'key';
+            triggerDownload(new Blob([pendingGeneratedPkArmor], { type: 'text/plain;charset=utf-8' }), `zevsafe-${slug}.zpk`);
+        });
+    }
+
+    if (dlSkBtn) {
+        dlSkBtn.addEventListener('click', () => {
+            if (!pendingGeneratedSkArmor) {
+                showToast('No generated secret key is available. Generate a keypair first.', 'warning');
+                return;
+            }
+            const slug = pendingGeneratedSlug || 'key';
+            triggerDownload(new Blob([pendingGeneratedSkArmor], { type: 'text/plain;charset=utf-8' }), `zevsafe-${slug}.zsk`);
+        });
+    }
+
+    if (runKeygenBtn) {
+        runKeygenBtn.addEventListener('click', async () => {
+            if (typeof MLKEM === 'undefined' || typeof PqcEnvelope === 'undefined') {
+                showToast('Post-Quantum modules failed to load.', 'error');
+                return;
+            }
+            const labelEl = document.getElementById('pqc-keygen-label');
+            const pwEl = document.getElementById('pqc-keygen-password');
+            const cfEl = document.getElementById('pqc-keygen-confirm');
+            const label = labelEl ? labelEl.value.trim() : '';
+            const pw = pwEl ? pwEl.value : '';
+            const cf = cfEl ? cfEl.value : '';
+
+            if (!pw || pw.length < 4) {
+                shakeField('pqc-keygen-password');
+                showToast('Enter a passphrase (at least 4 characters; 8+ recommended) to protect the .zsk secret key.', 'warning');
+                return;
+            }
+            if (pw !== cf) {
+                shakeField('pqc-keygen-confirm');
+                showToast('Secret key passphrases do not match.', 'warning');
+                return;
+            }
+
+            const myGen = ++keygenGeneration;
+            clearPendingGeneratedPqcKeys();
+            if (keygenResult) keygenResult.classList.add('d-none');
+
+            const origLabel = runKeygenBtn.textContent;
+            runKeygenBtn.disabled = true;
+            runKeygenBtn.textContent = 'Generating…';
+            let pair = null;
+            try {
+                // Yield one frame so 'Generating…' paints before ML-KEM keygen / Argon2id starts
+                await new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(r) : setTimeout(r, 0)));
+                if (myGen !== keygenGeneration || (keygenModal && keygenModal.classList.contains('d-none'))) return;
+
+                pair = MLKEM.generateKeyPair('ML-KEM-1024');
+                const fp = MLKEM.publicKeyFingerprint(pair.publicKey);
+                const pkArmor = PqcEnvelope.armorPublicKey(pair.publicKey, label);
+                const skArmor = await PqcEnvelope.encryptSecretKey(pair.secretKey, pw, {
+                    label,
+                    kdf: 'argon2id',
+                    argonParams: { m: 65536, t: 3, p: 4 },
+                    deriveRawKey: runArgon2idInWorker
+                });
+
+                if (myGen !== keygenGeneration || (keygenModal && keygenModal.classList.contains('d-none'))) return;
+
+                const safeSlug = (label ? label.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') : '') || fp.hex.slice(0, 8).toLowerCase();
+                pendingGeneratedPkArmor = pkArmor;
+                pendingGeneratedSkArmor = skArmor;
+                pendingGeneratedSlug = safeSlug;
+
+                // Load the freshly generated public key into the encrypt form for convenience
+                setPqcPublicKeyState(pair.publicKey, fp.formatted, label || `zevsafe-${safeSlug}.zpk`);
+                if (keygenResultFp) keygenResultFp.textContent = `Key ID: ${fp.formatted}`;
+                if (keygenResult) keygenResult.classList.remove('d-none');
+                if (pwEl) pwEl.value = '';
+                if (cfEl) cfEl.value = '';
+                showToast('Keypair generated! Click both buttons to download your .zpk and .zsk files.', 'success');
+            } catch (err) {
+                if (myGen === keygenGeneration) {
+                    showToast(`Keypair generation failed: ${err.message}`, 'error');
+                }
+            } finally {
+                if (pair && pair.secretKey && typeof pair.secretKey.fill === 'function') {
+                    pair.secretKey.fill(0);
+                }
+                runKeygenBtn.disabled = false;
+                runKeygenBtn.textContent = origLabel;
+            }
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPqcUI);
+} else {
+    initPqcUI();
+}

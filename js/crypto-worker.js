@@ -91,6 +91,41 @@
         if (!StreamUnpacker && globalScope.StreamUnpacker) StreamUnpacker = globalScope.StreamUnpacker;
     }
 
+    function isCryptoKeyObject(v) {
+        return Boolean(v && typeof v === 'object' && v.algorithm);
+    }
+
+    function getSubtleCrypto() {
+        if (typeof crypto !== 'undefined' && crypto.subtle) return crypto.subtle;
+        if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle) return globalThis.crypto.subtle;
+        if (typeof self !== 'undefined' && self.crypto && self.crypto.subtle) return self.crypto.subtle;
+        throw new Error('Web Crypto API (subtle) is not available in this environment');
+    }
+
+    function validatePqcSuiteAndKdf(pqc) {
+        const suiteId = pqc.suiteId;
+        const kdfMode = pqc.kdfMode;
+        const isPure = suiteId === 0x01 && kdfMode === 0x00;
+        const isHybrid = suiteId === 0x02 && (kdfMode === 0x01 || kdfMode === 0x02);
+        if (!isPure && !isHybrid) {
+            throw new RangeError(`Invalid PQC suite/KDF combination: suiteId=${String(suiteId)}, kdfMode=${String(kdfMode)}`);
+        }
+        return { suiteId, kdfMode };
+    }
+
+    function toOwnedAwareUint8Array(input, label) {
+        if (input instanceof Uint8Array) {
+            return { bytes: input, owned: false };
+        }
+        if (input instanceof ArrayBuffer) {
+            return { bytes: new Uint8Array(input), owned: true };
+        }
+        if (ArrayBuffer.isView(input)) {
+            return { bytes: new Uint8Array(input.buffer, input.byteOffset, input.byteLength), owned: false };
+        }
+        throw new TypeError(`${label} must be an ArrayBuffer or Uint8Array`);
+    }
+
     resolveDependencies();
 
     // =========================================================================
@@ -160,37 +195,73 @@
                 // 1. INIT_KEY: Derives master key (PBKDF2 or Argon2id) off main thread
                 // -------------------------------------------------------------
                 case 'INIT_KEY': {
-                    const { password, salt, iterations = 600000, keyfile, kdf = 'pbkdf2', argonParams = {} } = data;
-                    if (typeof password !== 'string') {
-                        throw new TypeError('password must be a string');
-                    }
+                    const { password, salt, iterations = 600000, keyfile, kdf = 'pbkdf2', argonParams = {}, pqc = null } = data;
                     if (!salt) {
                         throw new TypeError('salt is required for key derivation');
                     }
 
-                    const saltBytes = salt instanceof Uint8Array ? salt : new Uint8Array(salt);
+                    const saltBytes = toOwnedAwareUint8Array(salt, 'salt').bytes;
                     let keyfileBytes = null;
-                    if (keyfile) {
-                        keyfileBytes = keyfile instanceof Uint8Array ? keyfile : new Uint8Array(keyfile);
+                    let keyfileOwned = false;
+                    if (keyfile !== null && keyfile !== undefined) {
+                        const kfWrap = toOwnedAwareUint8Array(keyfile, 'keyfile');
+                        keyfileBytes = kfWrap.bytes;
+                        keyfileOwned = kfWrap.owned;
                     }
 
                     let masterKey;
-                    if (kdf === 'argon2id') {
-                        masterKey = await StreamCrypto.deriveMasterKeyArgon2id(
-                            password,
-                            saltBytes,
-                            argonParams,
-                            keyfileBytes
-                        );
-                        session.kdf = 'argon2id';
-                    } else {
-                        masterKey = await StreamCrypto.deriveMasterKey(
-                            password,
-                            saltBytes,
-                            iterations,
-                            keyfileBytes
-                        );
-                        session.kdf = 'pbkdf2';
+                    try {
+                        if (pqc !== null && pqc !== undefined) {
+                            if (typeof pqc !== 'object' || !pqc.sharedSecret) {
+                                throw new TypeError('pqc.sharedSecret is required when pqc is specified');
+                            }
+                            const { suiteId, kdfMode } = validatePqcSuiteAndKdf(pqc);
+                            if (kdfMode !== 0x00 && typeof password !== 'string') {
+                                throw new TypeError('password must be a string for Hybrid PQC key derivation');
+                            }
+                            const ssWrap = toOwnedAwareUint8Array(pqc.sharedSecret, 'pqc.sharedSecret');
+                            const ssBytes = ssWrap.bytes;
+                            try {
+                                masterKey = await StreamCrypto.deriveMasterKeyPqc({
+                                    sharedSecret: ssBytes,
+                                    password: kdfMode === 0x00 ? null : password,
+                                    salt: saltBytes,
+                                    suiteId,
+                                    kdfMode,
+                                    iterations,
+                                    argonParams,
+                                    keyfileBytes
+                                });
+                                session.kdf = kdfMode === 0x02 ? 'argon2id-pqc' : (kdfMode === 0x01 ? 'pbkdf2-pqc' : 'ml-kem-1024');
+                            } finally {
+                                ssBytes.fill(0);
+                            }
+                        } else {
+                            if (typeof password !== 'string') {
+                                throw new TypeError('password must be a string');
+                            }
+                            if (kdf === 'argon2id') {
+                                masterKey = await StreamCrypto.deriveMasterKeyArgon2id(
+                                    password,
+                                    saltBytes,
+                                    argonParams,
+                                    keyfileBytes
+                                );
+                                session.kdf = 'argon2id';
+                            } else {
+                                masterKey = await StreamCrypto.deriveMasterKey(
+                                    password,
+                                    saltBytes,
+                                    iterations,
+                                    keyfileBytes
+                                );
+                                session.kdf = 'pbkdf2';
+                            }
+                        }
+                    } finally {
+                        if (keyfileOwned && keyfileBytes) {
+                            keyfileBytes.fill(0);
+                        }
                     }
 
                     session.masterKey = masterKey;
@@ -208,6 +279,60 @@
                         ackPayload.cryptoKey = masterKey;
                     }
                     replyFn(ackPayload, []);
+                    break;
+                }
+
+                // -------------------------------------------------------------
+                // 1b. ARGON2ID_HASH: Offloads raw Argon2id hashing off main thread
+                // -------------------------------------------------------------
+                case 'ARGON2ID_HASH': {
+                    const { passwordBytes, salt, m, t, p, hashLen } = data;
+                    if (passwordBytes === null || passwordBytes === undefined) {
+                        throw new TypeError('passwordBytes is required for ARGON2ID_HASH');
+                    }
+                    const pwWrap = toOwnedAwareUint8Array(passwordBytes, 'passwordBytes');
+                    const pwBytes = pwWrap.bytes;
+                    let hashBytes = null;
+
+                    try {
+                        if (!salt) {
+                            throw new TypeError('salt is required for ARGON2ID_HASH');
+                        }
+                        const saltBytes = toOwnedAwareUint8Array(salt, 'salt').bytes;
+                        if (saltBytes.byteLength < 8) {
+                            throw new TypeError('salt must be at least 8 bytes');
+                        }
+                        if (!Number.isInteger(p) || p < 1 || p > 16) {
+                            throw new RangeError(`Parallelism p (${p}) must be an integer between 1 and 16`);
+                        }
+                        if (!Number.isInteger(m) || m < 8 * p || m > 262144) {
+                            throw new RangeError(`Memory m (${m} KiB) must be an integer between ${8 * p} and 262144 KiB`);
+                        }
+                        if (!Number.isInteger(t) || t < 1 || t > 20) {
+                            throw new RangeError(`Iterations t (${t}) must be an integer between 1 and 20`);
+                        }
+                        if (hashLen !== 32) {
+                            throw new RangeError(`hashLen (${hashLen}) must be exactly 32`);
+                        }
+                        if (!Argon2id || typeof Argon2id.hash !== 'function') {
+                            throw new Error('Argon2id module is not available in worker');
+                        }
+
+                        hashBytes = await Argon2id.hash(pwBytes, saltBytes, { m, t, p, hashLen });
+                    } finally {
+                        pwBytes.fill(0);
+                    }
+
+                    const ab = (hashBytes.byteOffset === 0 && hashBytes.byteLength === hashBytes.buffer.byteLength)
+                        ? hashBytes.buffer
+                        : hashBytes.buffer.slice(hashBytes.byteOffset, hashBytes.byteOffset + hashBytes.byteLength);
+
+                    replyFn({
+                        id,
+                        type: 'ACK',
+                        success: true,
+                        hash: ab
+                    }, [ab]);
                     break;
                 }
 
@@ -252,23 +377,94 @@
                         keyfile,
                         kdf = 'pbkdf2',
                         argonParams = {},
+                        pqc = null,
                         baseIVPrefix,
                         chunkSize
                     } = data;
 
                     const k = cryptoKey || masterKey;
                     if (k) {
-                        session.masterKey = k;
-                    } else if (password) {
-                        if (!salt) throw new TypeError('salt is required for key derivation in INIT_SESSION');
-                        const saltBytes = salt instanceof Uint8Array ? salt : new Uint8Array(salt);
-                        const kfBytes = keyfile ? (keyfile instanceof Uint8Array ? keyfile : new Uint8Array(keyfile)) : null;
-                        if (kdf === 'argon2id') {
-                            session.masterKey = await StreamCrypto.deriveMasterKeyArgon2id(password, saltBytes, argonParams, kfBytes);
-                            session.kdf = 'argon2id';
+                        if (isCryptoKeyObject(k)) {
+                            session.masterKey = k;
+                        } else if (k instanceof ArrayBuffer || ArrayBuffer.isView(k)) {
+                            const rawWrap = toOwnedAwareUint8Array(k, 'masterKey');
+                            const rawKeyBytes = rawWrap.bytes;
+                            try {
+                                if (rawKeyBytes.byteLength !== 32) {
+                                    throw new TypeError(`Raw masterKey must be exactly 32 bytes (got ${rawKeyBytes.byteLength})`);
+                                }
+                                session.masterKey = await getSubtleCrypto().importKey(
+                                    'raw',
+                                    rawKeyBytes,
+                                    { name: 'AES-GCM', length: 256 },
+                                    false,
+                                    ['encrypt', 'decrypt']
+                                );
+                            } finally {
+                                if (rawWrap.owned) rawKeyBytes.fill(0);
+                            }
                         } else {
-                            session.masterKey = await StreamCrypto.deriveMasterKey(password, saltBytes, iterations, kfBytes);
-                            session.kdf = 'pbkdf2';
+                            throw new TypeError('cryptoKey/masterKey must be a CryptoKey or 32-byte ArrayBuffer/Uint8Array');
+                        }
+                    } else if (pqc !== null && pqc !== undefined) {
+                        if (typeof pqc !== 'object' || !pqc.sharedSecret) {
+                            throw new TypeError('pqc.sharedSecret is required in INIT_SESSION when pqc is specified without cryptoKey');
+                        }
+                        if (!salt) throw new TypeError('salt is required for PQC key derivation in INIT_SESSION');
+                        const { suiteId, kdfMode } = validatePqcSuiteAndKdf(pqc);
+                        if (kdfMode !== 0x00 && typeof password !== 'string') {
+                            throw new TypeError('password must be a string for Hybrid PQC key derivation in INIT_SESSION');
+                        }
+                        const saltBytes = toOwnedAwareUint8Array(salt, 'salt').bytes;
+                        let kfBytes = null;
+                        let kfOwned = false;
+                        if (keyfile !== null && keyfile !== undefined) {
+                            const kfWrap = toOwnedAwareUint8Array(keyfile, 'keyfile');
+                            kfBytes = kfWrap.bytes;
+                            kfOwned = kfWrap.owned;
+                        }
+                        const ssBytes = toOwnedAwareUint8Array(pqc.sharedSecret, 'pqc.sharedSecret').bytes;
+                        try {
+                            session.masterKey = await StreamCrypto.deriveMasterKeyPqc({
+                                sharedSecret: ssBytes,
+                                password: kdfMode === 0x00 ? null : password,
+                                salt: saltBytes,
+                                suiteId,
+                                kdfMode,
+                                iterations,
+                                argonParams,
+                                keyfileBytes: kfBytes
+                            });
+                            session.kdf = kdfMode === 0x02 ? 'argon2id-pqc' : (kdfMode === 0x01 ? 'pbkdf2-pqc' : 'ml-kem-1024');
+                        } finally {
+                            ssBytes.fill(0);
+                            if (kfOwned && kfBytes) kfBytes.fill(0);
+                        }
+                        session.salt = saltBytes;
+                        session.iterations = iterations;
+                    } else if (password) {
+                        if (typeof password !== 'string') {
+                            throw new TypeError('password must be a string in INIT_SESSION');
+                        }
+                        if (!salt) throw new TypeError('salt is required for key derivation in INIT_SESSION');
+                        const saltBytes = toOwnedAwareUint8Array(salt, 'salt').bytes;
+                        let kfBytes = null;
+                        let kfOwned = false;
+                        if (keyfile !== null && keyfile !== undefined) {
+                            const kfWrap = toOwnedAwareUint8Array(keyfile, 'keyfile');
+                            kfBytes = kfWrap.bytes;
+                            kfOwned = kfWrap.owned;
+                        }
+                        try {
+                            if (kdf === 'argon2id') {
+                                session.masterKey = await StreamCrypto.deriveMasterKeyArgon2id(password, saltBytes, argonParams, kfBytes);
+                                session.kdf = 'argon2id';
+                            } else {
+                                session.masterKey = await StreamCrypto.deriveMasterKey(password, saltBytes, iterations, kfBytes);
+                                session.kdf = 'pbkdf2';
+                            }
+                        } finally {
+                            if (kfOwned && kfBytes) kfBytes.fill(0);
                         }
                         session.salt = saltBytes;
                         session.iterations = iterations;
@@ -290,7 +486,7 @@
                         type: 'ACK',
                         success: true,
                         sessionId,
-                        keyDerived: true
+                        keyDerived: !!session.masterKey
                     }, []);
                     break;
                 }

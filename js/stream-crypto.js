@@ -43,6 +43,9 @@
     /** Default PBKDF2 iterations for v3 vaults (exceeds OWASP guidelines) */
     const PBKDF2_ITERATIONS = 600000;
 
+    /** Maximum permitted PBKDF2 iteration count (DoS bound) */
+    const MAX_PBKDF2_ITERATIONS = 10000000;
+
     /** Length of cryptographic salt in bytes */
     const SALT_LENGTH = 32;
 
@@ -69,6 +72,9 @@
 
     /** Header Flag bit 2: Argon2id Memory-Hard Key Derivation (RFC 9106) */
     const V3_FLAG_ARGON2ID = 0x04;
+
+    /** Header Flag bit 3: Post-Quantum ML-KEM-1024 Hybrid / Public-Key Envelope (FIPS 203) */
+    const V3_FLAG_PQC = 0x08;
 
     // Resolve Web Crypto SubtleCrypto implementation
     function getSubtleCrypto() {
@@ -108,6 +114,18 @@
         return err;
     }
 
+    // Strictly normalize binary input to Uint8Array without coercing strings/arrays/numbers
+    function toUint8Array(input, label) {
+        if (input instanceof Uint8Array) return input;
+        if (input instanceof ArrayBuffer || Object.prototype.toString.call(input) === '[object ArrayBuffer]') {
+            return new Uint8Array(input);
+        }
+        if (ArrayBuffer.isView(input)) {
+            return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+        }
+        throw new TypeError(`${label || 'Input'} must be a Uint8Array, ArrayBuffer, or ArrayBuffer view`);
+    }
+
     // =========================================================================
     // KEY DERIVATION & CRYPTOGRAPHIC PRIMITIVES
     // =========================================================================
@@ -130,12 +148,12 @@
             throw new TypeError(`Salt must be at least ${SALT_LENGTH} bytes`);
         }
 
-        // Iteration floor validation: enforce minimum work-factor floor
-        // In browser production, enforce 100,000 rounds floor; in Node test environment, allow >= 100
-        const isTestEnv = (typeof process !== 'undefined');
+        // Iteration floor and ceiling validation: enforce work-factor bounds
+        // In Node.js test environment, allow >= 100 rounds; in browser production, enforce >= 100,000
+        const isTestEnv = (typeof process !== 'undefined' && Boolean(process.versions && process.versions.node));
         const minIterations = isTestEnv ? 100 : 100000;
-        if (typeof iterations !== 'number' || !Number.isInteger(iterations) || iterations < minIterations) {
-            throw new RangeError(`PBKDF2 iteration count must be at least ${minIterations} rounds`);
+        if (typeof iterations !== 'number' || !Number.isInteger(iterations) || iterations < minIterations || iterations > MAX_PBKDF2_ITERATIONS) {
+            throw new RangeError(`PBKDF2 iteration count must be an integer between ${minIterations} and ${MAX_PBKDF2_ITERATIONS} rounds`);
         }
 
         const subtle = getSubtleCrypto();
@@ -298,6 +316,162 @@
             if (rawKeyBytes) rawKeyBytes.fill(0);
             if (mixedKey && mixedKey !== rawKeyBytes) mixedKey.fill(0);
             if (keyfileHash) keyfileHash.fill(0);
+        }
+    }
+
+    /**
+     * Derives a non-extractable 256-bit AES-GCM CryptoKey using HKDF-SHA512 combining:
+     * - ML-KEM-1024 shared secret (32 bytes, required)
+     * - Optional classical KDF output (Argon2id or PBKDF2-SHA512, 32 bytes) for Hybrid mode
+     * - Optional keyfile digest (SHA-512, 64 bytes) for full 256-bit post-quantum margin
+     *
+     * @param {Object} params
+     * @param {Uint8Array|ArrayBuffer} params.sharedSecret - 32-byte ML-KEM shared secret
+     * @param {string|null} [params.password=null] - Master password (required for Hybrid modes)
+     * @param {Uint8Array} params.salt - 32-byte vault salt
+     * @param {number} params.suiteId - PQC suite ID (0x01 pure, 0x02 hybrid)
+     * @param {number} [params.kdfMode=0] - 0x00 none, 0x01 PBKDF2-SHA512, 0x02 Argon2id
+     * @param {number} [params.iterations=600000] - PBKDF2 iteration count (when kdfMode=0x01)
+     * @param {Object} [params.argonParams={}] - Argon2id parameters (when kdfMode=0x02)
+     * @param {Uint8Array|ArrayBuffer|null} [params.keyfileBytes=null] - Optional 2FA keyfile bytes
+     * @returns {Promise<CryptoKey>} Non-extractable AES-GCM-256 CryptoKey
+     */
+    async function deriveMasterKeyPqc({
+        sharedSecret,
+        password = null,
+        salt,
+        suiteId = 0x01,
+        kdfMode = 0x00,
+        iterations = PBKDF2_ITERATIONS,
+        argonParams = {},
+        keyfileBytes = null
+    }) {
+        if (suiteId !== 0x01 && suiteId !== 0x02) {
+            throw new RangeError(`Unsupported PQC suiteId: ${suiteId}`);
+        }
+        if (kdfMode !== 0x00 && kdfMode !== 0x01 && kdfMode !== 0x02) {
+            throw new RangeError(`Unsupported PQC kdfMode: ${kdfMode}`);
+        }
+        const validPair = (suiteId === 0x01 && kdfMode === 0x00) ||
+            (suiteId === 0x02 && (kdfMode === 0x01 || kdfMode === 0x02));
+        if (!validPair) {
+            throw new RangeError(`Invalid PQC suiteId/kdfMode combination: suiteId=${suiteId}, kdfMode=${kdfMode}`);
+        }
+        const ssInput = toUint8Array(sharedSecret, 'sharedSecret');
+        if (ssInput.byteLength !== 32) {
+            throw new TypeError('ML-KEM sharedSecret must be exactly 32 bytes');
+        }
+        const saltInput = toUint8Array(salt, 'salt');
+        if (saltInput.byteLength < SALT_LENGTH) {
+            throw new TypeError(`Salt must be at least ${SALT_LENGTH} bytes`);
+        }
+
+        const subtle = getSubtleCrypto();
+        const ssBytes = new Uint8Array(ssInput);
+        const saltBytes = saltInput.subarray(0, SALT_LENGTH);
+
+        let passwordBytes = null;
+        let kdfKeyBytes = null;
+        let keyfileHash = null;
+        let ikm = null;
+        let derivedRaw = null;
+
+        try {
+            // Optional classical KDF contribution (Hybrid mode)
+            if (kdfMode === 0x01 || kdfMode === 0x02) {
+                if (typeof password !== 'string') {
+                    throw new TypeError('Password string is required for Hybrid PQC key derivation');
+                }
+                passwordBytes = new TextEncoder().encode(password);
+
+                if (kdfMode === 0x02) {
+                    const m = (argonParams.m !== undefined && argonParams.m !== null) ? argonParams.m : 65536;
+                    const t = (argonParams.t !== undefined && argonParams.t !== null) ? argonParams.t : 3;
+                    const p = (argonParams.p !== undefined && argonParams.p !== null) ? argonParams.p : 4;
+                    if (!Number.isInteger(p) || p < 1 || p > 16) {
+                        throw new RangeError(`Argon2id parallelism p (${p}) must be an integer between 1 and 16`);
+                    }
+                    if (!Number.isInteger(m) || m < 8 * p || m > 512 * 1024) {
+                        throw new RangeError(`Argon2id memory m (${m} KiB) must be an integer between ${8 * p} and ${512 * 1024} KiB`);
+                    }
+                    if (!Number.isInteger(t) || t < 1 || t > 20) {
+                        throw new RangeError(`Argon2id iterations t (${t}) must be an integer between 1 and 20`);
+                    }
+                    kdfKeyBytes = await getArgon2id().hash(passwordBytes, saltBytes, {
+                        m,
+                        t,
+                        p,
+                        hashLen: 32,
+                        key: argonParams.key || null,
+                        ad: argonParams.ad || null,
+                        onProgress: argonParams.onProgress || null
+                    });
+                } else {
+                    const isTestEnv = (typeof process !== 'undefined' && Boolean(process.versions && process.versions.node));
+                    const minIterations = isTestEnv ? 100 : 100000;
+                    if (typeof iterations !== 'number' || !Number.isInteger(iterations) || iterations < minIterations || iterations > MAX_PBKDF2_ITERATIONS) {
+                        throw new RangeError(`PBKDF2 iteration count must be an integer between ${minIterations} and ${MAX_PBKDF2_ITERATIONS} rounds`);
+                    }
+                    const km = await subtle.importKey('raw', passwordBytes, { name: 'PBKDF2' }, false, ['deriveBits']);
+                    const derivedBits = await subtle.deriveBits(
+                        { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-512' },
+                        km,
+                        256
+                    );
+                    kdfKeyBytes = new Uint8Array(derivedBits);
+                }
+            }
+
+            // Optional 2FA keyfile hashed with SHA-512 (full 256-bit post-quantum margin)
+            const hasKeyfile = (keyfileBytes !== null && keyfileBytes !== undefined);
+            if (hasKeyfile) {
+                const keyfileBuf = toUint8Array(keyfileBytes, 'keyfileBytes');
+                const hashBuf = await subtle.digest('SHA-512', keyfileBuf);
+                keyfileHash = new Uint8Array(hashBuf);
+            }
+
+            // Concatenate IKM = sharedSecret(32) || [kdfKey(32)] || [keyfileHash(64)]
+            const ikmLen = ssBytes.byteLength
+                + (kdfKeyBytes ? kdfKeyBytes.byteLength : 0)
+                + (keyfileHash ? keyfileHash.byteLength : 0);
+            ikm = new Uint8Array(ikmLen);
+            let pos = 0;
+            ikm.set(ssBytes, pos);
+            pos += ssBytes.byteLength;
+            if (kdfKeyBytes) {
+                ikm.set(kdfKeyBytes, pos);
+                pos += kdfKeyBytes.byteLength;
+            }
+            if (keyfileHash) {
+                ikm.set(keyfileHash, pos);
+            }
+
+            const info = new TextEncoder().encode(
+                `ZEVSAFE-PQC-V1|ZV3|suite=${suiteId}|kdf=${kdfMode}|kf=${hasKeyfile ? 1 : 0}`
+            );
+
+            const hkdfKey = await subtle.importKey('raw', ikm, { name: 'HKDF' }, false, ['deriveBits']);
+            const outBits = await subtle.deriveBits(
+                { name: 'HKDF', hash: 'SHA-512', salt: saltBytes, info },
+                hkdfKey,
+                256
+            );
+            derivedRaw = new Uint8Array(outBits);
+
+            return await subtle.importKey(
+                'raw',
+                derivedRaw,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['encrypt', 'decrypt']
+            );
+        } finally {
+            ssBytes.fill(0);
+            if (passwordBytes) passwordBytes.fill(0);
+            if (kdfKeyBytes) kdfKeyBytes.fill(0);
+            if (keyfileHash) keyfileHash.fill(0);
+            if (ikm) ikm.fill(0);
+            if (derivedRaw) derivedRaw.fill(0);
         }
     }
 
@@ -745,6 +919,9 @@
 
         const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
         const flags = header[5];
+        if ((flags & ~0x0F) !== 0) {
+            throw createOperationError(`Invalid container header: unsupported flag bits (0x${flags.toString(16)})`);
+        }
         const chunkSize = view.getUint32(6, false);
         const salt = header.slice(10, 42);
         const baseIVPrefix = header.slice(42, 49);
@@ -764,6 +941,7 @@
             hasKeyfile: (flags & V3_FLAG_KEYFILE) !== 0,
             hasDuress: (flags & V3_FLAG_DURESS) !== 0,
             hasArgon2id: (flags & V3_FLAG_ARGON2ID) !== 0,
+            hasPqc: (flags & V3_FLAG_PQC) !== 0,
             chunkSize,
             salt,
             baseIVPrefix,
@@ -816,6 +994,7 @@
         V3_HEADER_SIZE,
         DEFAULT_CHUNK_SIZE,
         PBKDF2_ITERATIONS,
+        MAX_PBKDF2_ITERATIONS,
         SALT_LENGTH,
         BASE_IV_PREFIX_LENGTH,
         IV_LENGTH,
@@ -825,10 +1004,12 @@
         V3_FLAG_KEYFILE,
         V3_FLAG_DURESS,
         V3_FLAG_ARGON2ID,
+        V3_FLAG_PQC,
 
         // Core Crypto
         deriveMasterKey,
         deriveMasterKeyArgon2id,
+        deriveMasterKeyPqc,
         computeChunkIV,
         computeChunkAAD,
         encryptChunk,

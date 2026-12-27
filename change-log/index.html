@@ -794,7 +794,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.27.2</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.27.3</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -835,13 +835,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.27.2 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.27.2">
+            <!-- ── RELEASE v2026.12.27.3 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.27.3">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.27.2 — Fix single-file encrypt picker on mobile drop zone</h2>
+                            <h2 class="cl-version-title">v2026.12.27.3 — Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 27, 2026</span>
                         </div>
@@ -853,7 +853,62 @@
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>
+                                <strong>v2026.12.27.3:</strong> Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.27.2 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.27.2">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.27.2 — Fix single-file encrypt picker on mobile drop zone</h2>
+                            <span class="cl-badge cl-badge--date">December 27, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
                                 <strong>v2026.12.27.2:</strong> Fix single-file encrypt picker on mobile drop zone
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Post-Quantum Encryption (FIPS 203 ML-KEM-1024):</strong> Added opt-in Pure Public-Key and Hybrid (<code>Password + ML-KEM-1024</code>) modes in pure zero-dependency JS (<code>js/ml-kem.js</code>, <code>js/pqc-envelope.js</code>) via <code>HKDF-SHA512</code> and container flag <code>V3_FLAG_PQC (0x08)</code>, keeping existing <code>ZV3\0</code> vaults and strict CSP unchanged.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--ui">UI</span>
+                            <div>
+                                <strong>Opt-In PQ Keypair Modal &amp; Unlock Panel:</strong> Added <code>Generate PQ Keypair</code> (<code>.zpk</code> + Argon2id-encrypted <code>.zsk</code>) inside collapsed <strong>Advanced Options</strong> and an auto-revealed <code>.zsk</code> unlock panel that only appears for Post-Quantum vaults.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--fix">Fix</span>
+                            <div>
+                                <strong>Selective Extraction CryptoKey Handoff:</strong> Fixed <code>WorkerBridge.extractSingleFile</code> passing non-extractable <code>CryptoKey</code> instances directly via structured clone instead of detaching them through <code>toTransferableArrayBuffer</code>.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Post-Quantum Hardening &amp; Pipeline Fixes:</strong> Enforced strict FIPS 203 / <code>PQ1\0</code> / <code>ZSK1</code> bounds (Argon2id <code>65536..262144</code> KiB with fixed <code>t=3, p=4</code>, PBKDF2 <code>100k..10M</code>, zero reserved bytes, canonical Base64, <code>ekPKE</code>/<code>h</code> checks), added worker-offloaded <code>ARGON2ID_HASH</code> keygen/unlock, unified <code>StreamUnpacker.resolveV3MasterKey</code> across Health Scan/Salvage/streaming APIs, rejected Pure PQC + Duress, and fixed Hybrid + Duress + Keyfile 2FA, polyglot <code>coverBytes</code>, and error-path zeroization.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--ui">UI</span>
+                            <div>
+                                <strong>Accessible Keygen Modal &amp; Explicit Key Downloads:</strong> Fixed <code>#pqc-keygen-modal</code> styling and focus trap (<code>Escape</code> / <code>inert</code>), added explicit <code>.zpk</code> / <code>.zsk</code> download buttons, prevented silent PQC downgrade during re-encryption, and improved light/dark contrast and mobile badge wrapping.
                             </div>
                         </li>
                     </ul>

@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.27.2",
+          "softwareVersion": "2026.12.27.3",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.27.2</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.27.3</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -717,6 +717,37 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- ── POST-QUANTUM ENCRYPTION (FIPS 203 ML-KEM-1024, OPT-IN) ── -->
+                    <div class="v2-panel style-pqc-panel" id="pqc-panel" tabindex="-1">
+                        <div class="u-flex-between">
+                            <div>
+                                <div class="u-style-zm9udc13">Post-Quantum Protection (ML-KEM-1024)</div>
+                                <div class="u-style-zm9udc1z">FIPS 203 hybrid or public-key encryption</div>
+                            </div>
+                        </div>
+                        <div class="field-wrap u-style-bwfyz2lu">
+                            <select class="field-input style-encrypt-kdf-select" id="encrypt-pqc-mode" aria-label="Post-Quantum encryption mode">
+                                <option value="off" selected>Disabled (Default — AES-256-GCM)</option>
+                                <option value="hybrid">Hybrid (Password + ML-KEM-1024)</option>
+                                <option value="pure">Pure Public-Key (ML-KEM-1024 Only)</option>
+                            </select>
+                        </div>
+                        <div class="style-pqc-options" id="pqc-options">
+                            <div class="v2-keyfile-row">
+                                <label class="btn-keyfile">
+                                    <span>📄 Load .zpk Public Key</span>
+                                    <input class="sr-only-file-input" type="file" id="pqc-public-key-input" accept=".zpk,.txt,.pem" aria-label="Load recipient ML-KEM-1024 public key file">
+                                </label>
+                                <button type="button" class="btn-keyfile btn-keyfile--generate" id="btn-open-pqc-keygen">
+                                    🔑 Generate PQ Keypair
+                                </button>
+                                <button class="btn-keyfile-clear d-none" type="button" id="btn-clear-pqc-pk" title="Remove public key" aria-label="Remove selected public key">✕</button>
+                            </div>
+                            <span class="style-pqc-fp-badge d-none" id="pqc-pk-badge"></span>
+                            <p class="style-pqc-hint" id="pqc-mode-hint">Encrypts the vault key with ML-KEM-1024 (~1.5 KB overhead, zero slowdown on bulk data). Pure Public-Key mode makes the vault password optional.</p>
+                        </div>
+                    </div>
                     </div>
 
                     <div class="alert-box alert-box--danger">
@@ -814,6 +845,28 @@
                         </div>
                         <span class="v2-keyfile-badge v2-keyfile-badge--teal d-none" id="v2-keyfile-badge-decrypt" ></span>
                         <span class="v2-keyfile-badge v2-keyfile-badge--teal style-decrypt-polyglot-badge" id="decrypt-polyglot-badge" >🎭 Camouflaged Media Vault Detected</span>
+                    </div>
+
+                    <!-- ── POST-QUANTUM UNLOCK PANEL (auto-shown only for V3_FLAG_PQC vaults) ── -->
+                    <div class="style-decrypt-pqc-panel d-none" id="decrypt-pqc-panel" role="region" aria-label="Post-Quantum secret key unlock" tabindex="-1">
+                        <div class="v2-panel-header" id="decrypt-pqc-title">🔐 Post-Quantum Vault (ML-KEM-1024)</div>
+                        <p class="style-pqc-hint" id="decrypt-pqc-hint">Load your encrypted <code>.zsk</code> secret key to unlock this vault.</p>
+                        <span class="style-pqc-fp-badge d-none" id="decrypt-pqc-expected-fp"></span>
+                        <div class="v2-keyfile-row">
+                            <label class="btn-keyfile btn-keyfile--teal">
+                                🗝️ Select .zsk Secret Key
+                                <input class="sr-only-file-input" type="file" id="pqc-secret-key-input" accept=".zsk,.txt,.pem" aria-label="Select encrypted ML-KEM-1024 secret key file">
+                            </label>
+                            <button class="btn-keyfile-clear d-none" type="button" id="btn-clear-pqc-sk" title="Remove secret key" aria-label="Remove selected secret key">✕</button>
+                        </div>
+                        <span class="v2-keyfile-badge v2-keyfile-badge--teal d-none" id="decrypt-pqc-sk-badge"></span>
+                        <div class="field-group u-m-0">
+                            <label class="field-label u-style-zm9udc1z" for="decrypt-pqc-sk-password">Secret Key (.zsk) Passphrase</label>
+                            <div class="field-wrap">
+                                <input class="field-input" type="password" id="decrypt-pqc-sk-password" placeholder="Enter passphrase that protects your .zsk key" autocomplete="off" spellcheck="false">
+                                <button class="toggle-pw" type="button" aria-pressed="false" data-target="decrypt-pqc-sk-password" aria-label="Show secret key passphrase">👁</button>
+                            </div>
+                        </div>
                     </div>
 
                     <button class="btn btn--teal" id="btn-decrypt">
@@ -1152,7 +1205,7 @@
                 <a href="./change-log/">Updates</a>
                 <a href="https://github.com/zevbuild" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
-            <p class="footer-copy">Built by <strong>zevbuild</strong> · MIT License · <a href="./change-log/" class="footer-version-btn" id="footer-version-btn" title="View release notes">v2026.12.27.2</a></p>
+            <p class="footer-copy">Built by <strong>zevbuild</strong> · MIT License · <a href="./change-log/" class="footer-version-btn" id="footer-version-btn" title="View release notes">v2026.12.27.3</a></p>
         </footer>
 
     </div>
@@ -2110,6 +2163,52 @@
         </div>
     </div>
 
+    <!-- Post-Quantum ML-KEM-1024 Keypair Generator Modal (opt-in) -->
+    <div class="pw-modal-overlay d-none" id="pqc-keygen-modal" role="dialog" aria-modal="true" aria-labelledby="pqc-keygen-modal-title">
+        <div class="pw-modal style-pqc-modal">
+            <div class="pw-modal-header">
+                <div class="u-flex-center-gap-md">
+                    <span class="pw-modal-icon">🛡️</span>
+                    <h3 class="modal-heading" id="pqc-keygen-modal-title">Generate Post-Quantum Keypair</h3>
+                </div>
+                <button type="button" class="media-btn-icon btn-modal-dismiss-subtle" id="btn-close-pqc-keygen" title="Close" aria-label="Close Post-Quantum keypair generator modal">✕</button>
+            </div>
+            <div class="pw-modal-body u-gap-1rem">
+                <p class="style-pqc-hint">Creates a <strong>FIPS 203 ML-KEM-1024</strong> keypair 100% offline. Share the <code>.zpk</code> public key freely; keep the passphrase-encrypted <code>.zsk</code> secret key backed up safely.</p>
+                <div class="field-group u-m-0">
+                    <label class="field-label" for="pqc-keygen-label">Key Label (Optional)</label>
+                    <input class="field-input" type="text" id="pqc-keygen-label" placeholder="e.g. Primary Laptop 2026" maxlength="64" autocomplete="off">
+                </div>
+                <div class="field-group u-m-0">
+                    <label class="field-label" for="pqc-keygen-password">Protect Secret Key (.zsk) With Passphrase</label>
+                    <div class="field-wrap">
+                        <input class="field-input" type="password" id="pqc-keygen-password" placeholder="Minimum 8 characters recommended" autocomplete="new-password">
+                        <button class="toggle-pw" type="button" aria-pressed="false" data-target="pqc-keygen-password" aria-label="Show secret key passphrase">👁</button>
+                    </div>
+                </div>
+                <div class="field-group u-m-0">
+                    <label class="field-label" for="pqc-keygen-confirm">Confirm Secret Key Passphrase</label>
+                    <div class="field-wrap">
+                        <input class="field-input" type="password" id="pqc-keygen-confirm" placeholder="Re-enter passphrase" autocomplete="new-password">
+                        <button class="toggle-pw" type="button" aria-pressed="false" data-target="pqc-keygen-confirm" aria-label="Show confirm passphrase">👁</button>
+                    </div>
+                </div>
+                <div class="style-pqc-modal-result d-none" id="pqc-keygen-result">
+                    <span>Keypair ready! Your public key is loaded for encryption. Click both buttons below to save your keys offline.</span>
+                    <span class="style-pqc-modal-fp" id="pqc-keygen-result-fp"></span>
+                    <div class="style-pqc-dl-actions">
+                        <button type="button" class="pw-modal-btn pw-modal-btn--secondary style-pqc-dl-btn" id="btn-download-pqc-pk">Download .zpk Public Key</button>
+                        <button type="button" class="pw-modal-btn pw-modal-btn--primary style-pqc-dl-btn" id="btn-download-pqc-sk">Download .zsk Secret Key</button>
+                    </div>
+                </div>
+            </div>
+            <div class="pw-modal-footer">
+                <button type="button" class="pw-modal-btn pw-modal-btn--secondary" id="btn-cancel-pqc-keygen">Close</button>
+                <button type="button" class="pw-modal-btn pw-modal-btn--primary" id="btn-run-pqc-keygen">Generate Keypair</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Lazy-loaded on demand via loadScript(): js/usb-backup-kit.js, js/qr-engine.js, js/jsqr.js, jszip.min.js, js/passphrase-words.js -->
     <noscript>
         <script src="jszip.min.js"></script>
@@ -2119,6 +2218,8 @@
     </noscript>
     <!-- Core Streaming Cryptography & Application Shell (Deferred for instantaneous First Paint) -->
     <script src="js/argon2id.js" defer></script>
+    <script src="js/ml-kem.js" defer></script>
+    <script src="js/pqc-envelope.js" defer></script>
     <script src="js/stream-crypto.js" defer></script>
     <script src="js/stream-packer.js" defer></script>
     <script src="js/stream-unpacker.js" defer></script>

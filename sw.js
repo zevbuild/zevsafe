@@ -7,10 +7,10 @@
 //    • Blob / data URLs → NEVER cached
 // ================================================================
 
-const VERSION        = 'v2026.12.27.2';
-const CACHE_VERSION  = 'zevsafe-v2026.12.27.2';
-const APP_VERSION    = 'v2026.12.27.2';
-const CONTENT_HASH   = 'c4cfb20d';
+const VERSION        = 'v2026.12.27.3';
+const CACHE_VERSION  = 'zevsafe-v2026.12.27.3';
+const APP_VERSION    = 'v2026.12.27.3';
+const CONTENT_HASH   = '71ded6dd';
 const SHELL_CACHE    = `zevsafe-shell-${APP_VERSION}-${CACHE_VERSION}-${CONTENT_HASH}`;
 
 const ALL_CACHES     = [SHELL_CACHE];
@@ -110,7 +110,9 @@ const SHELL_ASSETS = [
     './js/image-viewer.js',
     './js/jsqr.js',
     './js/media-player.js',
+    './js/ml-kem.js',
     './js/passphrase-words.js',
+    './js/pqc-envelope.js',
     './js/qr-engine.js',
     './js/stream-crypto.js',
     './js/stream-packer.js',

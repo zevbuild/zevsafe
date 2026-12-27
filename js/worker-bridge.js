@@ -59,8 +59,41 @@
         throw new Error('StreamUnpacker module is required but could not be loaded');
     }
 
+    function getMLKEM() {
+        if (typeof MLKEM !== 'undefined') return MLKEM;
+        if (typeof globalThis !== 'undefined' && globalThis.MLKEM) return globalThis.MLKEM;
+        if (typeof window !== 'undefined' && window.MLKEM) return window.MLKEM;
+        if (typeof require === 'function') {
+            try { return require('./ml-kem.js'); } catch (_) {}
+            try { return require('../js/ml-kem.js'); } catch (_) {}
+        }
+        throw new Error('MLKEM module is required for Post-Quantum vaults but could not be loaded');
+    }
+
+    function getPqcEnvelope() {
+        if (typeof PqcEnvelope !== 'undefined') return PqcEnvelope;
+        if (typeof globalThis !== 'undefined' && globalThis.PqcEnvelope) return globalThis.PqcEnvelope;
+        if (typeof window !== 'undefined' && window.PqcEnvelope) return window.PqcEnvelope;
+        if (typeof require === 'function') {
+            try { return require('./pqc-envelope.js'); } catch (_) {}
+            try { return require('../js/pqc-envelope.js'); } catch (_) {}
+        }
+        throw new Error('PqcEnvelope module is required for Post-Quantum vaults but could not be loaded');
+    }
+
     function getHiResTime() {
         return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    }
+
+    function isCryptoKeyObject(v) {
+        return Boolean(v && typeof v === 'object' && v.algorithm);
+    }
+
+    function isDataCloneError(err) {
+        return Boolean(err && (
+            err.name === 'DataCloneError' ||
+            /could not be cloned|structured clone|DataCloneError/i.test(err.message || '')
+        ));
     }
 
     // =========================================================================
@@ -1052,6 +1085,21 @@
         let telemetry = null;
         let zipReader = null;
         let writer = null;
+        let pqcSharedSecret = null;
+        let keyfileBytes = null;
+        let keyfileOwned = false;
+
+        const wipeSecrets = () => {
+            if (pqcSharedSecret) {
+                try { pqcSharedSecret.fill(0); } catch (_) {}
+                pqcSharedSecret = null;
+            }
+            if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
+                try { keyfileBytes.fill(0); } catch (_) {}
+            }
+            keyfileBytes = null;
+            keyfileOwned = false;
+        };
 
         if (opts.writable) {
             if (typeof opts.writable.getWriter === 'function') {
@@ -1117,6 +1165,7 @@
         const cancel = async () => {
             if (cancelled || hasError) return;
             cancelled = true;
+            wipeSecrets();
             if (flowController) flowController.abort(new Error('Operation cancelled'));
             if (reassemblyQueue) reassemblyQueue.abort(new Error('Operation cancelled'));
             try {
@@ -1152,7 +1201,7 @@
                 if (!Array.isArray(files) || files.length === 0) {
                     throw new Error('files must be a non-empty Array of file descriptor objects');
                 }
-                if (typeof password !== 'string') {
+                if (!(opts.pqc && opts.pqc.mode === 'pure') && typeof password !== 'string') {
                     throw new TypeError('password must be a string');
                 }
 
@@ -1181,8 +1230,6 @@
                 const baseIVPrefix = StreamCrypto.generateBaseIVPrefix(StreamCrypto.BASE_IV_PREFIX_LENGTH);
                 const hasKeyfile = !!keyfile;
 
-                let keyfileBytes = null;
-                let keyfileOwned = false;
                 if (keyfile) {
                     if (keyfile instanceof Uint8Array) {
                         keyfileBytes = keyfile;
@@ -1199,86 +1246,121 @@
                 await transitionStage('Deriving key...');
                 const sessionId = 's_enc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
-                try {
-                    const kdfMode = opts.kdf || opts.kdfType || 'pbkdf2';
-                    const initTimeout = kdfMode === 'argon2id' ? 180000 : 120000;
+                // Optional Post-Quantum ML-KEM-1024 encapsulation (once per vault)
+                const hasPqc = !!(opts.pqc && opts.pqc.publicKey);
+                const hasDuress = !!(opts.duress && opts.duress.decoyPassword && Array.isArray(opts.duress.decoyFiles) && opts.duress.decoyFiles.length > 0);
+                let pqcCiphertext = null;
+                let pqcKeyFp = null;
+                let pqcKeyFpFormatted = '';
+                let pqcSuiteId = 0x01;
+                let pqcKdfMode = 0x00;
+                const kdfMode = opts.kdf || opts.kdfType || 'pbkdf2';
+
+                if (hasPqc) {
+                    const pqcEnvMod = getPqcEnvelope();
+                    const isPurePqc = (opts.pqc.mode === 'pure');
+                    pqcSuiteId = isPurePqc ? pqcEnvMod.PQC_SUITE_MLKEM1024_PURE : pqcEnvMod.PQC_SUITE_MLKEM1024_HYBRID;
+                    pqcKdfMode = isPurePqc
+                        ? pqcEnvMod.PQC_KDF_NONE
+                        : (kdfMode === 'argon2id' ? pqcEnvMod.PQC_KDF_ARGON2ID : pqcEnvMod.PQC_KDF_PBKDF2_SHA512);
+                    if (pqcKdfMode === 0x00 && hasDuress) {
+                        throw new Error('Duress decoy mode is not supported with Pure Post-Quantum (ML-KEM-1024) vaults because Pure PQC has no password to distinguish decoy vs primary manifests. Use Hybrid PQC mode instead.');
+                    }
+                    const mlkem = getMLKEM();
+                    const encap = mlkem.encapsulate(opts.pqc.publicKey);
+                    pqcCiphertext = encap.ciphertext;
+                    pqcSharedSecret = encap.sharedSecret;
+                    const fpInfo = mlkem.publicKeyFingerprint(opts.pqc.publicKey);
+                    pqcKeyFp = fpInfo.bytes;
+                    pqcKeyFpFormatted = fpInfo.formatted;
+                }
+
+                if (cancelled || hasError) return;
+
+                const buildPqcMsg = () => {
+                    if (!hasPqc || !pqcSharedSecret) return null;
+                    return {
+                        suiteId: pqcSuiteId,
+                        kdfMode: pqcKdfMode,
+                        sharedSecret: pqcSharedSecret.buffer.slice(pqcSharedSecret.byteOffset, pqcSharedSecret.byteOffset + pqcSharedSecret.byteLength)
+                    };
+                };
+
+                {
+                    const initTimeout = (kdfMode === 'argon2id' && (!hasPqc || pqcKdfMode === 0x02)) ? 180000 : 120000;
                     const primaryWorker = pool.workers && pool.workers[0];
-                    if (primaryWorker && pool.workers.length > 1) {
-                        const sCopy = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
-                        const kCopy = keyfileBytes
-                            ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
-                            : null;
-                        const xfers = [sCopy];
-                        if (kCopy) xfers.push(kCopy);
-                        const ack = await sendWorkerRequest(primaryWorker, {
-                            type: 'INIT_KEY',
-                            sessionId,
-                            password,
-                            salt: sCopy,
-                            iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                            keyfile: kCopy,
-                            kdf: kdfMode,
-                            argonParams: opts.argonParams || {},
-                            returnCryptoKey: true,
-                            timeoutMs: initTimeout
-                        }, xfers);
-                        if (ack && ack.cryptoKey) {
-                            await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
-                                type: 'INIT_SESSION',
-                                sessionId,
-                                cryptoKey: ack.cryptoKey
-                            })));
-                        } else {
-                            await pool.broadcast(() => {
-                                const sc = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
-                                const kc = keyfileBytes
-                                    ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
-                                    : null;
-                                return {
-                                    type: 'INIT_KEY',
-                                    sessionId,
-                                    password,
-                                    salt: sc,
-                                    iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                                    keyfile: kc,
-                                    kdf: kdfMode,
-                                    argonParams: opts.argonParams || {},
-                                    timeoutMs: initTimeout
-                                };
-                            }, (w, msg) => {
-                                const xf = [msg.salt];
-                                if (msg.keyfile) xf.push(msg.keyfile);
-                                return xf;
-                            });
-                        }
-                    } else {
+                    const broadcastInitKey = async () => {
                         await pool.broadcast(() => {
-                            const sCopy = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
-                            const kCopy = keyfileBytes
+                            const sc = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
+                            const kc = keyfileBytes
                                 ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
                                 : null;
                             return {
                                 type: 'INIT_KEY',
                                 sessionId,
-                                password,
+                                password: (hasPqc && pqcKdfMode === 0x00) ? '' : password,
+                                salt: sc,
+                                iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                keyfile: kc,
+                                kdf: kdfMode,
+                                argonParams: opts.argonParams || {},
+                                pqc: buildPqcMsg(),
+                                timeoutMs: initTimeout
+                            };
+                        }, (w, msg) => {
+                            const xf = [msg.salt];
+                            if (msg.keyfile) xf.push(msg.keyfile);
+                            if (msg.pqc && msg.pqc.sharedSecret) xf.push(msg.pqc.sharedSecret);
+                            return xf;
+                        });
+                    };
+
+                    if (primaryWorker && pool.workers.length > 1) {
+                        let ack = null;
+                        try {
+                            const sCopy = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
+                            const kCopy = keyfileBytes
+                                ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                : null;
+                            const pqcMsg = buildPqcMsg();
+                            const xfers = [sCopy];
+                            if (kCopy) xfers.push(kCopy);
+                            if (pqcMsg) xfers.push(pqcMsg.sharedSecret);
+                            ack = await sendWorkerRequest(primaryWorker, {
+                                type: 'INIT_KEY',
+                                sessionId,
+                                password: (hasPqc && pqcKdfMode === 0x00) ? '' : password,
                                 salt: sCopy,
                                 iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
                                 keyfile: kCopy,
                                 kdf: kdfMode,
                                 argonParams: opts.argonParams || {},
+                                pqc: pqcMsg,
+                                returnCryptoKey: true,
                                 timeoutMs: initTimeout
-                            };
-                        }, (w, msg) => {
-                            const xfers = [msg.salt];
-                            if (msg.keyfile) xfers.push(msg.keyfile);
-                            return xfers;
-                        });
+                            }, xfers);
+                        } catch (cloneErr) {
+                            if (!isDataCloneError(cloneErr)) throw cloneErr;
+                            ack = null;
+                        }
+                        if (ack && ack.cryptoKey) {
+                            try {
+                                await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
+                                    type: 'INIT_SESSION',
+                                    sessionId,
+                                    cryptoKey: ack.cryptoKey
+                                })));
+                            } catch (cloneErr2) {
+                                if (!isDataCloneError(cloneErr2)) throw cloneErr2;
+                                ack = null;
+                            }
+                        }
+                        if (!ack || !ack.cryptoKey) {
+                            await broadcastInitKey();
+                        }
+                    } else {
+                        await broadcastInitKey();
                     }
-                } finally {
-                    if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
-                        keyfileBytes.fill(0);
-                    }
-                    keyfileBytes = null;
                 }
 
                 if (cancelled || hasError) return;
@@ -1301,7 +1383,6 @@
 
                 let filesToStream = files;
                 const decoyPathsSet = new Set();
-                const hasDuress = !!(opts.duress && opts.duress.decoyPassword && Array.isArray(opts.duress.decoyFiles) && opts.duress.decoyFiles.length > 0);
 
                 if (hasDuress) {
                     for (const df of opts.duress.decoyFiles) {
@@ -1574,21 +1655,47 @@
                         files: decoyCatalogFiles
                     };
                     const isArgon = (opts.kdf === 'argon2id' || opts.kdfType === 'argon2id');
-                    const decoyKey = isArgon
-                        ? await StreamCrypto.deriveMasterKeyArgon2id(
-                            opts.duress.decoyPassword,
+                    const decoyKeyfile = hasKeyfile ? keyfileBytes : null;
+                    const decoyKey = (hasPqc && pqcSharedSecret && pqcKdfMode !== 0x00)
+                        ? await StreamCrypto.deriveMasterKeyPqc({
+                            sharedSecret: pqcSharedSecret,
+                            password: opts.duress.decoyPassword,
                             salt,
-                            opts.argonParams || {},
-                            null
-                        )
-                        : await StreamCrypto.deriveMasterKey(
-                            opts.duress.decoyPassword,
-                            salt,
-                            opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                            null
-                        );
+                            suiteId: pqcSuiteId,
+                            kdfMode: pqcKdfMode,
+                            iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                            argonParams: opts.argonParams || {},
+                            keyfileBytes: decoyKeyfile
+                        })
+                        : (isArgon
+                            ? await StreamCrypto.deriveMasterKeyArgon2id(
+                                opts.duress.decoyPassword,
+                                salt,
+                                opts.argonParams || {},
+                                decoyKeyfile
+                            )
+                            : await StreamCrypto.deriveMasterKey(
+                                opts.duress.decoyPassword,
+                                salt,
+                                opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                decoyKeyfile
+                            ));
                     const envelope1 = await StreamPacker.buildEncryptedManifest(decoyCatalog, decoyKey);
                     manifestEnvelope = concatBuffers(manifestEnvelope, envelope1);
+                }
+
+                // Wipe ephemeral ML-KEM shared secret and owned keyfile before writing trailer
+                wipeSecrets();
+
+                // If PQC mode is active, prepend PQ1\0 encapsulation envelope at MANIFEST_OFFSET
+                if (hasPqc && pqcCiphertext && pqcKeyFp) {
+                    const pqcEnvBytes = getPqcEnvelope().encodePqcEnvelope({
+                        suiteId: pqcSuiteId,
+                        kdfMode: pqcKdfMode,
+                        keyFp: pqcKeyFp,
+                        ciphertext: pqcCiphertext
+                    });
+                    manifestEnvelope = concatBuffers(pqcEnvBytes, manifestEnvelope);
                 }
 
                 // Write manifest trailer envelope to stream writer
@@ -1606,8 +1713,11 @@
                 // Plausible Deniability: NEVER broadcast presence of duress decoy in plaintext header flags.
                 // Dual-manifest parser decrypts Envelope 1 seamlessly without requiring public flag disclosure.
                 let containerFlags = hasKeyfile ? StreamCrypto.V3_FLAG_KEYFILE : 0x00;
-                if (opts.kdf === 'argon2id' || opts.kdfType === 'argon2id') {
+                if ((!hasPqc && (opts.kdf === 'argon2id' || opts.kdfType === 'argon2id')) || (hasPqc && pqcKdfMode === 0x02)) {
                     containerFlags |= StreamCrypto.V3_FLAG_ARGON2ID;
+                }
+                if (hasPqc) {
+                    containerFlags |= StreamCrypto.V3_FLAG_PQC;
                 }
 
                 const header = StreamCrypto.createContainerHeader({
@@ -1670,7 +1780,11 @@
 
                 if (cancelled || hasError) return;
 
-                const fullVault = shouldBuffer ? concatAll([header, ...encryptedChunks, manifestEnvelope]) : null;
+                const fullVault = shouldBuffer
+                    ? concatAll((coverBytes && coverBytes.byteLength > 0)
+                        ? [coverBytes, header, ...encryptedChunks, manifestEnvelope]
+                        : [header, ...encryptedChunks, manifestEnvelope])
+                    : null;
 
                 if (typeof onComplete === 'function') {
                     onComplete({
@@ -1681,13 +1795,16 @@
                         manifest: manifestCatalog,
                         manifestEnvelope,
                         chunks: shouldBuffer ? encryptedChunks : [],
-                        totalBytes: fullVault ? fullVault.byteLength : (StreamCrypto.V3_HEADER_SIZE + totalEncryptedBytes + manifestEnvelope.byteLength),
-                        manifestOffset
+                        totalBytes: fullVault ? fullVault.byteLength : (coverOffset + StreamCrypto.V3_HEADER_SIZE + totalEncryptedBytes + manifestEnvelope.byteLength),
+                        manifestOffset,
+                        hasPqc,
+                        pqcFingerprint: pqcKeyFpFormatted || null
                     });
                 }
             } catch (err) {
                 await handleFatalError(err);
             } finally {
+                wipeSecrets();
                 if (telemetry) telemetry.dispose();
                 if (pool && !opts.keepWorkerAlive) {
                     pool.terminate();
@@ -1735,6 +1852,21 @@
         let reassemblyQueue = null;
         let telemetry = null;
         let writer = null;
+        let decPqcSharedSecret = null;
+        let keyfileBytes = null;
+        let keyfileOwned = false;
+
+        const wipeSecrets = () => {
+            if (decPqcSharedSecret) {
+                try { decPqcSharedSecret.fill(0); } catch (_) {}
+                decPqcSharedSecret = null;
+            }
+            if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
+                try { keyfileBytes.fill(0); } catch (_) {}
+            }
+            keyfileBytes = null;
+            keyfileOwned = false;
+        };
 
         if (opts.writable) {
             if (typeof opts.writable.getWriter === 'function') {
@@ -1796,6 +1928,7 @@
         const cancel = async () => {
             if (cancelled || hasError) return;
             cancelled = true;
+            wipeSecrets();
             if (flowController) flowController.abort(new Error('Operation cancelled'));
             if (reassemblyQueue) reassemblyQueue.abort(new Error('Operation cancelled'));
             try {
@@ -1828,8 +1961,9 @@
                 if (!vaultSource) {
                     throw new Error('vaultSource is required');
                 }
-                const isCryptoKey = password && typeof password === 'object' && password.algorithm;
-                if (typeof password !== 'string' && !isCryptoKey) {
+                const isCryptoKey = isCryptoKeyObject(password);
+                const hasPqcOpt = !!(opts.pqcSecretKey || (opts.pqc && opts.pqc.secretKey));
+                if (typeof password !== 'string' && !isCryptoKey && !hasPqcOpt) {
                     throw new TypeError('password must be a string or CryptoKey');
                 }
 
@@ -1837,6 +1971,9 @@
                 const version = await StreamUnpacker.detectVaultVersion(vaultSource);
 
                 if (version === 1 || version === 2) {
+                    if (typeof password !== 'string') {
+                        throw new TypeError('password must be a string');
+                    }
                     // Backward-compatible v1 / v2 legacy vault route
                     telemetry = new TelemetryCalculator({
                         totalBytes: 100,
@@ -1845,12 +1982,16 @@
                     });
                     await transitionStage('Decrypting legacy vault...');
 
-                    let keyfileBytes = null;
                     const kf = keyfile || opts.keyfileBytes;
                     if (kf) {
                         if (kf instanceof Uint8Array) keyfileBytes = kf;
-                        else if (kf instanceof ArrayBuffer) keyfileBytes = new Uint8Array(kf);
-                        else if (typeof kf.arrayBuffer === 'function') keyfileBytes = new Uint8Array(await kf.arrayBuffer());
+                        else if (kf instanceof ArrayBuffer) {
+                            keyfileBytes = new Uint8Array(kf);
+                            keyfileOwned = true;
+                        } else if (typeof kf.arrayBuffer === 'function') {
+                            keyfileBytes = new Uint8Array(await kf.arrayBuffer());
+                            keyfileOwned = true;
+                        }
                     }
 
                     const decryptedBytes = await StreamUnpacker.decryptVault(vaultSource, password, {
@@ -1912,8 +2053,6 @@
                     throw new Error('This vault requires a keyfile for 2FA authentication, but none was provided');
                 }
 
-                let keyfileBytes = null;
-                let keyfileOwned = false;
                 const kf = keyfile || opts.keyfileBytes;
                 if (kf) {
                     if (kf instanceof Uint8Array) keyfileBytes = kf;
@@ -1949,94 +2088,134 @@
                 await transitionStage('Deriving key...');
                 const sessionId = 's_dec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
+                // Read trailer early so PQC envelope (if present) can be decapsulated before INIT_KEY
+                const rawTrailerBytes = await StreamUnpacker.readRange(vaultSource, manifestOffset, undefined);
+                const hasPqcFlag = (header.flags & StreamCrypto.V3_FLAG_PQC) !== 0;
+                let manifestEnvelopeBytes = rawTrailerBytes;
+                let pqcEnv = null;
+
+                if (hasPqcFlag) {
+                    const pqcEnvMod = getPqcEnvelope();
+                    pqcEnv = pqcEnvMod.parsePqcEnvelope(rawTrailerBytes);
+                    manifestEnvelopeBytes = rawTrailerBytes.subarray(pqcEnv.totalLength);
+                    if (!isCryptoKey) {
+                        if (pqcEnv.kdfMode !== 0x00 && typeof password !== 'string') {
+                            throw new TypeError('password must be a string for Hybrid Post-Quantum vault');
+                        }
+                        if (pqcEnv.kdfMode !== 0x00 && password.length === 0) {
+                            throw new Error('Password is required for Hybrid Post-Quantum vault.');
+                        }
+                        const sk = opts.pqcSecretKey || (opts.pqc && opts.pqc.secretKey);
+                        if (!sk) {
+                            throw new Error(`This vault uses Post-Quantum ML-KEM-1024 encryption (Key ID: ${pqcEnv.keyFpFormatted}). Please provide the matching .zsk secret key.`);
+                        }
+                        decPqcSharedSecret = getMLKEM().decapsulate(sk, pqcEnv.ciphertext);
+                    }
+                } else if (!isCryptoKey && typeof password !== 'string') {
+                    throw new TypeError('password must be a string or CryptoKey');
+                }
+
+                if (cancelled || hasError) return;
+
                 if (isCryptoKey) {
                     await pool.broadcast(() => ({
                         type: 'INIT_SESSION',
                         sessionId,
                         cryptoKey: password
                     }));
+                    wipeSecrets();
                 } else {
+                    const buildDecPqcMsg = () => {
+                        if (!pqcEnv || !decPqcSharedSecret) return null;
+                        return {
+                            suiteId: pqcEnv.suiteId,
+                            kdfMode: pqcEnv.kdfMode,
+                            sharedSecret: decPqcSharedSecret.buffer.slice(decPqcSharedSecret.byteOffset, decPqcSharedSecret.byteOffset + decPqcSharedSecret.byteLength)
+                        };
+                    };
+
                     try {
                         const hasArgon2idFlag = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0;
-                        const kdfMode = (opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2';
+                        const kdfMode = pqcEnv
+                            ? (pqcEnv.kdfMode === 0x02 ? 'argon2id' : 'pbkdf2')
+                            : ((opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2');
                         const initTimeout = kdfMode === 'argon2id' ? 180000 : 120000;
+                        const decPassword = (pqcEnv && pqcEnv.kdfMode === 0x00) ? '' : password;
                         const primaryWorker = pool.workers && pool.workers[0];
-                        if (primaryWorker && pool.workers.length > 1) {
-                            const sCopy = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
-                            const kCopy = keyfileBytes
-                                ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
-                                : null;
-                            const xfers = [sCopy];
-                            if (kCopy) xfers.push(kCopy);
-                            const ack = await sendWorkerRequest(primaryWorker, {
-                                type: 'INIT_KEY',
-                                sessionId,
-                                password,
-                                salt: sCopy,
-                                iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                                keyfile: kCopy,
-                                kdf: kdfMode,
-                                argonParams: opts.argonParams || {},
-                                returnCryptoKey: true,
-                                timeoutMs: initTimeout
-                            }, xfers);
-                            if (ack && ack.cryptoKey) {
-                                await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
-                                    type: 'INIT_SESSION',
-                                    sessionId,
-                                    cryptoKey: ack.cryptoKey
-                                })));
-                            } else {
-                                await pool.broadcast(() => {
-                                    const sc = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
-                                    const kc = keyfileBytes
-                                        ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
-                                        : null;
-                                    return {
-                                        type: 'INIT_KEY',
-                                        sessionId,
-                                        password,
-                                        salt: sc,
-                                        iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                                        keyfile: kc,
-                                        kdf: kdfMode,
-                                        argonParams: opts.argonParams || {},
-                                        timeoutMs: initTimeout
-                                    };
-                                }, (w, msg) => {
-                                    const xf = [msg.salt];
-                                    if (msg.keyfile) xf.push(msg.keyfile);
-                                    return xf;
-                                });
-                            }
-                        } else {
+                        const broadcastDecInitKey = async () => {
                             await pool.broadcast(() => {
-                                const sCopy = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
-                                const kCopy = keyfileBytes
+                                const sc = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
+                                const kc = keyfileBytes
                                     ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
                                     : null;
                                 return {
                                     type: 'INIT_KEY',
                                     sessionId,
-                                    password,
+                                    password: decPassword,
+                                    salt: sc,
+                                    iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                                    keyfile: kc,
+                                    kdf: kdfMode,
+                                    argonParams: opts.argonParams || {},
+                                    pqc: buildDecPqcMsg(),
+                                    timeoutMs: initTimeout
+                                };
+                            }, (w, msg) => {
+                                const xf = [msg.salt];
+                                if (msg.keyfile) xf.push(msg.keyfile);
+                                if (msg.pqc && msg.pqc.sharedSecret) xf.push(msg.pqc.sharedSecret);
+                                return xf;
+                            });
+                        };
+
+                        if (primaryWorker && pool.workers.length > 1) {
+                            let ack = null;
+                            try {
+                                const sCopy = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
+                                const kCopy = keyfileBytes
+                                    ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                                    : null;
+                                const pqcMsg = buildDecPqcMsg();
+                                const xfers = [sCopy];
+                                if (kCopy) xfers.push(kCopy);
+                                if (pqcMsg) xfers.push(pqcMsg.sharedSecret);
+                                ack = await sendWorkerRequest(primaryWorker, {
+                                    type: 'INIT_KEY',
+                                    sessionId,
+                                    password: decPassword,
                                     salt: sCopy,
                                     iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
                                     keyfile: kCopy,
                                     kdf: kdfMode,
                                     argonParams: opts.argonParams || {},
+                                    pqc: pqcMsg,
+                                    returnCryptoKey: true,
                                     timeoutMs: initTimeout
-                                };
-                            }, (w, msg) => {
-                                const xfers = [msg.salt];
-                                if (msg.keyfile) xfers.push(msg.keyfile);
-                                return xfers;
-                            });
+                                }, xfers);
+                            } catch (cloneErr) {
+                                if (!isDataCloneError(cloneErr)) throw cloneErr;
+                                ack = null;
+                            }
+                            if (ack && ack.cryptoKey) {
+                                try {
+                                    await Promise.all(pool.workers.slice(1).map(w => sendWorkerRequest(w, {
+                                        type: 'INIT_SESSION',
+                                        sessionId,
+                                        cryptoKey: ack.cryptoKey
+                                    })));
+                                } catch (cloneErr2) {
+                                    if (!isDataCloneError(cloneErr2)) throw cloneErr2;
+                                    ack = null;
+                                }
+                            }
+                            if (!ack || !ack.cryptoKey) {
+                                await broadcastDecInitKey();
+                            }
+                        } else {
+                            await broadcastDecInitKey();
                         }
                     } finally {
-                        if (keyfileOwned && keyfileBytes && typeof keyfileBytes.fill === 'function') {
-                            keyfileBytes.fill(0);
-                        }
-                        keyfileBytes = null;
+                        wipeSecrets();
                     }
                 }
 
@@ -2055,9 +2234,8 @@
 
                 if (cancelled || hasError) return;
 
-                // 4. Read & Decrypt Manifest Trailer
+                // 4. Decrypt Manifest Trailer (already read above)
                 await transitionStage('Reading manifest...');
-                const manifestEnvelopeBytes = await StreamUnpacker.readRange(vaultSource, manifestOffset, undefined);
                 const envBuf = toTransferableArrayBuffer(manifestEnvelopeBytes);
 
                 let manifestRes;
@@ -2264,6 +2442,7 @@
             } catch (err) {
                 await handleFatalError(err);
             } finally {
+                wipeSecrets();
                 if (telemetry) telemetry.dispose();
                 if (pool && !opts.keepWorkerAlive) {
                     pool.terminate();
@@ -2303,12 +2482,15 @@
         const opts = options || {};
 
         if (!vaultSource) throw new Error('vaultSource is required');
-        if (typeof password !== 'string') throw new TypeError('password must be a string');
+        if (typeof password !== 'string' && !opts.masterKey && !opts.pqcSecretKey && !(opts.pqc && opts.pqc.secretKey)) {
+            throw new TypeError('password must be a string');
+        }
         if (!targetEntry) throw new Error('targetEntry is required');
 
         let worker = null;
         let telemetry = null;
         let keyfileBytes = null;
+        let keyfileOwned = false;
 
         try {
             // 1. Read v3 Container Header (reuse cached header if available)
@@ -2330,8 +2512,13 @@
             const kf = keyfile || opts.keyfileBytes;
             if (kf) {
                 if (kf instanceof Uint8Array) keyfileBytes = kf;
-                else if (kf instanceof ArrayBuffer) keyfileBytes = new Uint8Array(kf);
-                else if (typeof kf.arrayBuffer === 'function') keyfileBytes = new Uint8Array(await kf.arrayBuffer());
+                else if (kf instanceof ArrayBuffer) {
+                    keyfileBytes = new Uint8Array(kf);
+                    keyfileOwned = true;
+                } else if (typeof kf.arrayBuffer === 'function') {
+                    keyfileBytes = new Uint8Array(await kf.arrayBuffer());
+                    keyfileOwned = true;
+                }
             }
 
             telemetry = new TelemetryCalculator({
@@ -2346,37 +2533,79 @@
 
             // 3. Derive key or initialize session off main thread in worker
             telemetry.setStage('Deriving key...', true);
+            const hasPqcFlag = (header.flags & StreamCrypto.V3_FLAG_PQC) !== 0;
+            let preReadManifestBytes = null;
+            let pqcEnvExtract = null;
+
             if (opts.masterKey) {
-                const mkBuf = toTransferableArrayBuffer(opts.masterKey);
+                const isMkCryptoKey = isCryptoKeyObject(opts.masterKey);
+                const mkPayload = isMkCryptoKey ? opts.masterKey : toTransferableArrayBuffer(opts.masterKey);
+                const mkTransfers = isMkCryptoKey ? [] : [mkPayload];
                 await sendWorkerRequest(worker, {
                     type: 'INIT_SESSION',
-                    masterKey: mkBuf,
+                    masterKey: mkPayload,
+                    cryptoKey: isMkCryptoKey ? opts.masterKey : undefined,
                     baseIVPrefix: header.baseIVPrefix.buffer.slice(header.baseIVPrefix.byteOffset, header.baseIVPrefix.byteOffset + header.baseIVPrefix.byteLength),
                     salt: header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength),
                     chunkSize: header.chunkSize || StreamCrypto.DEFAULT_CHUNK_SIZE
-                }, [mkBuf]);
+                }, mkTransfers);
             } else {
-                const saltBuf = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
-                const kfBuf = keyfileBytes
-                    ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
-                    : null;
+                let pqcMsg = null;
+                let ssTmp = null;
+                try {
+                    if (hasPqcFlag) {
+                        const rawTrailer = await StreamUnpacker.readRange(vaultSource, Number(header.manifestOffset), undefined);
+                        pqcEnvExtract = getPqcEnvelope().parsePqcEnvelope(rawTrailer);
+                        preReadManifestBytes = rawTrailer.subarray(pqcEnvExtract.totalLength);
+                        if (pqcEnvExtract.kdfMode !== 0x00 && typeof password !== 'string') {
+                            throw new TypeError('password must be a string for Hybrid Post-Quantum vault');
+                        }
+                        if (pqcEnvExtract.kdfMode !== 0x00 && password.length === 0) {
+                            throw new Error('Password is required for Hybrid Post-Quantum vault.');
+                        }
+                        const sk = opts.pqcSecretKey || (opts.pqc && opts.pqc.secretKey);
+                        if (!sk) {
+                            throw new Error(`This vault uses Post-Quantum ML-KEM-1024 encryption (Key ID: ${pqcEnvExtract.keyFpFormatted}). Please provide the matching .zsk secret key.`);
+                        }
+                        ssTmp = getMLKEM().decapsulate(sk, pqcEnvExtract.ciphertext);
+                        pqcMsg = {
+                            suiteId: pqcEnvExtract.suiteId,
+                            kdfMode: pqcEnvExtract.kdfMode,
+                            sharedSecret: ssTmp.buffer.slice(ssTmp.byteOffset, ssTmp.byteOffset + ssTmp.byteLength)
+                        };
+                    } else if (typeof password !== 'string') {
+                        throw new TypeError('password must be a string');
+                    }
 
-                const initTransfers = [saltBuf];
-                if (kfBuf) initTransfers.push(kfBuf);
+                    const saltBuf = header.salt.buffer.slice(header.salt.byteOffset, header.salt.byteOffset + header.salt.byteLength);
+                    const kfBuf = keyfileBytes
+                        ? keyfileBytes.buffer.slice(keyfileBytes.byteOffset, keyfileBytes.byteOffset + keyfileBytes.byteLength)
+                        : null;
 
-                const hasArgon2idFlag = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0;
-                await sendWorkerRequest(worker, {
-                    type: 'INIT_KEY',
-                    password,
-                    salt: saltBuf,
-                    iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
-                    keyfile: kfBuf,
-                    kdf: (opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2',
-                    argonParams: opts.argonParams || {}
-                }, initTransfers);
+                    const initTransfers = [saltBuf];
+                    if (kfBuf) initTransfers.push(kfBuf);
+                    if (pqcMsg) initTransfers.push(pqcMsg.sharedSecret);
+
+                    const hasArgon2idFlag = (header.flags & StreamCrypto.V3_FLAG_ARGON2ID) !== 0;
+                    const kdfMode = pqcEnvExtract
+                        ? (pqcEnvExtract.kdfMode === 0x02 ? 'argon2id' : 'pbkdf2')
+                        : ((opts.kdf === 'argon2id' || hasArgon2idFlag) ? 'argon2id' : 'pbkdf2');
+                    await sendWorkerRequest(worker, {
+                        type: 'INIT_KEY',
+                        password: (pqcEnvExtract && pqcEnvExtract.kdfMode === 0x00) ? '' : password,
+                        salt: saltBuf,
+                        iterations: opts.iterations || StreamCrypto.PBKDF2_ITERATIONS,
+                        keyfile: kfBuf,
+                        kdf: kdfMode,
+                        argonParams: opts.argonParams || {},
+                        pqc: pqcMsg
+                    }, initTransfers);
+                } finally {
+                    if (ssTmp) ssTmp.fill(0);
+                }
             }
 
-            // 4. Resolve targetEntry if provided as string
+            // 4. Resolve targetEntry if provided as string or missing byte offsets
             let entry = targetEntry;
             if (typeof entry === 'string') {
                 if (opts.manifest && Array.isArray(opts.manifest.files)) {
@@ -2384,9 +2613,17 @@
                     if (!found) throw new Error(`File "${entry}" not found in manifest`);
                     entry = found;
                 } else {
-                    // Decrypt manifest envelope first
-                    const mOffset = Number(header.manifestOffset);
-                    const manifestEnvelopeBytes = await StreamUnpacker.readRange(vaultSource, mOffset, undefined);
+                    // Decrypt manifest envelope first (skip PQC envelope when present)
+                    let manifestEnvelopeBytes = preReadManifestBytes;
+                    if (!manifestEnvelopeBytes) {
+                        const rawTrailer = await StreamUnpacker.readRange(vaultSource, Number(header.manifestOffset), undefined);
+                        if (hasPqcFlag) {
+                            const pe = getPqcEnvelope().parsePqcEnvelope(rawTrailer);
+                            manifestEnvelopeBytes = rawTrailer.subarray(pe.totalLength);
+                        } else {
+                            manifestEnvelopeBytes = rawTrailer;
+                        }
+                    }
                     const envBuf = toTransferableArrayBuffer(manifestEnvelopeBytes);
                     const mRes = await sendWorkerRequest(worker, {
                         type: 'DECRYPT_MANIFEST',
@@ -2397,6 +2634,13 @@
                     const found = files.find(f => f.path === entry || f.name === entry);
                     if (!found) throw new Error(`File "${entry}" not found in manifest`);
                     entry = found;
+                }
+            } else if (typeof entry === 'object' && entry !== null && entry.localHeaderOffset === undefined && entry.offset === undefined) {
+                if (opts.manifest && Array.isArray(opts.manifest.files)) {
+                    const lookupPath = entry.path || entry.name;
+                    const found = opts.manifest.files.find(f => f.path === lookupPath || f.name === lookupPath);
+                    if (!found) throw new Error(`File "${lookupPath}" not found in manifest`);
+                    entry = { ...found, ...entry };
                 }
             }
 
@@ -2454,7 +2698,7 @@
             if (worker && !opts.keepWorkerAlive) {
                 worker.terminate();
             }
-            if (keyfileBytes && keyfileBytes.buffer && keyfileBytes.buffer.byteLength > 0 && typeof keyfileBytes.fill === 'function') {
+            if (keyfileOwned && keyfileBytes && keyfileBytes.buffer && keyfileBytes.buffer.byteLength > 0 && typeof keyfileBytes.fill === 'function') {
                 keyfileBytes.fill(0);
             }
         }

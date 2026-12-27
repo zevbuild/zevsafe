@@ -1,8 +1,18 @@
 # Changelog
 
+## [v2026.12.27.3] - 2026-12-27
+
+- Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes
+
 ## [v2026.12.27.2] - 2026-12-27
 
 - Fix single-file encrypt picker on mobile drop zone
+- `New` & `Security` (`js/ml-kem.js`, `js/pqc-envelope.js`, `js/stream-crypto.js`, `js/crypto-worker.js`, `js/worker-bridge.js`, `js/stream-unpacker.js`, `js/usb-backup-kit.js`, `FORMAT.md`): Added opt-in **Post-Quantum Cryptography (FIPS 203 ML-KEM-1024)** in pure zero-dependency JavaScript (no WASM, preserving strict `script-src 'self'` CSP). Supports **Pure Public-Key** (`ML-KEM-1024`) and **Hybrid** (`Argon2id`/`PBKDF2-SHA512` + `ML-KEM-1024`) modes via `HKDF-SHA512` (with `SHA-512` keyfile hashing), extending `ZV3\0` with reserved header flag bit 3 (`V3_FLAG_PQC = 0x08`) and a 1,586-byte `PQ1\0` trailer envelope. Adds armored `.zpk` public keys and Argon2id + AES-256-GCM encrypted `.zsk` secret keys. Cross-verified bit-for-bit against OpenSSL 3.5.9 native FIPS 203 ML-KEM-1024 and ML-KEM-768 (`test/crypto/test-pqc-mlkem.js`, `test/crypto/test-pqc-streaming.js`).
+- `UI` (`index.html`, `styles.css`, `app.js`): Added opt-in **Post-Quantum Protection (ML-KEM-1024)** selector and **Generate PQ Keypair** modal inside collapsed **Advanced Options**, plus an auto-revealed `.zsk` unlock panel on Decrypt shown strictly for `V3_FLAG_PQC` vaults (zero layout change for standard vaults; zero inline styles/scripts/handlers).
+- `Fix` (`js/worker-bridge.js`): Fixed `extractSingleFile` passing a `CryptoKey` through `toTransferableArrayBuffer()` (now sends `cryptoKey` directly via structured clone) and allowed empty/omitted passwords when `masterKey` or `pqcSecretKey` is supplied.
+- `Security` & `Fix` (`js/ml-kem.js`, `js/pqc-envelope.js`, `js/stream-crypto.js`, `js/crypto-worker.js`, `js/stream-unpacker.js`, `js/worker-bridge.js`, `FORMAT.md`): **Post-Quantum Hardening & Bug-Fix Pass** — Removed duplicate `deriveMasterKeyPqc`; enforced strict `suiteId <-> kdfMode` pairing, zero reserved bytes (`PQ1\0[7]`, `ZSK1[5]`, container flags `~0x0F`), `ZSK1` bounds (Argon2id `m` `[65536, 262144]` KiB with fixed `t=3, p=4`; PBKDF2 `[100000, 10000000]`), `ekPKE` modulus & `h` hash checks + throw-path zeroization, canonical Base64 & header-scoped armor parsing, `ArrayBuffer`/`DataView`/TypedArray normalization, and `ARGON2ID_HASH` worker offloading (`options.deriveRawKey`). Added `StreamUnpacker.resolveV3MasterKey` with `CryptoKey` duck-typing across all 6 unpacker APIs; rejected Pure PQC + Duress Decoy; fixed Hybrid PQC + Duress + Keyfile 2FA, buffered polyglot `coverBytes`, `INIT_SESSION` PQC/`keyDerived`, bare entry lookups, and caller/owned buffer zeroization; documented `ZSK1` 54-byte header in `FORMAT.md`.
+- `UI` & `Fix` (`index.html`, `styles.css`, `app.js`, `js/a11y-manager.js`): Fixed `#pqc-keygen-modal` styling (`pw-modal`), registered it in `MODAL_IDS` (focus trap, `Escape`, `inert`), replaced delayed auto-download with explicit `.zpk`/`.zsk` download buttons backed by worker Argon2id, prevented silent downgrade in `reEncryptVaultToZev`, preferred `masterKey` in Health Scan/Salvage, added Decrypt-screen `.zsk` salvage and race-safe header inspection, preserved `.toggle-pw` labels, and fixed light/dark contrast and mobile badge wrapping. Expanded `test/crypto/test-pqc-mlkem.js` (`30/30`) and `test/crypto/test-pqc-streaming.js` (`15/15`).
+- `PWA` (`sw.js`, `dist/`): Synchronized precache asset manifest and `CONTENT_HASH` via `tools/build-sw.js` and rebuilt `dist/` to include `js/ml-kem.js` and `js/pqc-envelope.js`.
 
 ## [v2026.12.27.1] - 2026-12-27
 
