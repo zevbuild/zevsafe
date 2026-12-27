@@ -1661,7 +1661,7 @@ function setupDragAndDrop(dropZone, primaryInput, onFilesSelected) {
 }
 
 // ── Initialize Drop Zones ───────────────────────────
-setupDragAndDrop(encryptDropZone, encryptFolderInput, (files, folderName) => {
+setupDragAndDrop(encryptDropZone, encryptFilesInputDz || encryptFolderInput, (files, folderName) => {
     onEncryptSelected(files, folderName);
 });
 

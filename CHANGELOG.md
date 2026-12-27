@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.27.2] - 2026-12-27
+
+- Fix single-file encrypt picker on mobile drop zone
+
 ## [v2026.12.27.1] - 2026-12-27
 
 - Align manifest.json app name with offline file and folder encryption

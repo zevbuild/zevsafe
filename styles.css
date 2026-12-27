@@ -2243,10 +2243,26 @@ body {
     }
     .hero-tech-line { display: none !important; /* Retained: declutters phone hero */ }
 
-    /* Hide desktop browse elements in drop-zones so they are clean tap-only targets */
-    .btn-browse,
+    /* Keep Encrypt Folder & Files buttons visible on mobile so users can pick single files OR folders */
+    .vault-card--decrypt .btn-browse,
     .drop-secondary {
-        display: none !important; /* Retained: creates seamless tap-target drop zone on small touchscreens */
+        display: none !important;
+    }
+
+    #encrypt-drop-zone .drop-btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        width: 100%;
+        margin-top: 0.35rem;
+    }
+
+    #encrypt-drop-zone .btn-browse {
+        display: inline-flex !important;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.84rem;
     }
 
     /* Compact navbar */
