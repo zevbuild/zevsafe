@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#08091a">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self';">
+
+    <link rel="manifest" href="../../manifest.json">
+    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+    <title>Post-Quantum Encryption in ZevSafe: Complete ML-KEM-1024 Guide — ZevSafe Blog</title>
+    <meta name="description" content="Learn how ZevSafe protects .zsafe vaults against future quantum computers using pure-JS FIPS 203 ML-KEM-1024 — covering Hybrid and Pure Public-Key modes, .zpk/.zsk keys, and step-by-step guides.">
+    <meta name="keywords" content="post-quantum encryption browser, ML-KEM-1024 file encryption, FIPS 203 offline encryption, ZevSafe post-quantum guide, hybrid Argon2id ML-KEM-1024, encrypt folder public key offline, zpk zsk keypair ZevSafe, harvest now decrypt later file encryption">
+    <link rel="canonical" href="https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="author" content="zevbuild">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="ZevSafe">
+    <meta property="og:url" content="https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html">
+    <meta property="og:title" content="Post-Quantum Encryption in ZevSafe: Complete ML-KEM-1024 Guide — ZevSafe Blog">
+    <meta property="og:description" content="Learn how ZevSafe protects .zsafe vaults against future quantum computers using pure-JS FIPS 203 ML-KEM-1024 — covering Hybrid and Pure Public-Key modes, .zpk/.zsk keys, and step-by-step guides.">
+    <meta property="og:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ZevSafe - Post-Quantum ML-KEM-1024 File and Folder Encryption">
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html">
+    <meta name="twitter:title" content="Post-Quantum Encryption in ZevSafe: Complete ML-KEM-1024 Guide — ZevSafe Blog">
+    <meta name="twitter:description" content="Learn how ZevSafe protects .zsafe vaults against future quantum computers using pure-JS FIPS 203 ML-KEM-1024 — covering Hybrid and Pure Public-Key modes, .zpk/.zsk keys, and step-by-step guides.">
+    <meta name="twitter:image" content="https://zevsafe.pages.dev/assets/zevsafe-og.png">
+    <meta name="twitter:image:alt" content="ZevSafe - Post-Quantum ML-KEM-1024 File and Folder Encryption">
+
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../blog.css">
+    <link rel="stylesheet" href="../../css/responsive-shell.css">
+    <script src="../../js/nav-shell.js" defer></script>
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BlogPosting",
+                "@id": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html#article",
+                "headline": "Post-Quantum Encryption in ZevSafe: How ML-KEM-1024 Works & How to Use It",
+                "description": "Learn how ZevSafe protects .zsafe vaults against future quantum computers using pure-JS FIPS 203 ML-KEM-1024 — covering Hybrid and Pure Public-Key modes, .zpk/.zsk keys, and step-by-step guides.",
+                "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
+                "datePublished": "2026-12-28",
+                "dateModified": "2026-12-28",
+                "inLanguage": "en-US",
+                "mainEntityOfPage": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html",
+                "author": {
+                    "@type": "Organization",
+                    "name": "zevbuild",
+                    "url": "https://github.com/zevbuild"
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "zevbuild",
+                    "url": "https://github.com/zevbuild",
+                    "logo": {
+                        "@type": "ImageObject",
+                        "url": "https://zevsafe.pages.dev/assets/zevsafe-logo.png"
+                    }
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html#breadcrumb",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Home",
+                        "item": "https://zevsafe.pages.dev/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Blog",
+                        "item": "https://zevsafe.pages.dev/blog/"
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "Post-Quantum Encryption in ZevSafe: Complete ML-KEM-1024 Guide",
+                        "item": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html"
+                    }
+                ]
+            },
+            {
+                "@type": "HowTo",
+                "@id": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html#howto",
+                "name": "How to Use Post-Quantum ML-KEM-1024 Encryption in ZevSafe",
+                "description": "Generate an offline ML-KEM-1024 keypair (.zpk and .zsk), encrypt a .zsafe vault in Hybrid or Pure Public-Key mode, and decrypt it 100% locally in your browser.",
+                "totalTime": "PT3M",
+                "step": [
+                    {
+                        "@type": "HowToStep",
+                        "position": 1,
+                        "name": "Generate an offline ML-KEM-1024 keypair",
+                        "text": "Open ZevSafe, expand Advanced Options, find Post-Quantum Protection (ML-KEM-1024), and click Generate Keypair. Protect your secret key with a strong passphrase, then download both the .zpk public key and encrypted .zsk secret key."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 2,
+                        "name": "Encrypt in Hybrid or Pure Public-Key mode",
+                        "text": "Select your files or folder, choose Hybrid (Password + ML-KEM-1024) or Pure Public-Key (ML-KEM-1024 Only), load the recipient .zpk public key, and click Encrypt & Save."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 3,
+                        "name": "Decrypt with the .zsk secret key",
+                        "text": "Drop or select the .zsafe vault on the Decrypt card. ZevSafe detects V3_FLAG_PQC (0x08) and reveals the .zsk unlock panel showing the required Key ID. Load your matching .zsk, enter its passphrase (plus the vault password in Hybrid mode), and click Open Vault."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 4,
+                        "name": "Verify vault health or salvage damaged chunks",
+                        "text": "Use Vault Health or Recover Damaged Vault directly from Vault Explorer or the Decrypt screen with your .zsk secret key loaded."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 5,
+                        "name": "Re-encrypt without losing PQC protection",
+                        "text": "When saving edits inside Vault Explorer, ZevSafe blocks silent downgrade to classical encryption and prompts you to load a .zpk public key so PQC protection is preserved."
+                    }
+                ]
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://zevsafe.pages.dev/blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "Why did my vault password fail on a Post-Quantum vault?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Hybrid PQC vaults require two separate secrets: your .zsk secret key passphrase (to unlock the ML-KEM-1024 private key) and your vault password. Make sure you are entering each passphrase in the right field and that your .zsk Key ID matches the vault's Required Key ID."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "What does a Key ID mismatch warning mean?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "ZevSafe stores an 8-byte SHA3-256 fingerprint of the recipient's public key inside the vault's PQ1\\0 envelope. If your loaded .zsk shows a different Key ID, it belongs to a different keypair and cannot unlock that vault."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Can I combine Pure Public-Key mode with a Duress Decoy vault?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No. Pure Public-Key mode does not use a password, so there is no second password to distinguish a decoy manifest from the primary manifest. Use Hybrid (Password + ML-KEM-1024) mode if you want Duress Decoy protection."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Does ML-KEM-1024 slow down 5 GB video streaming?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "No. ML-KEM-1024 runs once per vault (~4 ms) to protect the 256-bit master key. Bulk 4 MB streaming chunks stay on hardware-accelerated AES-256-GCM with the same under-150 MB RAM ceiling."
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+</head>
+<body class="blog-page">
+    <a href="#main-content" class="skip-link">Skip to article</a>
+
+    <div class="reading-progress-bar" id="reading-progress"></div>
+
+    <!-- Ambient Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="noise"></div>
+    </div>
+
+    <!-- Standardized Navigation Header -->
+    <header class="zs-header" id="zs-header" role="banner">
+        <div class="zs-header-inner">
+            <a href="../../index.html" class="zs-brand" aria-label="ZevSafe Home">
+                <img class="zs-brand-logo" src="../../assets/favicon.svg" alt="" width="34" height="34">
+                <div class="zs-brand-text">
+                    <span class="zs-brand-name">ZevSafe</span>
+                    <span class="zs-brand-sub">Post-Quantum Guide</span>
+                </div>
+            </a>
+
+            <nav class="zs-nav" aria-label="Primary navigation">
+                <a href="../../index.html" class="zs-nav-link">Home</a>
+                <a href="../index.html" class="zs-nav-link is-active" aria-current="page">Blog</a>
+                <a href="../../how-to-use-zevsafe/" class="zs-nav-link">Docs</a>
+                <a href="../../knowledge/" class="zs-nav-link">Knowledge</a>
+                <a href="../../veracrypt/" class="zs-nav-link">VeraCrypt</a>
+                <a href="../../security-audit/" class="zs-nav-link">Audit</a>
+            </nav>
+
+            <div class="zs-actions">
+                <a href="../../index.html" class="zs-btn-primary">Open App</a>
+                <button type="button" class="zs-menu-btn" id="zs-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="zs-drawer">
+                    <span class="zs-menu-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="zs-drawer" id="zs-drawer" hidden role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div class="zs-drawer-backdrop" id="zs-drawer-backdrop"></div>
+        <div class="zs-drawer-panel">
+            <div class="zs-drawer-head">
+                <span class="zs-brand-name">ZevSafe</span>
+                <button type="button" class="zs-drawer-close" id="zs-drawer-close" aria-label="Close navigation menu">✕</button>
+            </div>
+            <nav class="zs-drawer-nav" aria-label="Mobile navigation">
+                <a href="../../index.html" class="zs-drawer-link">Home</a>
+                <a href="../index.html" class="zs-drawer-link is-active" aria-current="page">Blog</a>
+                <a href="../../how-to-use-zevsafe/" class="zs-drawer-link">Docs</a>
+                <a href="../../knowledge/" class="zs-drawer-link">Knowledge</a>
+                <a href="../../veracrypt/" class="zs-drawer-link">VeraCrypt</a>
+                <a href="../../security-audit/" class="zs-drawer-link">Audit</a>
+            </nav>
+            <div class="zs-drawer-footer">
+                <a href="../../index.html" class="zs-btn-primary zs-drawer-cta">Open App</a>
+            </div>
+        </div>
+    </div>
+
+    <main id="main-content" class="blog-article-shell" tabindex="-1">
+        <header class="blog-article-hero">
+            <span class="blog-card-category tech blog-article-category-badge">🛡️ Security Guide #20</span>
+            <h1 class="blog-article-title">Post-Quantum Encryption in ZevSafe: How ML-KEM-1024 Works &amp; How to Use It</h1>
+            <div class="blog-article-meta">
+                <span>Published Dec 28, 2026</span>
+                <span>·</span>
+                <span>⚡ 8 min read</span>
+                <span>·</span>
+                <span>FIPS 203 · Pure JS · Zero WASM</span>
+            </div>
+        </header>
+
+        <article class="blog-article-content">
+            <p class="blog-lead">
+                ZevSafe now includes opt-in <strong>Post-Quantum Cryptography (FIPS 203 ML-KEM-1024)</strong> built in pure, zero-dependency JavaScript. Your default encryption screen stays unchanged, your browser CSP stays strict (no WASM required), and existing <code>.zsafe</code> vaults keep working identically.
+            </p>
+
+            <h2>1. Why Post-Quantum Encryption Matters (&ldquo;Harvest Now, Decrypt Later&rdquo;)</h2>
+            <p>
+                Encrypted archives stored on cloud drives, backups, or shared USB sticks can be copied today and saved until future quantum computers become practical. That threat is called <strong>Harvest Now, Decrypt Later (HNDL)</strong>.
+            </p>
+            <ul>
+                <li><strong>What is already quantum-resistant in ZevSafe:</strong> Bulk encryption uses <strong>AES-256-GCM</strong> (~128-bit post-quantum security against Grover&rsquo;s algorithm), paired with <strong>Argon2id</strong> (64 MB RAM) or <strong>PBKDF2-HMAC-SHA512</strong> (600,000–2,400,000 rounds) and 32-byte salts. Password-only vaults with strong passphrases are already resilient.</li>
+                <li><strong>What FIPS 203 ML-KEM-1024 adds:</strong> Asymmetric <strong>public-key encapsulation</strong>. You can share a <code>.zpk</code> public key so anyone can lock a vault for you without sharing a password — or combine a vault password with ML-KEM-1024 in <strong>Hybrid mode</strong> so an attacker must defeat both.</li>
+            </ul>
+
+            <h2>2. Post-Quantum Modes &amp; Key Files Compared</h2>
+            <table class="blog-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Standard (Default)</th>
+                        <th>Hybrid PQC</th>
+                        <th>Pure Public-Key PQC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Mode Setting</strong></td>
+                        <td>Disabled (<code>off</code>)</td>
+                        <td>Hybrid (Password + ML-KEM-1024)</td>
+                        <td>Pure Public-Key (ML-KEM-1024 Only)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Required to Encrypt</strong></td>
+                        <td>Vault password</td>
+                        <td>Vault password + <code>.zpk</code></td>
+                        <td>Recipient <code>.zpk</code> only</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Required to Decrypt</strong></td>
+                        <td>Vault password</td>
+                        <td>Vault password + <code>.zsk</code> + <code>.zsk</code> passphrase</td>
+                        <td><code>.zsk</code> + <code>.zsk</code> passphrase</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Envelope Overhead</strong></td>
+                        <td>0 bytes</td>
+                        <td>1,586 bytes (<code>PQ1\0</code>)</td>
+                        <td>1,586 bytes (<code>PQ1\0</code>)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Keyfile 2FA</strong></td>
+                        <td>Supported (<code>SHA-256</code>)</td>
+                        <td>Supported (<code>SHA-512</code>)</td>
+                        <td>Supported (<code>SHA-512</code>)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Polyglot Camouflage</strong></td>
+                        <td>Supported</td>
+                        <td>Supported</td>
+                        <td>Supported</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Duress Decoy Vault</strong></td>
+                        <td>Supported</td>
+                        <td>Supported (with password + <code>.zsk</code>)</td>
+                        <td>Not supported (no password)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Key File Formats</h3>
+            <ul>
+                <li><strong><code>.zpk</code> (Public Key):</strong> Armored 1,568-byte ML-KEM-1024 encapsulation key. Safe to share openly or send by email.</li>
+                <li><strong><code>.zsk</code> (Encrypted Secret Key):</strong> Armored 3,168-byte ML-KEM-1024 decapsulation key wrapped with <strong>Argon2id + AES-256-GCM</strong> (never written plaintext to disk).</li>
+                <li><strong>Key ID Fingerprint:</strong> First 8 bytes of <code>SHA3-256(publicKey)</code>, displayed as <code>XXXX-XXXX-XXXX-XXXX</code> so you always know which keypair matches a vault.</li>
+            </ul>
+
+            <h2>3. Step-by-Step Guides: How to Use Every PQC Feature</h2>
+
+            <h3>Step 1: Generate an Offline ML-KEM-1024 Keypair</h3>
+            <ol>
+                <li>Open ZevSafe and click <strong>Advanced Options</strong> inside the Encrypt card.</li>
+                <li>Find <strong>Post-Quantum Protection (ML-KEM-1024)</strong> and switch the dropdown to <strong>Hybrid</strong> or <strong>Pure Public-Key</strong>.</li>
+                <li>Click <strong>Generate Keypair</strong>. Enter an optional label and a strong passphrase to protect your <code>.zsk</code> secret key.</li>
+                <li>ZevSafe generates the keypair and wraps your <code>.zsk</code> inside a background Web Worker so the UI stays responsive.</li>
+                <li>Click both <strong>Download .zpk Public Key</strong> and <strong>Download .zsk Secret Key</strong> explicitly. Store the <code>.zsk</code> safely offline — if lost, PQC vaults encrypted to that key cannot be recovered.</li>
+            </ol>
+
+            <h3>Step 2: Encrypt a Vault in Hybrid Mode (Password + <code>.zpk</code>)</h3>
+            <ol>
+                <li>Select your files or folder and enter a strong vault password.</li>
+                <li>In <strong>Advanced Options &rarr; Post-Quantum Protection</strong>, select <strong>Hybrid (Password + ML-KEM-1024)</strong>.</li>
+                <li>Load your recipient <code>.zpk</code> file (a freshly generated key is loaded automatically) and confirm the displayed <strong>Key ID</strong>.</li>
+                <li>Click <strong>Encrypt &amp; Save</strong>. Unlocking will require <strong>both</strong> the vault password and the matching <code>.zsk</code> secret key.</li>
+            </ol>
+
+            <h3>Step 3: Encrypt a Vault in Pure Public-Key Mode (<code>.zpk</code> Only)</h3>
+            <ol>
+                <li>Select your files or folder.</li>
+                <li>In <strong>Advanced Options &rarr; Post-Quantum Protection</strong>, select <strong>Pure Public-Key (ML-KEM-1024 Only)</strong> and load the recipient&rsquo;s <code>.zpk</code> file.</li>
+                <li>Leave the vault password blank (any text in the password box is ignored in Pure mode) and click <strong>Encrypt &amp; Save</strong>.</li>
+            </ol>
+
+            <h3>Step 4: Decrypt a Post-Quantum <code>.zsafe</code> Vault</h3>
+            <ol>
+                <li>Drop or select the <code>.zsafe</code> file on the Decrypt card. ZevSafe peeks at the 57-byte header (<code>V3_FLAG_PQC = 0x08</code>) and automatically reveals the <code>.zsk</code> unlock panel with the <strong>Required Key ID</strong>.</li>
+                <li>Select your matching <code>.zsk</code> secret key and enter its <strong><code>.zsk</code> passphrase</strong> (this is separate from the vault password).</li>
+                <li>In <strong>Hybrid mode</strong>, also enter the vault password. In <strong>Pure Public-Key mode</strong>, leave the vault password empty.</li>
+                <li>Click <strong>Open Vault</strong>.</li>
+            </ol>
+
+            <h3>Step 5: 2FA Keyfile, Vault Health, Salvage &amp; Re-Encryption</h3>
+            <ul>
+                <li><strong>Optional 2FA Keyfile:</strong> Works alongside both Hybrid and Pure PQC modes using <strong>SHA-512</strong> inside the HKDF combiner for full 256-bit post-quantum margin.</li>
+                <li><strong>Vault Health &amp; Recover Damaged Vault:</strong> Works both inside Vault Explorer (using your cached session <code>CryptoKey</code>) and from the Decrypt screen with your loaded <code>.zsk</code> secret key.</li>
+                <li><strong>Re-Encrypt (<code>.zsafe</code>):</strong> Saving edits inside Vault Explorer never silently downgrades a PQC vault to classical encryption. ZevSafe preserves your PQC suite and asks for a loaded <code>.zpk</code> public key before re-encrypting.</li>
+            </ul>
+
+            <h2>4. Under the Hood: Technical &amp; Security Architecture</h2>
+            <ul>
+                <li><strong>Pure-JS FIPS 202 &amp; FIPS 203 (Zero WASM):</strong> Implemented in <code>js/ml-kem.js</code> (~4 ms for a full ML-KEM-1024 keygen + encaps + decaps cycle in Node/V8), keeping ZevSafe&rsquo;s strict <code>script-src 'self'</code> CSP intact with no <code>'wasm-unsafe-eval'</code>.</li>
+                <li><strong>Container Header &amp; <code>PQ1\0</code> Envelope:</strong> Sets reserved flag bit 3 (<code>V3_FLAG_PQC = 0x08</code>) on the unchanged 57-byte <code>ZV3\0</code> header. <code>MANIFEST_OFFSET</code> points to a <strong>1,586-byte <code>PQ1\0</code> envelope</strong> (<code>Magic 4B | Version 1B | SuiteID 1B | KdfMode 1B | Reserved 1B | CtLen 2B BE | KeyFp 8B | Ciphertext 1568B</code>) placed right before the standard tail manifest.</li>
+                <li><strong><code>HKDF-SHA512</code> Key Combiner:</strong> Derives the 256-bit AES-GCM master key from <code>sharedSecret(32B) || [kdfKey(32B)] || [SHA-512(keyfileBytes)(64B)]</code> with vault salt and domain-separated <code>info</code> (<code>ZEVSAFE-PQC-V1|ZV3|suite=...|kdf=...|kf=...</code>).</li>
+                <li><strong><code>ZSK1</code> 54-Byte Header &amp; Strict Bounds:</strong> <code>js/pqc-envelope.js</code> enforces canonical Base64, header-only armor parsing, zero reserved bytes, <code>SHA3-256(ekPKE) === h</code> and modulus checks on secret keys, PBKDF2 iterations in <code>[100,000, 10,000,000]</code> (default <code>600,000</code>), and Argon2id <code>m</code> in <code>[65,536, 262,144]</code> KiB (fixed <code>t=3, p=4</code>).</li>
+                <li><strong>Worker Offloading, Zeroization &amp; Interop:</strong> Argon2id secret-key wrapping/unlocking runs off-thread via the <code>ARGON2ID_HASH</code> worker message. Ephemeral secret buffers are zeroized with <code>.fill(0)</code> on normal, error, and cancel paths. <code>js/ml-kem.js</code> is verified bit-for-bit against <strong>OpenSSL 3.5.9</strong> native FIPS 203 ML-KEM-1024 and ML-KEM-768 (including deterministic seeds and <code>K_bar</code> implicit rejection).</li>
+            </ul>
+
+            <h2>5. Common Mistakes, Troubleshooting &amp; FAQ</h2>
+            <div class="blog-faq-list">
+                <details class="seo-faq-item">
+                    <summary>Why did my vault password fail on a Post-Quantum vault?</summary>
+                    <p>Hybrid PQC vaults use two separate passphrases: the <strong><code>.zsk</code> passphrase</strong> (unlocks your secret key file) and the <strong>vault password</strong>. Double-check which field each passphrase is in. If the vault password fails after unlocking <code>.zsk</code>, ZevSafe keeps your <code>.zsk</code> passphrase ready so you can retry immediately.</p>
+                </details>
+                <details class="seo-faq-item">
+                    <summary>What does a Key ID mismatch warning mean?</summary>
+                    <p>Every PQC vault embeds an 8-byte <code>SHA3-256</code> fingerprint of the public key it was locked with. If your loaded <code>.zsk</code> shows a different Key ID, it belongs to another keypair and cannot decrypt that vault.</p>
+                </details>
+                <details class="seo-faq-item">
+                    <summary>Can I combine Pure Public-Key mode with a Duress Decoy vault?</summary>
+                    <p>No. Pure Public-Key mode has no password to distinguish a decoy manifest from the real one. Switch to <strong>Hybrid (Password + ML-KEM-1024)</strong> if you need Duress Decoy protection.</p>
+                </details>
+                <details class="seo-faq-item">
+                    <summary>Does ML-KEM-1024 work offline and in the USB Air-Gap Kit?</summary>
+                    <p>Yes. Both <code>js/ml-kem.js</code> and <code>js/pqc-envelope.js</code> are precached by the Service Worker and bundled inside the 1-Click USB Air-Gap Backup Kit for 100% zero-network use.</p>
+                </details>
+                <details class="seo-faq-item">
+                    <summary>Does PQC slow down 5 GB video streaming?</summary>
+                    <p>No. ML-KEM-1024 runs once per vault (~4 ms) to protect the 256-bit key. Bulk 4 MB streaming chunks stay hardware-accelerated <strong>AES-256-GCM</strong> with bounded memory (&lt; 150 MB RAM).</p>
+                </details>
+            </div>
+
+            <div class="blog-nav-pagination">
+                <a href="19-open-veracrypt-hc-android-without-app.html" class="blog-nav-pagination-card">
+                    <span class="blog-nav-pagination-dir">&larr; Previous Article</span>
+                    <span class="blog-nav-pagination-title">How to Open a VeraCrypt (.hc) File on Android Without an App</span>
+                </a>
+                <a href="../../index.html" class="blog-nav-pagination-card blog-nav-pagination-card--next">
+                    <span class="blog-nav-pagination-dir">Try It Offline &rarr;</span>
+                    <span class="blog-nav-pagination-title">Open ZevSafe Encryption App</span>
+                </a>
+            </div>
+        </article>
+    </main>
+
+    <footer class="zs-footer" role="contentinfo">
+        <div class="zs-footer-inner">
+            <span class="zs-footer-copy">Built by <strong>zevbuild</strong> · <a href="https://github.com/zevbuild/zevsafe/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a> · 100% Client-Side Zero-Knowledge</span>
+            <nav class="zs-footer-links" aria-label="Footer navigation">
+                <a href="../../index.html">App</a>
+                <a href="../index.html">Blog</a>
+                <a href="../../how-to-use-zevsafe/">Docs</a>
+                <a href="../../security-audit/">Audit</a>
+                <a href="../../change-log/">Changelog</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="../blog.js" defer></script>
+</body>
+</html>

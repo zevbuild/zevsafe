@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.27.3` (Service Worker internal `v2026.12.27.2`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.28.1` (Service Worker internal `v2026.12.27.3`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -1059,6 +1059,23 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 - **VeraCrypt & Subpages (`veracrypt/`, `device-power/`, `how-to-use-zevsafe/`, `blog/index.html`, `knowledge/index.html`):**
   - Shortened VeraCrypt hero subtitle & buttons (`Create`, `Unlock`, `Lock`, `Save .hc`), tightened `#android-guide` & Supported/Not Supported bullets.
   - Simplified `device-power/index.html` labels (keeping exact technical captions & all IDs), added 4-line `.guide-quickstart` box to `how-to-use-zevsafe/index.html`, and tightened `blog/index.html` (19) and `knowledge/index.html` (10) listing card blurbs to 1 plain-English sentence while keeping SEO JSON-LD, search attributes, and strict `script-src 'self'` intact.
+
+### 3.56 Apache License 2.0 Adoption, Third-Party Attribution & Root Security Policy (December 28, 2026)
+- **Project License Transition (`LICENSE`, `package.json`, `js/qr-engine.js`, 38 HTML footers):**
+  - Adopted the **Apache License, Version 2.0** (`Copyright 2026 zevbuild`) prospectively for new versions; previously distributed copies remain under the prior MIT License notice.
+  - Added exact verbatim root `LICENSE`, `"license": "Apache-2.0"` in `package.json`, updated `js/qr-engine.js` to `@license Apache-2.0`, and unified all 38 app HTML footers to `<a href="https://github.com/zevbuild/zevsafe/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a>`.
+- **Third-Party Attribution & Trademark Carve-Out (`NOTICE`, `js/jsqr.js`):**
+  - Root `NOTICE` documents project origin, prospective MIT → Apache-2.0 transition, Section 6 trademark carve-out (`ZevSafe`, `zevbuild`, and brand assets under `assets/` / `assets/branding/`), and third-party license inventory:
+    - `jszip.min.js`: JSZip v3.10.1 (`Copyright (c) 2009-2016 Stuart Knightley`), electing **MIT** from its MIT/GPLv3 dual license, plus bundled `pako` (MIT).
+    - `js/jsqr.js`: `jsQR` (`^1.4.0`, **Apache-2.0**); minimal attribution header added at top of file with zero JS logic modifications.
+    - `js/veracrypt/vendor/fatfs.js` & `fatfs.wasm`: `fatfs-wasm v4.0.0` (**MIT**, `Copyright (c) parkertomatoes`) and FatFs (**FatFs License**, BSD-style, `Copyright (C) ChaN`); see `js/veracrypt/vendor/LICENSE`.
+    - `axe-core` (`MPL-2.0`, `devDependencies`): test-only, never redistributed in production.
+    - `js/passphrase-words.js`: **NOT** an exact BIP-39 English wordlist match — contains **1,968** unique sorted words (its header comment inaccurately says `2,048`); compared against `bitcoin/bips` `bip-0039/english.txt` (2,048 words), 1,875 overlap, 93 words are non-BIP-39, and 173 BIP-39 words are absent. Flagged as unverified pending maintainer confirmation in `NOTICE`.
+- **Root Security Policy (`SECURITY.md`):**
+  - Added repository-root `SECURITY.md` covering supported versions (latest `vYYYY.MM.DD.N` on `main`; `app-zevsafe` deprecated/archived), private-only vulnerability reporting (GitHub Private Vulnerability Reporting + `zevbuildstudio@gmail.com` fallback, no published PGP key, no paid bug bounty), best-effort response targets, local/offline safe harbor, and ZevSafe's threat model and explicit out-of-scope trust assumptions. Intentionally excluded from `dist/` (root `*.md` exclusion policy).
+- **Distribution & Air-Gap Packaging (`tools/shared-whitelist.js`, `js/usb-backup-kit.js`, `_headers`):**
+  - Added `'LICENSE'` and `'NOTICE'` to `ROOT_FILES` in `tools/shared-whitelist.js` (for Cloudflare Pages `dist/`) and `AIRGAP_ASSET_PATHS` in `js/usb-backup-kit.js` (for the offline USB Air-Gap Kit, keeping `js/veracrypt/vendor/LICENSE`).
+  - Added explicit `Content-Type: text/plain; charset=utf-8` edge headers for `/LICENSE` and `/NOTICE` in `_headers`.
 
 ---
 

@@ -1,3 +1,7 @@
+/*!
+ * Vendored dependency: jsQR (npm package "jsqr" ^1.4.0, resolved 1.4.0)
+ * License: Apache-2.0 (see root LICENSE and NOTICE; upstream header stripped from bundle)
+ */
 (function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
 		module.exports = factory();

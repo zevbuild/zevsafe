@@ -1,0 +1,78 @@
+ZevSafe
+Copyright 2026 zevbuild
+
+This product includes software developed by zevbuild.
+Source repository: https://github.com/zevbuild/zevsafe
+Production site:   https://zevsafe.pages.dev
+
+License Transition Notice
+-------------------------
+Prior releases of ZevSafe displayed an MIT License notice. Effective
+prospectively, new versions of ZevSafe are licensed under the Apache
+License, Version 2.0 (see LICENSE). Copies previously distributed under
+the MIT License remain subject to the terms under which they were
+received.
+
+Trademarks and Brand Assets (Section 6)
+---------------------------------------
+In accordance with Section 6 of the Apache License, Version 2.0, the
+license does not grant permission to use the trade names, trademarks,
+service marks, or product names "ZevSafe" or "zevbuild", nor the brand
+assets located under assets/ and assets/branding/ (logos, icons,
+wordmarks, social preview images, and watermarks), except as required
+for reasonable and customary use in describing the origin of the Work
+and reproducing the content of this NOTICE file. Forks and derivative
+works must not use these names or brand assets in a way that implies
+endorsement or rebrands the derivative as official ZevSafe.
+
+Third-Party Attributions
+------------------------
+The following third-party components are bundled in ZevSafe or declared
+as development dependencies:
+
+1. JSZip (jszip.min.js)
+   - Version: 3.10.1
+   - Copyright: (c) 2009-2016 Stuart Knightley <stuart [at] stuartk.com>
+   - Source: http://stuartk.com/jszip
+   - License: Dual-licensed under the MIT License or GPLv3. ZevSafe
+     elects the MIT License option.
+   - Bundled dependency: pako (MIT License,
+     https://github.com/nodeca/pako/blob/main/LICENSE)
+
+2. jsQR (js/jsqr.js)
+   - Package: jsqr (^1.4.0, resolved 1.4.0 in package-lock.json)
+   - License: Apache License, Version 2.0 (Apache-2.0)
+   - Note: The upstream copyright/license comment header was stripped
+     from the vendored webpack bundle; a reference header pointing to
+     this NOTICE file has been added at the top of js/jsqr.js.
+
+3. fatfs-wasm and FatFs (js/veracrypt/vendor/fatfs.js and fatfs.wasm)
+   - fatfs-wasm v4.0.0: MIT License, Copyright (c) parkertomatoes
+     (fatfs.js is an adapted offline UMD loader; fatfs.wasm is compiled
+     from ff_exfat.wasm).
+   - FatFs Generic FAT Filesystem Module (compiled inside fatfs.wasm):
+     FatFs License (BSD-style permissive license), Copyright (C) ChaN.
+   - Full vendor notice and MIT license text:
+     js/veracrypt/vendor/LICENSE
+
+4. Passphrase Wordlist (js/passphrase-words.js) — PROVENANCE UNVERIFIED
+   - Current status: Unverified pending maintainer confirmation.
+   - Verified inspection: Although the file header comment states
+     "2,048" words, the array actually contains 1,968 unique sorted
+     English words. Compared against the canonical 2,048-word BIP-39
+     English wordlist (bitcoin/bips bip-0039/english.txt, SHA-256
+     2F5EED53A4727B4BF8880D8F3F199EFC90E58503646D9FF8EFF3A2ED3B24DBDA),
+     1,875 words overlap, 93 words in js/passphrase-words.js are not
+     in BIP-39 English (e.g., academy, avalanche, catalyst, daemon,
+     daylight, decor, falcon, forge, hedge, module, momentum, scooter,
+     scope, score, sedan, see, squad, station, statue, week), and 173
+     BIP-39 English words are absent.
+   - Exact upstream origin is NOT asserted here and requires maintainer
+     confirmation before attributing it to any external wordlist.
+
+Development-Only Dependencies (Not Redistributed)
+-------------------------------------------------
+- axe-core (^4.14.0, MPL-2.0, declared in package.json devDependencies
+  and package-lock.json): Used solely for local automated accessibility
+  testing. It is NOT bundled or redistributed in production builds
+  (dist/) or in the offline USB Air-Gap Kit.

@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.27.3",
+  "tag": "v2026.12.28.1",
   "branch": "main",
-  "commit": "30b517974b7ede5ee0b7660caab87e0102eddd4b",
-  "releasedAt": "2026-12-27T12:13:50Z",
-  "summary": "Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes"
+  "commit": "5fecc7498ab272a1b1bf97f5a4d6cc4b445a53c2",
+  "releasedAt": "2026-12-28T05:57:15Z",
+  "summary": "Adopt Apache License 2.0, add SECURITY.md, and publish Post 20 PQC guide"
 }

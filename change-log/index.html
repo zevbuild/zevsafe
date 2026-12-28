@@ -794,7 +794,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.27.3</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.28.1</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -835,14 +835,39 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
+            <!-- ── RELEASE v2026.12.28.1 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.28.1">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.28.1 — Adopt Apache License 2.0, add SECURITY.md, and publish Post 20 PQC guide</h2>
+                            <span class="cl-badge cl-badge--latest">Latest Release</span>
+                            <span class="cl-badge cl-badge--date">December 28, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
+                                <strong>v2026.12.28.1:</strong> Adopt Apache License 2.0, add SECURITY.md, and publish Post 20 PQC guide
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
             <!-- ── RELEASE v2026.12.27.3 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.27.3">
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.27.3">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
                             <h2 class="cl-version-title">v2026.12.27.3 — Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes</h2>
-                            <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 27, 2026</span>
                         </div>
                         <div class="cl-tags">
@@ -854,6 +879,30 @@
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>
                                 <strong>v2026.12.27.3:</strong> Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Blog Post #20 — Post-Quantum Encryption Guide:</strong> Added <code>blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html</code> covering Hybrid &amp; Pure Public-Key <code>ML-KEM-1024</code>, <code>.zpk</code>/<code>.zsk</code> keys, step-by-step guides, <code>PQ1\0</code>/<code>ZSK1</code> technical specs, and troubleshooting FAQ.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Apache License 2.0 Adoption:</strong> Adopted the Apache License, Version 2.0 prospectively (prior distributed copies remain under MIT), adding verbatim root <code>LICENSE</code> and <code>NOTICE</code> (third-party attributions &amp; Section 6 trademark carve-out) and updating <code>package.json</code>, <code>js/qr-engine.js</code>, <code>js/jsqr.js</code> header, all 38 HTML footers, and documentation (December 28, 2026).
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--sec">Security</span>
+                            <div>
+                                <strong>Root Security Policy (<code>SECURITY.md</code>):</strong> Added <code>SECURITY.md</code> covering supported versions, private vulnerability reporting channels, safe harbor, and ZevSafe's threat model and explicit trust assumptions (December 28, 2026).
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>License Packaging &amp; Headers:</strong> Added <code>LICENSE</code> and <code>NOTICE</code> to Cloudflare Pages <code>dist/</code> (<code>tools/shared-whitelist.js</code>) and the offline USB Air-Gap Kit (<code>js/usb-backup-kit.js</code>), with <code>Content-Type: text/plain; charset=utf-8</code> rules in <code>_headers</code> (December 28, 2026).
                             </div>
                         </li>
                     </ul>
@@ -5509,7 +5558,7 @@
           <a href="../change-log/">Changelog</a>
           <a href="https://github.com/zevbuild/zevsafe" target="_blank" rel="noopener">GitHub</a>
         </nav>
-        <p class="zs-footer-copy">Built by <strong>zevbuild</strong> · MIT License · 100% Client-Side Zero-Knowledge</p>
+        <p class="zs-footer-copy">Built by <strong>zevbuild</strong> · <a href="https://github.com/zevbuild/zevsafe/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a> · 100% Client-Side Zero-Knowledge</p>
       </div>
     </footer>
 

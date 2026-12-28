@@ -14,12 +14,12 @@
 
 [![Official Web App](https://img.shields.io/badge/Official%20Web%20App-zevsafe.pages.dev-8b5cf6?style=for-the-badge&logo=cloudflare)](https://zevsafe.pages.dev)
 [![PWA: Install on Mobile & PC](https://img.shields.io/badge/Install%20PWA-Android%20%7C%20iOS%20%7C%20PC-3DDC84?style=for-the-badge&logo=pwa&logoColor=white)](#-pwa--install-as-an-offline-app)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 [![Security: AES-256-GCM](https://img.shields.io/badge/Security-AES--256--GCM-ef4444?style=for-the-badge)](#-cryptography)
 [![KDF: Argon2id (RFC 9106) & PBKDF2](https://img.shields.io/badge/KDF-Argon2id%20(64MB)%20%7C%20PBKDF2-3b82f6?style=for-the-badge)](#-cryptography)
 [![PWA: Installable](https://img.shields.io/badge/PWA-Installable-8b5cf6?style=for-the-badge)](#-pwa--install-as-an-offline-app)
 [![100% Offline](https://img.shields.io/badge/Mode-100%25%20Offline-f59e0b?style=for-the-badge)](#)
-[![Release: v2026.12.27.3](https://img.shields.io/badge/Release-v2026.12.27.3-06b6d4?style=for-the-badge)](CHANGELOG.md)
+[![Release: v2026.12.28.1](https://img.shields.io/badge/Release-v2026.12.28.1-06b6d4?style=for-the-badge)](CHANGELOG.md)
 
 ---
 
@@ -443,6 +443,7 @@ Production releases on `main` (`zevsafe.pages.dev`) are governed by `.githooks/p
 - **Volatile Memory Only:** Decrypted files exist strictly in volatile browser RAM. Nothing is written to IndexedDB, LocalStorage, or disk unless you explicitly click a download or save button.
 - **Cache Isolation:** The Service Worker (`sw.js`) explicitly excludes `.zsafe`, `.zevsafe`, and `.zev` files and temporary `blob:` URLs from cache storage, ensuring decrypted data can never be persisted in browser cache.
 - **Air-Gapped Operation:** All encryption operations take place on the local CPU via the browser's native C++ Web Crypto implementation. No telemetry, analytics, or external API calls are made.
+- **Vulnerability Reporting & Threat Model:** See [`SECURITY.md`](SECURITY.md) for private vulnerability reporting instructions, supported versions, scope, and ZevSafe's threat model and explicit trust assumptions.
 
 ---
 
@@ -459,7 +460,11 @@ Live Portal: [https://zevsafe.pages.dev](https://zevsafe.pages.dev)
 
 ## 📜 License
 
-This project is licensed under the [MIT License](LICENSE) — free to use, modify, audit, and distribute.
+This project is licensed under the [Apache License, Version 2.0](LICENSE) (`Copyright 2026 zevbuild`). This license applies **prospectively** to new releases following the transition from ZevSafe's prior MIT License notice; previously distributed copies remain under the MIT License.
+
+- [`LICENSE`](LICENSE) — Full text of the Apache License, Version 2.0.
+- [`NOTICE`](NOTICE) — Third-party library attributions, license inventory, and the Section 6 trademark carve-out for the `ZevSafe` and `zevbuild` names and brand assets.
+- [`SECURITY.md`](SECURITY.md) — Supported versions, private vulnerability reporting channels, and ZevSafe's threat model.
 
 ---
 

@@ -59,3 +59,9 @@
 
 /assets/*
   Cache-Control: public, max-age=86400
+
+/LICENSE
+  Content-Type: text/plain; charset=utf-8
+
+/NOTICE
+  Content-Type: text/plain; charset=utf-8

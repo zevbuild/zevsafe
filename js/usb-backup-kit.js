@@ -65,6 +65,8 @@
         'manifest.json',
         'jszip.min.js',
         '404.html',
+        'LICENSE',
+        'NOTICE',
         'js/init.js',
         'js/explorer-core.js',
         'js/nav-shell.js',

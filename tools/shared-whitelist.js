@@ -25,7 +25,9 @@ const ROOT_FILES = [
     'sitemap.xml',
     'favicon.svg',
     'jszip.min.js',
-    'google89c1668234bdd7ae.html'
+    'google89c1668234bdd7ae.html',
+    'LICENSE',
+    'NOTICE'
 ];
 
 // 2. Directory folders copied to dist/

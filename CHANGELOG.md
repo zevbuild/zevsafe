@@ -1,8 +1,16 @@
 # Changelog
 
+## [v2026.12.28.1] - 2026-12-28
+
+- Adopt Apache License 2.0, add SECURITY.md, and publish Post 20 PQC guide
+
 ## [v2026.12.27.3] - 2026-12-27
 
 - Add opt-in Post-Quantum ML-KEM-1024 encryption and swarm hardening fixes
+- `New` (`blog/posts/20-post-quantum-encryption-ml-kem-1024-guide.html`, `blog/index.html`, `blog/posts/19-open-veracrypt-hc-android-without-app.html`, `sitemap.xml`): Published **Blog Post #20** explaining ZevSafe's pure-JS FIPS 203 **ML-KEM-1024** Post-Quantum Encryption (Hybrid & Pure Public-Key modes, `.zpk`/`.zsk` keyfiles, step-by-step usage guides, `PQ1\0` / `ZSK1` / `HKDF-SHA512` specs, troubleshooting, and SEO JSON-LD).
+- `New` (`LICENSE`, `NOTICE`, `package.json`, `js/qr-engine.js`, `js/jsqr.js`, `README.md`, `PROJECT_MEMORY.md`, `CHANGELOG.md`, `change-log/index.html`, and 37 other HTML footers): Adopted the **Apache License 2.0** prospectively (December 28, 2026; prior distributed copies remain under MIT). Added verbatim root `LICENSE` (`Copyright 2026 zevbuild`) and root `NOTICE` (third-party attributions for `jszip.min.js`, `js/jsqr.js`, `js/veracrypt/vendor/`, dev-only `axe-core`, and Section 6 trademark carve-out); updated `package.json` (`"license": "Apache-2.0"`), `js/qr-engine.js` (`@license Apache-2.0`), `js/jsqr.js` attribution header (no logic changes), and all 38 HTML footers.
+- `Security` (`SECURITY.md`): Added root `SECURITY.md` documenting supported versions, private vulnerability reporting channels, best-effort triage, safe harbor, and ZevSafe's threat model and explicit trust assumptions (excluded from `dist/`).
+- `New` (`tools/shared-whitelist.js`, `js/usb-backup-kit.js`, `_headers`): Included `LICENSE` and `NOTICE` in `dist/` (`ROOT_FILES`) and the offline USB Air-Gap Kit (`AIRGAP_ASSET_PATHS`), and added `Content-Type: text/plain; charset=utf-8` headers for `/LICENSE` and `/NOTICE` in `_headers`.
 
 ## [v2026.12.27.2] - 2026-12-27
 

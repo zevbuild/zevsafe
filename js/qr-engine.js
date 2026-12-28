@@ -11,7 +11,7 @@
  *    salt fingerprint grouping, handwrittenDiceware/passphrase boxes, instructions).
  * 4. Optical QR Scanner controller (W3C BarcodeDetector API + image drop / file decoder).
  *
- * @license MIT
+ * @license Apache-2.0
  * @version 1.0.0
  */
 
