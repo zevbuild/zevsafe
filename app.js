@@ -8892,28 +8892,6 @@ function initPwaInstall() {
     });
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        initExplorerUI();
-        initPcSetupButton();
-        initPwaInstall();
-        initPasswordGenerator();
-        initPasswordManagerIntegration();
-        initUsbBackupKit();
-        initDefaultKdfPreference();
-        initMaxSecurityCollapsible();
-    });
-} else {
-    initExplorerUI();
-    initPcSetupButton();
-    initPwaInstall();
-    initPasswordGenerator();
-    initPasswordManagerIntegration();
-    initUsbBackupKit();
-    initDefaultKdfPreference();
-    initMaxSecurityCollapsible();
-}
-
 /**
  * Generates and downloads the 1-Click ZevSafe PC Desktop Setup (25+ GB) toolkit.
  */
@@ -9511,6 +9489,27 @@ function initMaxSecurityCollapsible() {
     }
 }
 
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        initExplorerUI();
+        initPcSetupButton();
+        initPwaInstall();
+        initPasswordGenerator();
+        initPasswordManagerIntegration();
+        initUsbBackupKit();
+        initDefaultKdfPreference();
+        initMaxSecurityCollapsible();
+    });
+} else {
+    initExplorerUI();
+    initPcSetupButton();
+    initPwaInstall();
+    initPasswordGenerator();
+    initPasswordManagerIntegration();
+    initUsbBackupKit();
+    initDefaultKdfPreference();
+    initMaxSecurityCollapsible();
+}
 
 // Global Clipboard Paste Listener for Decrypt Screen & Paper-Safe Auto-Fill
 window.addEventListener('paste', async (e) => {

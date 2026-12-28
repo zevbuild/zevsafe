@@ -93,7 +93,7 @@ function makeStorage(initial = {}, shouldThrow = false) {
 
 function extractMainKdfSection() {
     const start = appJs.indexOf('// DEFAULT ENCRYPTION METHOD PREFERENCE (LOCALSTORAGE)');
-    const end = appJs.indexOf('// Global Clipboard Paste Listener');
+    const end = appJs.indexOf("if (document.readyState === 'loading') {", start);
     assert.ok(start !== -1 && end > start, 'Found default KDF and collapsible controller block in app.js');
     return appJs.slice(start, end);
 }
@@ -369,8 +369,28 @@ console.log('  ✔ 8. Blocked/throwing localStorage degrades safely without unca
         assert.strictEqual(dpEls['btn-dp-reset-default'].hidden, true);
         console.log('  ✔ 9. /device-power/ Use Recommended, manual change, and Reset share zevsafe_default_kdf');
 
+        // --- 10. Startup block must appear after KDF const declarations (no TDZ on defer) ---
+        const startupIdx = appJs.indexOf('initDefaultKdfPreference();\r\n        initMaxSecurityCollapsible();') !== -1
+            ? appJs.indexOf('initDefaultKdfPreference();\r\n        initMaxSecurityCollapsible();')
+            : appJs.indexOf('initDefaultKdfPreference();\n        initMaxSecurityCollapsible();');
+        assert.ok(startupIdx !== -1, 'Found initDefaultKdfPreference() startup call in app.js');
+        const immediateIdx = appJs.indexOf('initDefaultKdfPreference();\r\n    initMaxSecurityCollapsible();') !== -1
+            ? appJs.indexOf('initDefaultKdfPreference();\r\n    initMaxSecurityCollapsible();')
+            : appJs.indexOf('initDefaultKdfPreference();\n    initMaxSecurityCollapsible();');
+        assert.ok(immediateIdx !== -1, 'Found immediate initDefaultKdfPreference() startup call in app.js');
+        for (const decl of [
+            'const DEFAULT_KDF_STORAGE_KEY =',
+            'const ALLOWED_KDF_MODES =',
+            'const DEFAULT_KDF_LABELS ='
+        ]) {
+            const declIdx = appJs.indexOf(decl);
+            assert.ok(declIdx !== -1, `Found declaration: ${decl}`);
+            assert.ok(declIdx < startupIdx && declIdx < immediateIdx, `${decl} must be declared before the readyState startup block to avoid TDZ ReferenceError with defer`);
+        }
+        console.log('  ✔ 10. Startup readyState block executes after DEFAULT_KDF_* declarations (no TDZ)');
+
         console.log('\n===============================================================');
-        console.log('  ALL 9/9 DEFAULT ENCRYPTION METHOD TESTS PASSED (100%)        ');
+        console.log('  ALL 10/10 DEFAULT ENCRYPTION METHOD TESTS PASSED (100%)      ');
         console.log('===============================================================');
     })().catch((err) => {
         console.error('Test failure:', err);

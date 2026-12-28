@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.28.7",
+  "tag": "v2026.12.28.8",
   "branch": "main",
-  "commit": "141f667a996e9c36c986ef6f000ec52a9aa2a764",
-  "releasedAt": "2026-12-28T06:58:07Z",
-  "summary": "Archive PROJECT.md and move FORMAT.md into docs/"
+  "commit": "157bd6183eb0bf21f4e6e25ec639c0e33a21ff47",
+  "releasedAt": "2026-12-28T07:11:42Z",
+  "summary": "Fix Advanced Options toggle startup ReferenceError"
 }

@@ -1,8 +1,13 @@
 # Changelog
 
+## [v2026.12.28.8] - 2026-12-28
+
+- Fix Advanced Options toggle startup ReferenceError
+
 ## [v2026.12.28.7] - 2026-12-28
 
 - Archive PROJECT.md and move FORMAT.md into docs/
+- `Fix` (`app.js`, `test/ui/test-default-kdf.js`): Fixed a Temporal Dead Zone (`ReferenceError: Cannot access 'ALLOWED_KDF_MODES' before initialization`) on deferred script load (`document.readyState !== 'loading'`) by moving the `if (document.readyState === 'loading')` startup block below `DEFAULT_KDF_STORAGE_KEY`, `ALLOWED_KDF_MODES`, `DEFAULT_KDF_LABELS`, and `initMaxSecurityCollapsible()`. Restores the **Advanced Options** (`#btn-toggle-max-security`) toggle button and subsequent startup listeners. Added TDZ ordering regression test in `test/ui/test-default-kdf.js`.
 
 ## [v2026.12.28.6] - 2026-12-28
 
