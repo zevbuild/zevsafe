@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.28.2] - 2026-12-28
+
+- Add Blog Post #20 and update hero tagline
+
 ## [v2026.12.28.1] - 2026-12-28
 
 - Adopt Apache License 2.0, add SECURITY.md, and publish Post 20 PQC guide
