@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.28.6",
+  "tag": "v2026.12.28.7",
   "branch": "main",
-  "commit": "9559107425a16a25213ca22ccfd0b4e11b267fd7",
-  "releasedAt": "2026-12-28T06:49:30Z",
-  "summary": "Add default encryption method selector and Speed Test shortcut"
+  "commit": "141f667a996e9c36c986ef6f000ec52a9aa2a764",
+  "releasedAt": "2026-12-28T06:58:07Z",
+  "summary": "Archive PROJECT.md and move FORMAT.md into docs/"
 }

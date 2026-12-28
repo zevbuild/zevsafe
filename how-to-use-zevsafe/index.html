@@ -1066,7 +1066,7 @@
                 </p>
 
                 <div class="code-block">
-<span class="hl-comment">// Deterministic 12-byte Chunk IV Construction (FORMAT.md §3.2)</span>
+<span class="hl-comment">// Deterministic 12-byte Chunk IV Construction (docs/FORMAT.md §3.2)</span>
 <span class="hl-key">const</span> iv = <span class="hl-key">new</span> Uint8Array(<span class="hl-num">12</span>);
 iv.set(baseIVPrefix, <span class="hl-num">0</span>);                                <span class="hl-comment">// Bytes 0..6:  7-byte random Base IV Prefix</span>
 <span class="hl-key">new</span> DataView(iv.buffer).setUint32(<span class="hl-num">7</span>, chunkIndex, <span class="hl-key">false</span>); <span class="hl-comment">// Bytes 7..10: 4-byte Big-Endian chunk counter</span>

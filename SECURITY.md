@@ -99,11 +99,11 @@ ZevSafe explicitly assumes a trustworthy client OS, browser binary, and executio
 ### Known Documented Caveats
 
 1. **`SEC-HIGH-08` — Tail Manifest Trailer Omits AAD (Documented):**
-   In `ZV3\0`, individual payload chunks bind a 42-byte AAD, whereas the encrypted tail manifest trailer (`js/stream-packer.js`, `js/stream-unpacker.js`, [`FORMAT.md`](FORMAT.md) §6.1) is encrypted with AES-256-GCM **without** `additionalData` (not cryptographically bound to the header salt or `manifestOffset`). Retained in `ZV3\0` for backward compatibility and noted for mandatory AAD binding in a future `ZV4\0` container revision.
+   In `ZV3\0`, individual payload chunks bind a 42-byte AAD, whereas the encrypted tail manifest trailer (`js/stream-packer.js`, `js/stream-unpacker.js`, [`docs/FORMAT.md`](docs/FORMAT.md) §6.1) is encrypted with AES-256-GCM **without** `additionalData` (not cryptographically bound to the header salt or `manifestOffset`). Retained in `ZV3\0` for backward compatibility and noted for mandatory AAD binding in a future `ZV4\0` container revision.
 2. **Duress Decoy `C1` Container Format Redesign (Deferred):**
    Tracked in `PROJECT_MEMORY.md` as deferred architectural work. Although `V3_FLAG_DURESS (0x02)` is suppressed in the header, the dual-manifest trailer structure alters container tail layout/size and must not be assumed to provide absolute forensic deniability against an adversary performing structural or byte-length analysis. Pure PQC + Duress is rejected; Hybrid PQC + Duress + 2FA is supported.
 3. **Desktop CLI Script Format Divergence (`tools/`):**
-   While `FORMAT.md` and `PROJECT_MEMORY.md` historically group desktop CLI tools with `ZV3\0`, actual source code in `tools/encrypt.ps1` and `tools/decrypt.ps1` implements a standalone streaming ZIP container (`[Salt (16B) | HMAC-SHA256 (32B) | AES-256-CBC(ZIP)]`, `PBKDF2-HMAC-SHA256` at `100,000` rounds). Those scripts are hardened against Zip-Slip, ADS, reserved names, symlinks, and zip bombs, and use constant-time MAC verification, but they do **not** read or write browser `ZV3\0` `.zsafe` vaults.
+   While `docs/FORMAT.md` and `PROJECT_MEMORY.md` historically group desktop CLI tools with `ZV3\0`, actual source code in `tools/encrypt.ps1` and `tools/decrypt.ps1` implements a standalone streaming ZIP container (`[Salt (16B) | HMAC-SHA256 (32B) | AES-256-CBC(ZIP)]`, `PBKDF2-HMAC-SHA256` at `100,000` rounds). Those scripts are hardened against Zip-Slip, ADS, reserved names, symlinks, and zip bombs, and use constant-time MAC verification, but they do **not** read or write browser `ZV3\0` `.zsafe` vaults.
 4. **Independent Third-Party Cryptographic Audit Status:**
    No independent, paid third-party cryptographic audit has been completed. The published October 20, 2026 report ([`docs/audit-reports/SECURITY_AUDIT_REPORT.md`](docs/audit-reports/SECURITY_AUDIT_REPORT.md)) is a **dated internal engineering snapshot and remediation assessment** performed before later additions such as `/veracrypt/` and opt-in ML-KEM-1024 PQC. Subsequent modules are covered by automated unit/integration/security regression suites and known-answer tests (including FIPS 203 OpenSSL 3.5.9 interoperability checks for `js/ml-kem.js`), which are **not** a substitute for an independent external audit.
 5. **Production `dist/` Exclusion:**
@@ -113,7 +113,7 @@ ZevSafe explicitly assumes a trustworthy client OS, browser binary, and executio
 
 ## References
 
-- [`FORMAT.md`](FORMAT.md) — ZevSafe Binary Container Specification (`ZV3\0`, `PQ1\0`, `ZSK1`, legacy `v1`/`v2`)
+- [`docs/FORMAT.md`](docs/FORMAT.md) — ZevSafe Binary Container Specification (`ZV3\0`, `PQ1\0`, `ZSK1`, legacy `v1`/`v2`)
 - [`docs/audit-reports/SECURITY_AUDIT_REPORT.md`](docs/audit-reports/SECURITY_AUDIT_REPORT.md) — October 20, 2026 internal security audit & hardening snapshot
 - [ZevSafe Security Audit Web Summary](https://zevsafe.pages.dev/security-audit/) — Interactive overview of the October 2026 assessment
 - [`LICENSE`](LICENSE) — Apache License, Version 2.0

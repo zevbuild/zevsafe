@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.28.7] - 2026-12-28
+
+- Archive PROJECT.md and move FORMAT.md into docs/
+
 ## [v2026.12.28.6] - 2026-12-28
 
 - Add default encryption method selector and Speed Test shortcut
@@ -18,6 +22,7 @@
 - `New` (`index.html`, `app.js`, `styles.css`, `device-power/index.html`, `device-power/device-power.js`, `test/ui/test-default-kdf.js`): Added local `localStorage` **Default Encryption Method** preference (`zevsafe_default_kdf`, validated strictly against `['600000', '1200000', '2400000', 'argon2id']` with `try/catch` fallback to `'600000'`). Users can click **`Set as default`** / **`Reset`** under `#encrypt-kdf-select` on `/` or click **`Use Recommended`** / change & **`Save`** inside the Speed Test recommendation box on `/device-power/`.
 - `UI` (`index.html`, `styles.css`, `device-power/index.html`): Replaced `"6 Lakh" / "12 Lakh" / "24 Lakh"` KDF labels with plain English (`Standard (Recommended)`, `High Security`, `Maximum Security`, `Ultra (Argon2id)`), added `#adv-kdf-pill-badge` (`High`, `Max`, `Argon2id`, `PQ`) with `flex-shrink: 0` mobile overflow protection, fixed light-theme contrast on `#rec-title` in `/device-power/`, and added a brief 64 MB RAM note when choosing Argon2id as default.
 - `Fix` (`app.js`): Fixed `initMaxSecurityCollapsible()` auto-expanding on initial load for non-default KDFs so `#max-security-collapsible` stays cleanly collapsed on reload while showing `.is-active` and `#adv-kdf-pill-badge`; ran `initDefaultKdfPreference()` before `initMaxSecurityCollapsible()`; disabled **`Set as default`** with clear status text when `Pure ML-KEM-1024` mode is selected.
+- `Docs` (`docs/archive/PROJECT.md`, `docs/FORMAT.md`, `docs/README.md`, `docs/TEST_INFRA.md`, `README.md`, `SECURITY.md`, `how-to-use-zevsafe/index.html`, `security-audit/index.html`, `test/crypto/e2e-tests.js`): Moved stale v6.7 milestone plan `PROJECT.md` to `docs/archive/PROJECT.md` and binary container spec `FORMAT.md` to `docs/FORMAT.md` to declutter the repository root, updating all active links and documentation indexes.
 
 ## [v2026.12.28.2] - 2026-12-28
 

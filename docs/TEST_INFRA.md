@@ -13,7 +13,7 @@
 ZevSafe's E2E test infrastructure provides an independent, opaque-box, requirement-driven verification harness designed to test multi-gigabyte browser-based encryption without depending on implementation internals.
 
 ### Core Principles
-1. **Opaque-Box & Requirement-Driven**: Tests are designed strictly against observable requirements in `ORIGINAL_REQUEST.md` and interface contracts in `PROJECT.md`.
+1. **Opaque-Box & Requirement-Driven**: Tests are designed strictly against observable requirements in `ORIGINAL_REQUEST.md` and interface contracts in `docs/archive/PROJECT.md`.
 2. **Zero-Facade & High-Fidelity**: No facade mocks that bypass cryptographic security. All encryption, decryption, authentication, and hashing use genuine WebCrypto / FIPS 180-4 standard algorithms.
 3. **Progressive Testability**: The test suite executes self-contained contract verification tests that run immediately and also dynamically validate implementation modules (`stream-crypto.js`, `stream-packer.js`, `stream-unpacker.js`, `worker-bridge.js`, `stream-saver.js`) as they are delivered across milestones.
 4. **Strict Memory Bounding**: Hard telemetry enforcement:
@@ -26,7 +26,7 @@ ZevSafe's E2E test infrastructure provides an independent, opaque-box, requireme
 
 ## 2. Feature Inventory Coverage Matrix
 
-All 23 features defined in `PROJECT.md § Feature Inventory` are systematically covered across all 4 testing tiers:
+All 23 features defined in `docs/archive/PROJECT.md § Feature Inventory` are systematically covered across all 4 testing tiers:
 
 | # | Feature Name | Description | Milestone | Tier 1 (Isolation) | Tier 2 (Boundary) | Tier 3 (Combinations) | Tier 4 (Real-World) |
 |---|--------------|-------------|-----------|--------------------|-------------------|-----------------------|---------------------|

@@ -34,7 +34,7 @@
 
     /**
      * Authoritative Reference STREAM AEAD Implementation
-     * Derived from PROJECT.md § Interface Contracts.
+     * Derived from docs/archive/PROJECT.md § Interface Contracts.
      */
     const ReferenceStreamCrypto = {
         MAGIC: new Uint8Array([0x5A, 0x56, 0x33, 0x00]), // 'ZV3\0'
