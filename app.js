@@ -8900,6 +8900,7 @@ if (document.readyState === 'loading') {
         initPasswordGenerator();
         initPasswordManagerIntegration();
         initUsbBackupKit();
+        initDefaultKdfPreference();
         initMaxSecurityCollapsible();
     });
 } else {
@@ -8909,6 +8910,7 @@ if (document.readyState === 'loading') {
     initPasswordGenerator();
     initPasswordManagerIntegration();
     initUsbBackupKit();
+    initDefaultKdfPreference();
     initMaxSecurityCollapsible();
 }
 
@@ -9287,6 +9289,167 @@ function initUsbBackupKit() {
 if (typeof window !== "undefined") { window.initUsbBackupKit = initUsbBackupKit; }
 
 
+// ============================================
+// DEFAULT ENCRYPTION METHOD PREFERENCE (LOCALSTORAGE)
+// ============================================
+const DEFAULT_KDF_STORAGE_KEY = 'zevsafe_default_kdf';
+const ALLOWED_KDF_MODES = ['600000', '1200000', '2400000', 'argon2id'];
+const DEFAULT_KDF_LABELS = {
+    '600000': { full: 'Standard (Recommended)', short: 'Standard', pill: '' },
+    '1200000': { full: 'High Security', short: 'High Security', pill: 'High' },
+    '2400000': { full: 'Maximum Security', short: 'Maximum Security', pill: 'Max' },
+    'argon2id': { full: 'Ultra (Argon2id)', short: 'Ultra (Argon2id)', pill: 'Argon2id' }
+};
+
+function getSavedDefaultKdf() {
+    try {
+        const stored = localStorage.getItem(DEFAULT_KDF_STORAGE_KEY);
+        if (stored && ALLOWED_KDF_MODES.includes(stored)) {
+            return stored;
+        }
+    } catch (_) {}
+    return '600000';
+}
+
+function syncDefaultKdfUI() {
+    const kdfSelect = document.getElementById('encrypt-kdf-select');
+    const pqcSelect = document.getElementById('encrypt-pqc-mode');
+    const btnSet = document.getElementById('btn-set-default-kdf');
+    const btnReset = document.getElementById('btn-reset-default-kdf');
+    const statusEl = document.getElementById('default-kdf-status');
+    const pillBadge = document.getElementById('adv-kdf-pill-badge');
+
+    const saved = getSavedDefaultKdf();
+    const rawSelected = kdfSelect ? kdfSelect.value : saved;
+    const selected = ALLOWED_KDF_MODES.includes(rawSelected) ? rawSelected : saved;
+    const pqcMode = pqcSelect ? pqcSelect.value : 'off';
+    const isPurePqc = (pqcMode === 'pure');
+    const savedInfo = DEFAULT_KDF_LABELS[saved] || DEFAULT_KDF_LABELS['600000'];
+    const selectedInfo = DEFAULT_KDF_LABELS[selected] || DEFAULT_KDF_LABELS['600000'];
+
+    if (statusEl) {
+        statusEl.textContent = isPurePqc
+            ? 'Not used in Pure ML-KEM-1024 mode'
+            : `Default: ${savedInfo.short}`;
+    }
+
+    if (btnSet) {
+        if (isPurePqc) {
+            btnSet.disabled = true;
+            btnSet.textContent = 'Set as default';
+        } else if (selected === saved) {
+            btnSet.disabled = true;
+            btnSet.textContent = 'Saved as default';
+        } else {
+            btnSet.disabled = false;
+            btnSet.textContent = 'Set as default';
+        }
+    }
+
+    if (btnReset) {
+        btnReset.classList.toggle('d-none', saved === '600000');
+    }
+
+    if (pillBadge) {
+        const badgeParts = [];
+        if (pqcMode === 'pure') {
+            badgeParts.push('PQ');
+        } else {
+            if (selectedInfo.pill) badgeParts.push(selectedInfo.pill);
+            if (pqcMode === 'hybrid') badgeParts.push('PQ');
+        }
+        if (badgeParts.length > 0) {
+            pillBadge.textContent = badgeParts.join(' · ');
+            pillBadge.classList.remove('d-none');
+        } else {
+            pillBadge.textContent = '';
+            pillBadge.classList.add('d-none');
+        }
+    }
+}
+
+function saveDefaultKdf(mode) {
+    if (!ALLOWED_KDF_MODES.includes(mode)) return false;
+    try {
+        localStorage.setItem(DEFAULT_KDF_STORAGE_KEY, mode);
+    } catch (_) {
+        if (typeof showToast === 'function') {
+            showToast('Could not save default in this browser.', 'warning');
+        }
+        return false;
+    }
+    syncDefaultKdfUI();
+    const info = DEFAULT_KDF_LABELS[mode] || DEFAULT_KDF_LABELS['600000'];
+    if (typeof showToast === 'function') {
+        const note = mode === 'argon2id'
+            ? `Default set to ${info.full}. Uses 64 MB RAM and is slower on older phones.`
+            : `Default set to ${info.full}.`;
+        showToast(note, 'success');
+    }
+    return true;
+}
+
+function resetDefaultKdf() {
+    try {
+        localStorage.removeItem(DEFAULT_KDF_STORAGE_KEY);
+    } catch (_) {
+        if (typeof showToast === 'function') {
+            showToast('Could not reset default in this browser.', 'warning');
+        }
+        return false;
+    }
+    const kdfSelect = document.getElementById('encrypt-kdf-select');
+    if (kdfSelect) {
+        kdfSelect.value = '600000';
+        kdfSelect.dispatchEvent(new Event('change'));
+    }
+    syncDefaultKdfUI();
+    if (typeof showToast === 'function') {
+        showToast('Default reset to Standard.', 'info');
+    }
+    return true;
+}
+
+function initDefaultKdfPreference() {
+    const kdfSelect = document.getElementById('encrypt-kdf-select');
+    const pqcSelect = document.getElementById('encrypt-pqc-mode');
+    const btnSet = document.getElementById('btn-set-default-kdf');
+    const btnReset = document.getElementById('btn-reset-default-kdf');
+
+    if (kdfSelect) {
+        kdfSelect.value = getSavedDefaultKdf();
+        if (!kdfSelect.dataset.defaultKdfBound) {
+            kdfSelect.dataset.defaultKdfBound = '1';
+            kdfSelect.addEventListener('change', syncDefaultKdfUI);
+        }
+    }
+    if (pqcSelect && !pqcSelect.dataset.defaultKdfBound) {
+        pqcSelect.dataset.defaultKdfBound = '1';
+        pqcSelect.addEventListener('change', syncDefaultKdfUI);
+    }
+    if (btnSet && !btnSet.dataset.defaultKdfBound) {
+        btnSet.dataset.defaultKdfBound = '1';
+        btnSet.addEventListener('click', () => {
+            if (!kdfSelect) return;
+            saveDefaultKdf(kdfSelect.value);
+        });
+    }
+    if (btnReset && !btnReset.dataset.defaultKdfBound) {
+        btnReset.dataset.defaultKdfBound = '1';
+        btnReset.addEventListener('click', resetDefaultKdf);
+    }
+
+    syncDefaultKdfUI();
+
+    if (typeof window !== 'undefined') {
+        window.getSavedDefaultKdf = getSavedDefaultKdf;
+        window.saveDefaultKdf = saveDefaultKdf;
+        window.resetDefaultKdf = resetDefaultKdf;
+        window.syncDefaultKdfUI = syncDefaultKdfUI;
+        window.initDefaultKdfPreference = initDefaultKdfPreference;
+    }
+}
+
 /**
  * Phase 13/14 UX: Collapsible Max Security Options Bar & Pill Button (Design 2)
  * Smoothly reveals/collapses Key Derivation Hardening, Polyglot Camouflage, and Duress Decoy.
@@ -9321,26 +9484,26 @@ function initMaxSecurityCollapsible() {
     const kdfSelect = document.getElementById('encrypt-kdf-select');
     const pqcSelect = document.getElementById('encrypt-pqc-mode');
 
-    function checkActiveState() {
+    function checkActiveState(allowExpand = true) {
         const hasActive = (polyToggle && polyToggle.checked) || 
                           (duressToggle && duressToggle.checked) || 
                           (kdfSelect && kdfSelect.value !== '600000') ||
                           (pqcSelect && pqcSelect.value !== 'off');
         if (hasActive) {
             btn.classList.add('is-active');
-            setExpanded(true);
+            if (allowExpand) setExpanded(true);
         } else {
             btn.classList.remove('is-active');
         }
     }
 
-    if (polyToggle) polyToggle.addEventListener('change', checkActiveState);
-    if (duressToggle) duressToggle.addEventListener('change', checkActiveState);
-    if (kdfSelect) kdfSelect.addEventListener('change', checkActiveState);
-    if (pqcSelect) pqcSelect.addEventListener('change', checkActiveState);
+    if (polyToggle) polyToggle.addEventListener('change', () => checkActiveState(true));
+    if (duressToggle) duressToggle.addEventListener('change', () => checkActiveState(true));
+    if (kdfSelect) kdfSelect.addEventListener('change', () => checkActiveState(true));
+    if (pqcSelect) pqcSelect.addEventListener('change', () => checkActiveState(true));
 
-    // Initial state check in case presets or values were primed
-    checkActiveState();
+    // Keep panel collapsed on initial load even when a saved non-default KDF is pre-selected
+    checkActiveState(false);
 
     if (typeof window !== 'undefined') {
         window.toggleMaxSecurityOptions = setExpanded;

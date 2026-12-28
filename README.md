@@ -19,7 +19,7 @@
 [![KDF: Argon2id (RFC 9106) & PBKDF2](https://img.shields.io/badge/KDF-Argon2id%20(64MB)%20%7C%20PBKDF2-3b82f6?style=for-the-badge)](#-cryptography)
 [![PWA: Installable](https://img.shields.io/badge/PWA-Installable-8b5cf6?style=for-the-badge)](#-pwa--install-as-an-offline-app)
 [![100% Offline](https://img.shields.io/badge/Mode-100%25%20Offline-f59e0b?style=for-the-badge)](#)
-[![Release: v2026.12.28.3](https://img.shields.io/badge/Release-v2026.12.28.3-06b6d4?style=for-the-badge)](CHANGELOG.md)
+[![Release: v2026.12.28.4](https://img.shields.io/badge/Release-v2026.12.28.4-06b6d4?style=for-the-badge)](CHANGELOG.md)
 
 ---
 
@@ -70,6 +70,7 @@ Once loaded, ZevSafe works **100% offline and air-gapped**. It employs **v3 Low-
 | 📦 **Open Binary Container Standard ([`FORMAT.md`](FORMAT.md))** | Fully documented bit-level container specification detailing 57-byte v3 headers, 4 MB STREAM AEAD framing, deterministic 12-byte IV & 42-byte AAD binding math, and tail manifest JSON schemas. |
 | ⚡ **Multi-Worker Streaming Pipeline (`ZV3\0`)** | Streams ZIP64 compression (`CompressionStream('deflate-raw')`) and parallel 4 MB chunked AES-256-GCM across a dynamic Web Worker pool (clamped to 4–8 cores with credit-based flow control), utilizing zero-copy `Transferable` buffers to keep peak browser heap under 105 MB. |
 | 🛡️ **PBKDF2-SHA512 (600,000 Iterations)** | Key stretching with **600,000 iterations** and a 32-byte CSPRNG random salt offloaded to a Web Worker so the UI stays at 60 FPS. |
+| ⚙️ **Saved Default Encryption Method** | Opt-in local `localStorage` preference (`zevsafe_default_kdf`) lets users save **Standard (Recommended)**, **High Security**, **Maximum Security**, or **Ultra (Argon2id)** from **Advanced Options** or apply a 1-click **Use Recommended** (or custom pick) from the **Device Power** speed test — keeping **Advanced Options** collapsed on reload with an active pill badge and never storing passwords or keys. |
 | 🗝️ **Keyfile Two-Factor Authentication (2FA)** | Mixes a SHA-256 hash of any file (image, key, binary) into derived key material via XOR as a physical second factor. |
 | 🔑 **Automatic v1 / v2 / v3 Compatibility** | Sniffs the container header (`ZV3\0`, `ZV2\0`, or legacy v1) from the first 57 bytes to transparently decrypt all vault generations. |
 | 📁 **Dual File & Full Directory Support** | Select individual files, multi-file selections, or complete directory trees using "Browse Folder" or "Browse Files". |

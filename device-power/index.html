@@ -369,6 +369,111 @@
             margin-top: 0.5rem;
         }
 
+        .recommendation-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .rec-default-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 0.9rem;
+        }
+
+        .rec-primary-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+
+        .btn-rec-default {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.6rem 1.15rem;
+            border-radius: 10px;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.18s ease, transform 0.15s ease;
+        }
+
+        .btn-rec-default:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn-rec-default:disabled {
+            opacity: 0.72;
+            cursor: default;
+            transform: none;
+        }
+
+        .rec-change-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .rec-change-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-2);
+        }
+
+        .rec-default-select {
+            min-height: 44px;
+            padding: 0.45rem 0.75rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-card, #0f172a);
+            color: var(--text);
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .btn-rec-save,
+        .btn-rec-reset {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.45rem 0.95rem;
+            border-radius: 10px;
+            border: 1px solid rgba(168, 85, 247, 0.45);
+            background: rgba(168, 85, 247, 0.16);
+            color: #e9d5ff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-rec-save:disabled {
+            opacity: 0.65;
+            cursor: default;
+        }
+
+        .btn-rec-reset {
+            border-color: rgba(148, 163, 184, 0.35);
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-2);
+        }
+
+        .btn-rec-reset[hidden] {
+            display: none;
+        }
+
+        .rec-default-status {
+            font-size: 0.82rem;
+            color: var(--text-2);
+        }
+
         /* Light Theme Overrides */
         html.light-theme .tier-card {
             background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.12));
@@ -386,6 +491,21 @@
         html.light-theme .recommendation-box {
             background: rgba(14, 165, 233, 0.1);
             border-color: rgba(2, 132, 199, 0.32);
+        }
+        html.light-theme .rec-default-select {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: rgba(15, 23, 42, 0.2);
+        }
+        html.light-theme .btn-rec-save {
+            background: rgba(126, 34, 206, 0.1);
+            border-color: rgba(126, 34, 206, 0.38);
+            color: #581c87;
+        }
+        html.light-theme .btn-rec-reset {
+            background: rgba(15, 23, 42, 0.06);
+            border-color: rgba(15, 23, 42, 0.22);
+            color: #334155;
         }
 
         /* Universal Cross-Device Responsive Hardening (base rules before media queries) */
@@ -405,6 +525,9 @@
             .test-row { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
             .action-bar { flex-direction: column; align-items: stretch; text-align: center; }
             .btn-run { width: 100%; justify-content: center; }
+            .recommendation-box { flex-direction: column; }
+            .btn-rec-default { width: 100%; }
+            .rec-default-select { font-size: 16px; flex: 1 1 100%; width: 100%; }
             .tier-card, .metric-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
         }
         @media (max-width: 360px) {
@@ -432,9 +555,9 @@
             .dp-shell *, .dp-shell *::before, .dp-shell *::after { animation: none !important; transition: none !important; }
         }
         @media (forced-colors: active) {
-            .tier-card, .metric-card, .test-table, .rec-box, .btn-run, .btn-copy { border: 1px solid CanvasText; }
+            .tier-card, .metric-card, .test-table, .rec-box, .btn-run, .btn-copy, .btn-rec-default, .btn-rec-save, .btn-rec-reset, .rec-default-select { border: 1px solid CanvasText; }
             .dp-hero h1 { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; }
-            .btn-run:focus-visible, .btn-copy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+            .btn-run:focus-visible, .btn-copy:focus-visible, .btn-rec-default:focus-visible, .btn-rec-save:focus-visible, .btn-rec-reset:focus-visible, .rec-default-select:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
         }
     </style>
 </head>
@@ -638,8 +761,25 @@
             <div class="recommendation-box" id="rec-box" style="display:none;">
                 <span style="font-size:1.8rem;">💡</span>
                 <div class="recommendation-text">
-                    <h2 id="rec-title" style="color:#fff; margin-bottom:0.35rem; font-size:1rem;">Recommended Setting</h2>
+                    <h2 id="rec-title" style="color:var(--text); margin-bottom:0.35rem; font-size:1rem;">Recommended Setting</h2>
                     <p id="rec-body" style="color:var(--text-2); font-size:0.9rem; line-height:1.6;"></p>
+                    <div class="rec-default-controls">
+                        <div class="rec-primary-actions">
+                            <button type="button" class="btn-rec-default" id="btn-use-recommended-kdf">Use Recommended</button>
+                        </div>
+                        <div class="rec-change-row">
+                            <label class="rec-change-label" for="dp-default-kdf-select">Or pick your default:</label>
+                            <select id="dp-default-kdf-select" class="rec-default-select">
+                                <option value="600000">Standard (Recommended)</option>
+                                <option value="1200000">High Security</option>
+                                <option value="2400000">Maximum Security</option>
+                                <option value="argon2id">Ultra (Argon2id)</option>
+                            </select>
+                            <button type="button" class="btn-rec-save" id="btn-dp-save-default">Save</button>
+                            <button type="button" class="btn-rec-reset" id="btn-dp-reset-default" hidden>Reset</button>
+                            <span class="rec-default-status" id="dp-default-kdf-status" aria-live="polite">Saved: Standard</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

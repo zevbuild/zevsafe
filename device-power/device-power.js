@@ -9,8 +9,100 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCopy = document.getElementById('btn-copy-report');
     const actionHeading = document.getElementById('action-heading');
     const actionSubtext = document.getElementById('action-subtext');
+    const btnUseRec = document.getElementById('btn-use-recommended-kdf');
+    const defaultSelect = document.getElementById('dp-default-kdf-select');
+    const btnSaveDefault = document.getElementById('btn-dp-save-default');
+    const btnResetDefault = document.getElementById('btn-dp-reset-default');
+    const defaultStatus = document.getElementById('dp-default-kdf-status');
+
+    const DEFAULT_KDF_STORAGE_KEY = 'zevsafe_default_kdf';
+    const ALLOWED_KDF_MODES = ['600000', '1200000', '2400000', 'argon2id'];
+    const KDF_LABELS = {
+        '600000': { full: 'Standard (Recommended)', short: 'Standard' },
+        '1200000': { full: 'High Security', short: 'High Security' },
+        '2400000': { full: 'Maximum Security', short: 'Maximum Security' },
+        'argon2id': { full: 'Ultra (Argon2id)', short: 'Ultra (Argon2id)' }
+    };
 
     let lastReport = null;
+    let lastRecommendedMode = null;
+
+    function getSavedDefaultKdf() {
+        try {
+            const val = localStorage.getItem(DEFAULT_KDF_STORAGE_KEY);
+            if (val && ALLOWED_KDF_MODES.includes(val)) return val;
+        } catch (_) {}
+        return '600000';
+    }
+
+    function syncDefaultControls(customMessage) {
+        const saved = getSavedDefaultKdf();
+        const savedLabel = (KDF_LABELS[saved] || KDF_LABELS['600000']).short;
+        if (defaultStatus) {
+            defaultStatus.textContent = customMessage || `Saved: ${savedLabel}`;
+        }
+        if (btnSaveDefault && defaultSelect) {
+            const isMatching = defaultSelect.value === saved;
+            btnSaveDefault.disabled = isMatching;
+            btnSaveDefault.textContent = isMatching ? 'Saved' : 'Save';
+        }
+        if (btnResetDefault) {
+            btnResetDefault.hidden = (saved === '600000');
+        }
+        if (btnUseRec && lastRecommendedMode) {
+            const isUsingRec = (saved === lastRecommendedMode);
+            btnUseRec.disabled = isUsingRec;
+            btnUseRec.textContent = isUsingRec ? 'Using Recommended' : 'Use Recommended';
+        }
+    }
+
+    function saveDefaultKdf(mode) {
+        if (!ALLOWED_KDF_MODES.includes(mode)) return false;
+        try {
+            localStorage.setItem(DEFAULT_KDF_STORAGE_KEY, mode);
+        } catch (_) {
+            syncDefaultControls('Could not save default in this browser.');
+            return false;
+        }
+        if (defaultSelect) defaultSelect.value = mode;
+        const info = KDF_LABELS[mode] || KDF_LABELS['600000'];
+        const msg = mode === 'argon2id'
+            ? `Saved: ${info.short} (uses 64 MB RAM, slower on older phones)`
+            : `Saved: ${info.short}`;
+        syncDefaultControls(msg);
+        return true;
+    }
+
+    function resetDefaultKdf() {
+        try {
+            localStorage.removeItem(DEFAULT_KDF_STORAGE_KEY);
+        } catch (_) {
+            syncDefaultControls('Could not reset default in this browser.');
+            return false;
+        }
+        if (defaultSelect) defaultSelect.value = '600000';
+        syncDefaultControls('Reset to Standard');
+        return true;
+    }
+
+    if (defaultSelect) {
+        defaultSelect.value = getSavedDefaultKdf();
+        defaultSelect.addEventListener('change', () => syncDefaultControls());
+    }
+    if (btnUseRec) {
+        btnUseRec.addEventListener('click', () => {
+            if (lastRecommendedMode) saveDefaultKdf(lastRecommendedMode);
+        });
+    }
+    if (btnSaveDefault) {
+        btnSaveDefault.addEventListener('click', () => {
+            if (defaultSelect) saveDefaultKdf(defaultSelect.value);
+        });
+    }
+    if (btnResetDefault) {
+        btnResetDefault.addEventListener('click', resetDefaultKdf);
+    }
+    syncDefaultControls();
 
     btnRun.addEventListener('click', async () => {
         btnRun.disabled = true;
@@ -70,9 +162,14 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('row-kdf-2400-rating').innerHTML = `<span style="color:#a855f7;">${report.kdf[2400000].elapsedMs < 1200 ? 'Feasible' : 'High Load'}</span>`;
 
             // Recommendation Box
+            const recMode = String(report.recommendation.recommendedRounds);
+            lastRecommendedMode = ALLOWED_KDF_MODES.includes(recMode) ? recMode : '600000';
+            const recLabel = (KDF_LABELS[lastRecommendedMode] || KDF_LABELS['600000']).full;
             document.getElementById('rec-box').style.display = 'flex';
-            document.getElementById('rec-title').textContent = `Recommendation: Use ${report.recommendation.recommendedTierName}`;
+            document.getElementById('rec-title').textContent = `Recommendation: Use ${recLabel}`;
             document.getElementById('rec-body').textContent = report.recommendation.reason;
+            if (defaultSelect) defaultSelect.value = getSavedDefaultKdf();
+            syncDefaultControls();
 
             actionHeading.textContent = `Benchmark Completed (${report.tier.title})`;
             actionSubtext.textContent = `Completed in ${report.aes.encMs + report.aes.decMs + report.kdf[600000].elapsedMs} ms. Zero data left volatile memory.`;

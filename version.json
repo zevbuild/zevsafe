@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.28.3",
+  "tag": "v2026.12.28.4",
   "branch": "main",
-  "commit": "85a5207991f6712b16ff5f3dc4afb44713b700fd",
-  "releasedAt": "2026-12-28T06:16:03Z",
-  "summary": "Update hero tagline with zero-trust message"
+  "commit": "08a536c0497b66efcb4c29afb2df226871aee9d2",
+  "releasedAt": "2026-12-28T06:40:39Z",
+  "summary": "Add default encryption method selector and Speed Test shortcut"
 }

@@ -69,7 +69,7 @@
           "operatingSystem": "Any (Windows, macOS, Linux, Android, iOS)",
           "browserRequirements": "Requires any modern browser with Web Crypto API support (Chrome, Edge, Firefox, Safari)",
           "description": "100% offline, zero-knowledge folder and file encryption using AES-256-GCM and PBKDF2-SHA512. Your files and passwords never leave your browser.",
-          "softwareVersion": "2026.12.28.3",
+          "softwareVersion": "2026.12.28.4",
           "image": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "screenshot": "https://zevsafe.pages.dev/assets/zevsafe-og.png",
           "aggregateRating": {
@@ -282,7 +282,7 @@
                     <span class="d-none" aria-hidden="true">
                         <span class="nav-badge-pill nav-badge-pill--purple"></span>
                         <span class="nav-badge-pill nav-badge-pill--green"></span>
-                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.28.3</span>
+                        <span class="nav-badge-pill nav-badge-pill--muted">v2026.12.28.4</span>
                     </span>
                 </div>
                 <div class="nav-actions-divider" aria-hidden="true"></div>
@@ -418,9 +418,8 @@
                         <span class="d-none" aria-hidden="true">Zero-Knowledge · Zero-Tracking · Client-Side Vaults</span>
                     </div>
                 </div>
-                <p class="hero-sub-refined">
-                    ZevSafe — Secure your data. Trust no one. Not even us.<br>
-                    <strong>Your files stay on your device. Always.</strong>
+                <p class="hero-sub-refined sr-only">
+                    Your files, keys, and passwords never leave your device.
                 </p>
 
                 <!-- 3-Step Micro-Flow Visual Ribbon -->
@@ -614,6 +613,7 @@
                         <button type="button" id="btn-toggle-max-security" class="btn-max-security-pill" aria-expanded="false" aria-controls="max-security-collapsible" title="Toggle advanced hardening options">
                             <span class="max-security-bar-icon">🛡️</span>
                             <span class="btn-keyfile-toggle-label">Advanced Options</span>
+                            <span id="adv-kdf-pill-badge" class="adv-kdf-pill-badge d-none"></span>
                             <span class="u-text-muted max-security-pill-hint">Advanced users</span>
                             <span id="max-security-chevron" class="max-security-chevron">▾</span>
                         </button>
@@ -626,11 +626,16 @@
                         <label class="field-label" for="encrypt-kdf-select">Key Derivation Security Level</label>
                         <div class="field-wrap">
                             <select class="field-input style-encrypt-kdf-select" id="encrypt-kdf-select" >
-                                <option value="600000" selected>Standard Security (Default) — 6 Lakh</option>
-                                <option value="1200000">High Security — 12 Lakh</option>
-                                <option value="2400000">Maximum Security — 24 Lakh</option>
-                                <option value="argon2id">Ultra Security (Argon2id)</option>
+                                <option value="600000" selected>Standard (Recommended)</option>
+                                <option value="1200000">High Security</option>
+                                <option value="2400000">Maximum Security</option>
+                                <option value="argon2id">Ultra (Argon2id)</option>
                             </select>
+                        </div>
+                        <div class="default-kdf-row" id="default-kdf-row">
+                            <button type="button" class="btn-default-kdf" id="btn-set-default-kdf">Set as default</button>
+                            <button type="button" class="btn-default-kdf btn-default-kdf--reset d-none" id="btn-reset-default-kdf">Reset</button>
+                            <span class="default-kdf-status" id="default-kdf-status" aria-live="polite">Default: Standard</span>
                         </div>
                         <div class="u-style-zglzcgxh" >
                             <a class="u-style-zm9udc1z" href="./device-power/" >
@@ -1195,7 +1200,7 @@
                 <img class="footer-logo" src="assets/zevsafe-logo.png" alt="ZevSafe Logo" width="24" height="24" loading="lazy">
                 <span>ZevSafe</span>
             </div>
-            <p class="footer-tagline">Your files stay on your device. Always.</p>
+            <p class="footer-tagline">ZevSafe — Secure your data. Trust no one. Not even us.<br>Your files stay on your device. Always.</p>
             <div class="footer-links">
                 <a class="u-style-y29sb3i6" href="./blog/">Guides</a>
                 <a href="./veracrypt/">VeraCrypt</a>
@@ -1206,7 +1211,7 @@
                 <a href="./change-log/">Updates</a>
                 <a href="https://github.com/zevbuild" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
-            <p class="footer-copy">Built by <strong>zevbuild</strong> · <a href="https://github.com/zevbuild/zevsafe/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a> · <a href="./change-log/" class="footer-version-btn" id="footer-version-btn" title="View release notes">v2026.12.28.3</a></p>
+            <p class="footer-copy">Built by <strong>zevbuild</strong> · <a href="https://github.com/zevbuild/zevsafe/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a> · <a href="./change-log/" class="footer-version-btn" id="footer-version-btn" title="View release notes">v2026.12.28.4</a></p>
         </footer>
 
     </div>

@@ -794,7 +794,7 @@
             <!-- Quick Stats -->
             <div class="cl-stats-grid">
                 <div class="cl-stat-card">
-                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.28.3</span>
+                    <span class="cl-stat-val cl-stat-val--teal">v2026.12.28.4</span>
                     <span class="cl-stat-lbl">Latest Version</span>
                 </div>
                 <div class="cl-stat-card">
@@ -835,13 +835,13 @@
         <!-- Release Timeline -->
         <main id="main-content" tabindex="-1" class="cl-timeline">
 
-            <!-- ── RELEASE v2026.12.28.3 ── -->
-            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.28.3">
+            <!-- ── RELEASE v2026.12.28.4 ── -->
+            <article class="cl-card cl-card--latest" data-version="v2026" data-release-tag="v2026.12.28.4">
                 <div class="cl-marker">🚀</div>
                 <div class="cl-content">
                     <header class="cl-card-header">
                         <div class="cl-card-title-group">
-                            <h2 class="cl-version-title">v2026.12.28.3 — Update hero tagline with zero-trust message</h2>
+                            <h2 class="cl-version-title">v2026.12.28.4 — Add default encryption method selector and Speed Test shortcut</h2>
                             <span class="cl-badge cl-badge--latest">Latest Release</span>
                             <span class="cl-badge cl-badge--date">December 28, 2026</span>
                         </div>
@@ -853,7 +853,50 @@
                         <li>
                             <span class="cl-bullet cl-bullet--new">Release</span>
                             <div>
+                                <strong>v2026.12.28.4:</strong> Add default encryption method selector and Speed Test shortcut
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+
+
+            <!-- ── RELEASE v2026.12.28.3 ── -->
+            <article class="cl-card" data-version="v2026" data-release-tag="v2026.12.28.3">
+                <div class="cl-marker">🚀</div>
+                <div class="cl-content">
+                    <header class="cl-card-header">
+                        <div class="cl-card-title-group">
+                            <h2 class="cl-version-title">v2026.12.28.3 — Update hero tagline with zero-trust message</h2>
+                            <span class="cl-badge cl-badge--date">December 28, 2026</span>
+                        </div>
+                        <div class="cl-tags">
+                            <span class="cl-tag">Release</span>
+                        </div>
+                    </header>
+                    <ul class="cl-bullets">
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">Release</span>
+                            <div>
                                 <strong>v2026.12.28.3:</strong> Update hero tagline with zero-trust message
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--new">New</span>
+                            <div>
+                                <strong>Default Encryption Method Selector:</strong> Added local <code>zevsafe_default_kdf</code> preference on <code>/</code> (<code>Set as default</code> / <code>Reset</code> in <strong>Advanced Options</strong>) and <code>/device-power/</code> (<code>Use Recommended</code> button plus custom default picker). Stored strictly in browser <code>localStorage</code> with allowlist validation and zero password/key storage.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--ui">UI</span>
+                            <div>
+                                <strong>Plain-English Encryption Labels &amp; Pill Badge:</strong> Replaced <code>6 Lakh / 12 Lakh / 24 Lakh</code> dropdown labels with <code>Standard (Recommended)</code>, <code>High Security</code>, <code>Maximum Security</code>, and <code>Ultra (Argon2id)</code>, and added a compact <code>#adv-kdf-pill-badge</code> (<code>High</code>, <code>Max</code>, <code>Argon2id</code>, <code>PQ</code>) on the <strong>Advanced Options</strong> pill.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-bullet cl-bullet--fix">Fix</span>
+                            <div>
+                                <strong>Collapsed Default Load &amp; Pure PQC Guard:</strong> Kept <strong>Advanced Options</strong> collapsed on page load when a saved non-default KDF is active, and disabled <code>Set as default</code> with an explanation while <code>Pure ML-KEM-1024</code> mode is active.
                             </div>
                         </li>
                     </ul>

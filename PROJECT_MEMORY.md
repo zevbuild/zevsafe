@@ -1,7 +1,7 @@
 # 🧠 ZevSafe Ecosystem — Project Memory (`zevsafe` & `app-zevsafe`)
 
 > **System Memory, Architecture & Cross-Platform Reference for AI Agents**  
-> **Web Portal Version:** `v2026.12.28.3` (Service Worker internal `v2026.12.28.2`) — **PRODUCTION RELEASE**  
+> **Web Portal Version:** `v2026.12.28.4` (Service Worker internal `v2026.12.28.3`) — **PRODUCTION RELEASE**  
 > **Production Status:** **FEATURE COMPLETE & FINAL RELEASE** — No further feature development, phases, or roadmaps planned. The product is 100% finished, air-gapped, zero-knowledge, and production-grade.  
 > **Native Android App (`app-zevsafe`):** **DEPRECATED & SUNSET** — All mobile development unified into Web PWA (`zevsafe.pages.dev`). Historical repository archived at [`zevbuild/app-zevsafe`](https://github.com/zevbuild/app-zevsafe).  
 > **Roadmap & Future Planning:** **SUNSET & RETIRED** — All planned core capabilities delivered (Argon2id, PBKDF2 multi-tier, OPFS mobile streaming, dual-engine optical QR recovery, 1-click USB air-gap kit, 5 GB in-browser video player 5.0, high-res photo lightbox, and full accessibility). Roadmap portal and future planning documents deleted.
@@ -58,6 +58,7 @@ Any `.zsafe` or `.zev` file created on Web, Android, or Desktop can be unlocked 
 - **Zero-Copy Transferable Buffers:** Eliminates redundant `.slice()` duplications across worker boundaries using `toTransferableArrayBuffer(data)`, saving over 20 GB of memory allocations on 5 GB vaults.
 - **Ephemeral Session Key Caching:** `readVaultManifest` returns non-extractable `CryptoKey` in catalog result; Vault Explorer reuses this cached key for single-file extractions, image lightbox viewing, and media playback, reducing file access latency from ~2,500 ms to < 15 ms (> 150× faster).
 - **Single-Derivation Pool Key Distribution (`js/crypto-worker.js`, `js/worker-bridge.js`, `v2026.12.26.17`):** `INIT_KEY` accepts `returnCryptoKey: true` so `startEncryption()` and `startDecryption()` derive the non-extractable `CryptoKey` **once** on `workers[0]` and broadcast it to remaining workers via `INIT_SESSION` (`< 1 ms`), reducing Argon2id RAM on 8-core phones from `~512 MB` to `64 MB` and preventing 120s mobile timeouts (with a `180s` Argon2id safety timeout).
+- **Default Encryption Method Preference (`index.html`, `app.js`, `styles.css`, `device-power/`):** Local `localStorage` key `zevsafe_default_kdf` (allowlist `['600000', '1200000', '2400000', 'argon2id']`, `try/catch` fallback to `'600000'`, zero passwords/keys). Plain-English `<select>` labels (`Standard (Recommended)`, `High Security`, `Maximum Security`, `Ultra (Argon2id)` — no `Lakh` / round clutter), `Set as default` / `Reset` controls inside **Advanced Options** on `/`, plus `Use Recommended` and a custom default picker inside `#rec-box` on `/device-power/`. `initDefaultKdfPreference()` runs before `initMaxSecurityCollapsible()`, keeping **Advanced Options** collapsed on reload while highlighting `.is-active` + `#adv-kdf-pill-badge` (`High`, `Max`, `Argon2id`, `PQ`); `Pure ML-KEM-1024` disables `Set as default` with an explanatory status.
 - **Zero-Knowledge Session Teardown (`lockV3VaultSession`):** Explicitly wipes keyfile bytes via `.fill(0)`, nullifies all key/catalog references, revokes media/image blob URLs, and scrubs password fields on modal close, file clear, or window unload.
 
 ### 3.2 Defensive Security Hardening & Audit Attestation (v6.9)
@@ -1107,6 +1108,7 @@ node test/ui/test-responsive-ecosystem.js          #  56 tests: Universal 37-Pag
 node test/veracrypt/test-veracrypt-explorer.js     #  10 tests: VeraCrypt Virtual Explorer Bridge, Hooks, Markdown XSS & Hygiene
 node test/ui/test-html-preview.js                  #   7 tests: Sandboxed HTML Code/Preview/Split Viewer, CSP Injection & Teardown (ZevSafe + VeraCrypt)
 node test/ui/test-explorer-core.js                 #  11 tests: Shared Explorer Core Helpers, Action Menu, SHA-256 Guard, Sibling Nav & CSP Hygiene
+node test/ui/test-default-kdf.js                   #   9 tests: Default KDF localStorage Preference, Plain-English Labels, Collapsed Reload, PQC Guard & /device-power/ Shortcut
 node test/e2e-runner.js                            # Wrapper: End-to-End Test Suite Runner
 node test/e2e-tests.js                             # 250 tests: End-to-End Opaque-Box Streaming
 node test/test-stream-crypto.js                    #  95 tests: STREAM AEAD Primitives & Wire Framing
