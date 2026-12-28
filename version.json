@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.28.2",
+  "tag": "v2026.12.28.3",
   "branch": "main",
-  "commit": "0d9be160b05b84033c166d50fd83fded5fabb3ee",
-  "releasedAt": "2026-12-28T06:15:38Z",
-  "summary": "Add Blog Post #20 and update hero tagline"
+  "commit": "85a5207991f6712b16ff5f3dc4afb44713b700fd",
+  "releasedAt": "2026-12-28T06:16:03Z",
+  "summary": "Update hero tagline with zero-trust message"
 }

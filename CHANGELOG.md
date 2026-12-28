@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.28.3] - 2026-12-28
+
+- Update hero tagline with zero-trust message
+
 ## [v2026.12.28.2] - 2026-12-28
 
 - Add Blog Post #20 and update hero tagline
