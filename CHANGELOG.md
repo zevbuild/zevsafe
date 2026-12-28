@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.28.5] - 2026-12-28
+
+- Move zero-trust tagline to footer
+
 ## [v2026.12.28.4] - 2026-12-28
 
 - Add default encryption method selector and Speed Test shortcut
