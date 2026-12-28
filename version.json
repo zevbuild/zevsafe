@@ -1,7 +1,7 @@
 {
-  "tag": "v2026.12.28.5",
+  "tag": "v2026.12.28.6",
   "branch": "main",
-  "commit": "7bdeea397575e572ce207e9d17883351aa83b744",
-  "releasedAt": "2026-12-28T06:42:10Z",
-  "summary": "Move zero-trust tagline to footer"
+  "commit": "9559107425a16a25213ca22ccfd0b4e11b267fd7",
+  "releasedAt": "2026-12-28T06:49:30Z",
+  "summary": "Add default encryption method selector and Speed Test shortcut"
 }

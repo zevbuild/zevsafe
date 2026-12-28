@@ -19,7 +19,7 @@
 [![KDF: Argon2id (RFC 9106) & PBKDF2](https://img.shields.io/badge/KDF-Argon2id%20(64MB)%20%7C%20PBKDF2-3b82f6?style=for-the-badge)](#-cryptography)
 [![PWA: Installable](https://img.shields.io/badge/PWA-Installable-8b5cf6?style=for-the-badge)](#-pwa--install-as-an-offline-app)
 [![100% Offline](https://img.shields.io/badge/Mode-100%25%20Offline-f59e0b?style=for-the-badge)](#)
-[![Release: v2026.12.28.5](https://img.shields.io/badge/Release-v2026.12.28.5-06b6d4?style=for-the-badge)](CHANGELOG.md)
+[![Release: v2026.12.28.6](https://img.shields.io/badge/Release-v2026.12.28.6-06b6d4?style=for-the-badge)](CHANGELOG.md)
 
 ---
 
