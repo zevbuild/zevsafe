@@ -1,5 +1,9 @@
 # Changelog
 
+## [v2026.12.29.1] - 2026-12-29
+
+- Archive PROJECT.md and move FORMAT.md into docs/
+
 ## [v2026.12.28.8] - 2026-12-28
 
 - Fix Advanced Options toggle startup ReferenceError
